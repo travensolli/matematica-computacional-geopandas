@@ -18,7 +18,9 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm --filter @zoneamento/web typecheck",
     "test": "pnpm --filter @zoneamento/web test",
-    "build": "pnpm --filter @zoneamento/web build"
+    "build": "pnpm --filter @zoneamento/web build",
+    "e2e": "pnpm --filter @zoneamento/web e2e",
+    "ci:local": "sh scripts/ci-local.sh"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

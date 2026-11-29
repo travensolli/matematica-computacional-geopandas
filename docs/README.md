@@ -6,6 +6,7 @@ implementação, resultados com Jacareí, discussão e instruções de execuçã
 Aqui ficam o registro de decisões, as figuras e o recorte do enunciado. A documentação de cada
 parte fica junto do código, no README de [`backend/`](../backend/README.md) e de
 [`frontend/`](../frontend/README.md).
+As regras de contribuição e do Gitflow estão em [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## Índice
 

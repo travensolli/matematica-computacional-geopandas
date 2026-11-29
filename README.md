@@ -43,7 +43,9 @@ zoneamento.
 6. [Conclusão](#6-conclusão)
 7. [Apêndice A — Como executar](#apêndice-a--como-executar)
 8. [Apêndice B — Mapa do repositório](#apêndice-b--mapa-do-repositório)
-9. [Referências](#referências)
+9. [Apêndice C — Problemas comuns](#apêndice-c--problemas-comuns)
+10. [Como contribuir e licença](#como-contribuir-e-licença)
+11. [Referências](#referências)
 
 ---
 
@@ -319,7 +321,8 @@ interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O
 roda a cada envio a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os
 tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
 com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
-fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI.
+fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são protegidas no GitHub: só mudam por pull request, com o
+CI verde e a aprovação de quem não o abriu ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---
 
@@ -467,6 +470,38 @@ pnpm figuras     # exporta docs/figuras/ com o app rodando (BASE=http://endereç
 Para o e2e, instale o Chromium do Playwright uma vez:
 `pnpm --filter @zoneamento/web exec playwright install chromium`.
 
+### A.5 Todos os comandos
+
+Rodados na raiz do repositório:
+
+| Comando          | O que faz                                                                      |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`       | Sobe o Flask (porta 5000) e o Vite (5173) juntos                               |
+| `pnpm dev:api`   | Sobe só o Flask, em modo de depuração                                          |
+| `pnpm lint`      | ESLint no frontend (`pnpm lint:fix` corrige o que for automático)              |
+| `pnpm format`    | Formata com o Prettier (`pnpm format:check` só confere)                        |
+| `pnpm typecheck` | Confere os tipos do TypeScript                                                 |
+| `pnpm test`      | Testes unitários do frontend (Vitest)                                          |
+| `pnpm build`     | Build de produção da interface em `frontend/dist/`                             |
+| `pnpm e2e`       | Testes de ponta a ponta (Playwright e axe), com backend e interface de verdade |
+| `pnpm ci:local`  | Tudo o que o CI roda, na mesma ordem                                           |
+| `pnpm figuras`   | Exporta as figuras de `docs/figuras/` com o app rodando                        |
+
+No backend, dentro de `backend/`: `.venv/bin/pytest`, `.venv/bin/ruff check .` e
+`.venv/bin/ruff format .`.
+
+### A.6 Variáveis de ambiente
+
+| Variável             | Padrão                    | Onde vale                                                    |
+| -------------------- | ------------------------- | ------------------------------------------------------------ |
+| `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Backend: o cadastro em uso                                   |
+| `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | Backend: o cadastro inicial                                  |
+| `VITE_PROXY_API`     | `http://127.0.0.1:5000`   | Vite: para onde ele encaminha `/api`                         |
+| `VITE_API_URL`       | vazio (mesma origem)      | Interface: prefixo das chamadas à API, sem encaminhamento    |
+| `PORTA_WEB`          | `8080`                    | Docker Compose: porta da interface na máquina                |
+| `FLASK`              | `.venv/bin/flask`         | Testes de ponta a ponta: executável do Flask; no CI, `flask` |
+| `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada   |
+
 ---
 
 ## Apêndice B — Mapa do repositório
@@ -476,12 +511,40 @@ backend/      Flask + GeoPandas: domínio, operações de conjuntos, repositóri
 frontend/     React + Vite + Leaflet: Teoria, Mapa e Operações, com testes unitários e e2e
 docs/         registro de decisões, figuras e o recorte do enunciado
 scripts/      ci-local.sh, que reproduz o CI
-.github/      CI no GitHub Actions e modelo de pull request
+.github/      CI no GitHub Actions, CODEOWNERS e modelo de pull request
+.husky/       ganchos do git: lint-staged, commitlint e as regras do Gitflow
 ```
 
 Cada parte tem um README próprio: [`backend/`](backend/README.md) e [`frontend/`](frontend/README.md).
 O índice da documentação está em [`docs/README.md`](docs/README.md), e as decisões de
 interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/decisoes.md).
+
+---
+
+## Apêndice C — Problemas comuns
+
+| Sintoma                                                          | Causa e saída                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O Vite abre em outra porta, não na 5173                          | A 5173 já está em uso por outro programa. Use o endereço que o Vite mostra no terminal; o encaminhamento de `/api` continua valendo.                                            |
+| `docker compose up` falha porque a porta 8080 está ocupada       | Escolha outra porta: `PORTA_WEB=8081 docker compose up`.                                                                                                                        |
+| A interface mostra "Não foi possível falar com o servidor"       | O Flask não está rodando, ou está noutra porta. Suba com `pnpm dev:api` ou ajuste `VITE_PROXY_API`.                                                                             |
+| Depois de `semear --reset` o mapa continua com o cadastro antigo | O servidor guarda o cadastro em memória. Pare o Flask, rode o `semear --reset` e suba de novo.                                                                                  |
+| O fundo do mapa não aparece                                      | Os blocos do mapa vêm do OpenStreetMap e precisam de internet. As áreas, a consulta e o cadastro funcionam sem eles.                                                            |
+| `baixar_fontes.py` demora ou falha                               | A Overpass API costuma ficar sobrecarregada; o script tenta de novo com espera crescente em cinco servidores. Rode outra vez mais tarde. A semente versionada não depende dele. |
+| `pip install` não acha o `geopandas` ou o `pyogrio`              | Use Python 3.12 ou mais novo, que têm pacotes prontos para Linux, macOS e Windows.                                                                                              |
+| O `pnpm e2e` diz que falta o navegador                           | Instale o Chromium do Playwright: `pnpm --filter @zoneamento/web exec playwright install chromium`.                                                                             |
+| O commit ou o push é recusado com "não é permitido"              | É a regra do Gitflow: trabalhe numa branch `feature/*` e abra um pull request. Veja o [CONTRIBUTING.md](CONTRIBUTING.md).                                                       |
+
+---
+
+## Como contribuir e licença
+
+As regras de branches, commits, revisão e versões estão em [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Em resumo: `main` e `develop` só mudam por pull request com o CI verde e a aprovação de quem não
+o abriu.
+
+O código está sob a [licença MIT](LICENSE). Os dados de Jacareí seguem as licenças das fontes: o
+OpenStreetMap, sob a ODbL, com a atribuição exibida no mapa, e a malha municipal do IBGE.
 
 ---
 

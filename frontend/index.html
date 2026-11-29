@@ -25,6 +25,18 @@
     </script>
   </head>
   <body>
+    <!-- Curva de tons do mapa cinza-claro no tema escuro (global.css): entrada a cada 15 níveis de
+         0 a 255. O fundo do bloco (cinza 240) vira cinza médio, as ruas (255) ficam brancas e o
+         texto dos nomes (abaixo de 165) fica preto, legível sobre o fundo. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <filter id="fundo-escuro" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 .1 .22 .36 .48 .58 1" />
+          <feFuncG type="table" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 .1 .22 .36 .48 .58 1" />
+          <feFuncB type="table" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 .1 .22 .36 .48 .58 1" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
     <div id="raiz"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,7 +1,7 @@
 import L, { type Map as MapaLeaflet, type PathOptions } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
-import { GeoJSON, MapContainer, TileLayer } from 'react-leaflet';
+import { GeoJSON, MapContainer } from 'react-leaflet';
 import type {
   FeatureArea,
   FeatureEstabelecimento,
@@ -10,14 +10,8 @@ import type {
 } from '../api/esquemas';
 import { preenchimento } from '../componentes/padroes-hachura';
 import { ROTULO_TIPO } from '../dominio/classes';
-import {
-  ATRIBUICAO,
-  CENTRO_JACAREI,
-  ESTILO_MUNICIPIO,
-  FUNDO,
-  htmlMarcador,
-  ZOOM_INICIAL,
-} from '../mapa/estilos';
+import { CENTRO_JACAREI, ESTILO_MUNICIPIO, htmlMarcador, ZOOM_INICIAL } from '../mapa/estilos';
+import { FundoDoMapa } from '../mapa/FundoDoMapa';
 import { limitesDasAreas } from '../mapa/geometria';
 import { escaparHtml } from '../utilitarios/html';
 
@@ -96,7 +90,7 @@ export function MapaOperacao({
       zoom={ZOOM_INICIAL}
       className="h-full w-full"
     >
-      <TileLayer url={FUNDO} attribution={ATRIBUICAO} maxZoom={19} />
+      <FundoDoMapa />
       {municipio ? <GeoJSON data={municipio} style={ESTILO_MUNICIPIO} /> : null}
       {areaA ? (
         <GeoJSON

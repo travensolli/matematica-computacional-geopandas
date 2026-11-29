@@ -116,13 +116,11 @@
 .leaflet-container a {
   color: var(--color-link);
 }
-/* Mapa base em cinza, como uma planta; no tema escuro, invertido. Só a camada de blocos recebe o
-   filtro: as áreas, as hachuras e os marcadores mantêm as cores da legenda. */
-.leaflet-tile-pane {
-  filter: grayscale(1) contrast(0.9) brightness(1.04);
-}
-.tema-escuro .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(0.78) contrast(0.9);
+/* O mapa cinza-claro (Esri Light Gray Canvas) já nasce discreto e dispensa filtro no tema claro.
+   No tema escuro, a curva de tons #fundo-escuro (index.html) escurece o fundo do bloco e mantém as
+   ruas brancas. A imagem de satélite nunca recebe filtro. */
+.tema-escuro .leaflet-layer.fundo-mapa {
+  filter: url(#fundo-escuro);
 }
 .leaflet-control-attribution {
   font-size: 0.7rem;

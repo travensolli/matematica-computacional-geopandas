@@ -1,7 +1,7 @@
 import L, { type Map as MapaLeaflet } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { GeoJSON, MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { GeoJSON, MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import type {
   ColecaoSobreposicoes,
   FeatureArea,
@@ -12,15 +12,14 @@ import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
 import { formatarNumero } from '../utilitarios/formatar';
 import { escaparHtml } from '../utilitarios/html';
 import {
-  ATRIBUICAO,
   CENTRO_JACAREI,
   ESTILO_MUNICIPIO,
   ESTILO_SOBREPOSICAO,
   estiloArea,
-  FUNDO,
   htmlMarcador,
   ZOOM_INICIAL,
 } from './estilos';
+import { FundoDoMapa } from './FundoDoMapa';
 
 export interface CamadasVisiveis {
   municipio: boolean;
@@ -124,7 +123,7 @@ export function MapaZoneamento({
       className="h-full w-full"
       zoomControl
     >
-      <TileLayer url={FUNDO} attribution={ATRIBUICAO} maxZoom={19} />
+      <FundoDoMapa />
       {camadas.municipio && municipio ? (
         <GeoJSON data={municipio} style={ESTILO_MUNICIPIO} />
       ) : null}

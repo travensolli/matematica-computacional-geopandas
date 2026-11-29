@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { juntarClasses } from '../utilitarios/classes';
+import { BlocoRolavel } from '../componentes/BlocoRolavel';
 
 /* Notação compacta para escrever fórmulas: letras isoladas viram variáveis (itálico),
    palavras e trechos entre aspas viram texto, números (inclusive negativos) viram números,
@@ -79,7 +79,12 @@ export function Formula({ texto, bloco = false, className }: FormulaProps) {
   // Em bloco, a fórmula fica numa linha própria alinhada à esquerda, como no material; o
   // display="block" do MathML centralizaria.
   return bloco ? (
-    <div className={juntarClasses('rolagem-fina overflow-x-auto py-0.5', className)}>{formula}</div>
+    <BlocoRolavel
+      rotulo="Fórmula, role para ver inteira"
+      className={className ? `py-0.5 ${className}` : 'py-0.5'}
+    >
+      {formula}
+    </BlocoRolavel>
   ) : (
     formula
   );

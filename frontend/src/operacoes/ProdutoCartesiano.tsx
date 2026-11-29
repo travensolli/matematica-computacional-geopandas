@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { useProduto } from '../api/consultas';
+import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { formatarInteiro } from '../utilitarios/formatar';
 
@@ -28,7 +29,7 @@ export function ProdutoCartesiano() {
             <span className="notacao">e ∈ a</span>, e o índice espacial do GeoPandas descarta os
             outros sem testá-los um a um.
           </p>
-          <div className="rolagem-fina overflow-x-auto">
+          <BlocoRolavel rotulo="Tabela de pares do produto cartesiano">
             <table className="w-full min-w-[20rem] border-collapse text-sm">
               <caption className="mb-1 text-left text-xs text-tinta-suave">
                 Os primeiros {produto.data.amostra.length} pares do produto
@@ -66,7 +67,7 @@ export function ProdutoCartesiano() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </BlocoRolavel>
         </>
       )}
     </section>

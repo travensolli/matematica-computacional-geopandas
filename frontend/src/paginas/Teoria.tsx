@@ -84,14 +84,12 @@ export function PaginaTeoria() {
         </p>
         <dl className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 md:grid-cols-[repeat(2,minmax(0,1fr))]">
           {DEFINICOES.map((definicao) => (
-            <div key={definicao.aparencia} className="flex min-w-0 gap-3">
-              <Amostra aparencia={definicao.aparencia} tamanho={28} className="mt-1" />
-              <div className="min-w-0">
-                <dt className="text-lg">
-                  <Formula texto={definicao.formula} bloco />
-                </dt>
-                <dd className="mt-1 text-sm text-tinta-suave">{definicao.leitura}</dd>
-              </div>
+            <div key={definicao.aparencia} className="min-w-0">
+              <dt className="flex min-w-0 items-start gap-3 text-lg">
+                <Amostra aparencia={definicao.aparencia} tamanho={28} className="mt-1" />
+                <Formula texto={definicao.formula} bloco className="min-w-0" />
+              </dt>
+              <dd className="mt-1 pl-10 text-sm text-tinta-suave">{definicao.leitura}</dd>
             </div>
           ))}
         </dl>

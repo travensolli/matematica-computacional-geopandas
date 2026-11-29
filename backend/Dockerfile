@@ -1,0 +1,26 @@
+# API do PRJ.15: Flask + GeoPandas servido pelo gunicorn.
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install ".[prod]"
+COPY dados/semente ./dados/semente
+
+# O cadastro em uso fica num volume; a semente versionada o inicia na primeira execução.
+ENV ZONEAMENTO_DADOS=/dados \
+    ZONEAMENTO_SEMENTE=/app/dados/semente
+VOLUME /dados
+EXPOSE 8000
+
+# 127.0.0.1, e não localhost, que pode resolver para IPv6.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/saude')"
+
+# Um único processo: as camadas vivem em memória e precisam ser as mesmas para toda requisição.
+CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:8000", "zoneamento:create_app()"]

@@ -1,4 +1,5 @@
 import { usePartes } from '../api/consultas';
+import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia, descreverClasses, ROTULO_TIPO } from '../dominio/classes';
@@ -12,7 +13,7 @@ export function TabelaPartes() {
   const classificacoes = new Set(partes.data.linhas.map((l) => descreverClasses(l.classes)));
 
   return (
-    <div className="rolagem-fina overflow-x-auto">
+    <BlocoRolavel rotulo="Tabela do conjunto das partes">
       <table className="w-full min-w-[26rem] border-collapse text-sm">
         <caption className="mb-2 text-left text-sm text-tinta-suave">
           Os {partes.data.linhas.length} elementos de P(T) e a classificação de cada um:{' '}
@@ -46,6 +47,6 @@ export function TabelaPartes() {
           ))}
         </tbody>
       </table>
-    </div>
+    </BlocoRolavel>
   );
 }

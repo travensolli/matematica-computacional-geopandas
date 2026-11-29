@@ -1,4 +1,5 @@
 import type { FeatureEstabelecimento, ResultadoOperacao } from '../api/esquemas';
+import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { DiagramaVenn } from '../teoria/DiagramaVenn';
 import { Formula } from '../teoria/Formula';
@@ -86,17 +87,25 @@ export function ResultadoOperacaoCartao({
           <figcaption className="text-xs font-semibold text-tinta-suave">
             Executado pelo backend (GeoPandas)
           </figcaption>
-          <pre className="rolagem-fina mt-1 overflow-x-auto rounded-controle bg-superficie-suave p-2.5 font-mono text-[0.8rem]">
+          <BlocoRolavel
+            como="pre"
+            rotulo="Chamada GeoPandas"
+            className="mt-1 rounded-controle bg-superficie-suave p-2.5 font-mono text-[0.8rem]"
+          >
             <code>{descricao.geopandas}</code>
-          </pre>
+          </BlocoRolavel>
         </figure>
         <figure>
           <figcaption className="text-xs font-semibold text-tinta-suave">
             O mesmo no PRJ.14, com PostgreSQL e PostGIS
           </figcaption>
-          <pre className="rolagem-fina mt-1 overflow-x-auto rounded-controle bg-superficie-suave p-2.5 font-mono text-[0.8rem]">
+          <BlocoRolavel
+            como="pre"
+            rotulo="Consulta PostGIS do PRJ.14"
+            className="mt-1 rounded-controle bg-superficie-suave p-2.5 font-mono text-[0.8rem]"
+          >
             <code>{descricao.postgis}</code>
-          </pre>
+          </BlocoRolavel>
         </figure>
       </div>
     </section>

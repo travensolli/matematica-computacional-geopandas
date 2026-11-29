@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import {
+  abrirMapa,
+  consultarPorCoordenadas,
+  esperarParado,
+  ocultarEstabelecimentos,
+  ROTA_POLO,
+} from './auxiliares';
+
+test('um ponto no polo industrial é escolar e industrial', async ({ page }) => {
+  await page.goto(ROTA_POLO);
+  await expect(page.getByRole('heading', { name: 'Área escolar e industrial' })).toBeVisible();
+  await expect(page.getByText('p ∈ Polo industrial da Via Dutra')).toBeVisible();
+  await expect(page.getByText('classes(p) = {escolar, industrial}')).toBeVisible();
+});
+
+test('a Fatec está em duas áreas escolares, uma dentro da outra', async ({ page }) => {
+  await page.goto('/mapa?lat=-23.29521&lng=-45.96692');
+  await expect(page.getByRole('heading', { name: 'Área escolar' })).toBeVisible();
+  await expect(page.getByText('Pertence a 2 de 7 áreas:')).toBeVisible();
+  await expect(page.getByText('classes(p) = {escolar} ∪ {escolar} = {escolar}')).toBeVisible();
+});
+
+test('consulta por coordenadas, sem usar o mouse', async ({ page }) => {
+  await abrirMapa(page);
+  await consultarPorCoordenadas(page, -23.342, -45.93);
+  await expect(
+    page.getByRole('heading', { name: 'O ponto não está em nenhuma área cadastrada' }),
+  ).toBeVisible();
+  await expect(page.getByText('∀ a ∈ A: p ∉ a')).toBeVisible();
+  await expect(page).toHaveURL(/lat=-23\.342000&lng=-45\.930000/);
+});
+
+test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
+  await abrirMapa(page);
+  await ocultarEstabelecimentos(page);
+  await page.getByRole('button', { name: /^Viveiro Municipal/ }).click();
+  // No celular a lista fica abaixo do mapa: volta o mapa para a tela antes de clicar nele.
+  await page.locator('.leaflet-container').scrollIntoViewIfNeeded();
+  const viveiro = page.locator('path[stroke="var(--sem-classe)"]').first();
+  await esperarParado(viveiro);
+  const caixa = await viveiro.boundingBox();
+  await page.mouse.click(caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2);
+  await expect(page.getByText('p ∈ Viveiro Municipal')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'O ponto está numa área ainda sem estabelecimentos' }),
+  ).toBeVisible();
+});

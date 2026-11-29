@@ -209,3 +209,21 @@ sempre a opção mais fiel ao texto original.
 - **A e B como no diagrama de Venn:** no mapa, A tem hachura numa direção e contorno contínuo, B
   na outra e contorno tracejado, com a letra no centro, e o resultado aparece na cor de resultado
   da página Teoria.
+
+## 2026-11-24: Testes de ponta a ponta, acessibilidade e Docker
+
+- **Ponta a ponta de verdade:**
+  - o Playwright sobe o Flask com a semente de Jacareí num diretório temporário novo a cada
+    execução, além da interface;
+  - os testes que alteram o cadastro desfazem o que criaram;
+  - o projeto de celular roda só os testes que não alteram nada.
+- **Clicar num lugar do mapa sem expor o Leaflet:** os testes convertem latitude e longitude
+  em pixels pela caixa do polígono no SVG, depois de esperar o enquadramento animado terminar.
+- **Acessibilidade conferida:** o axe roda nas três telas, no desktop e no celular, e não aceita
+  violação séria nem crítica (WCAG 2.2 AA). Fórmulas, códigos e tabelas que transbordam viram
+  regiões focáveis só quando de fato rolam, para não encher o teclado de paradas inúteis.
+- **Docker:**
+  - a API usa Python 3.14 slim e gunicorn com um único processo e quatro threads, pelo
+    motivo registrado em "Como o GeoPandas faz o papel do banco", com o cadastro num volume;
+  - a interface é o build do Vite no nginx, que encaminha `/api` para a API;
+  - o healthcheck usa `127.0.0.1`, e não `localhost`, que pode resolver para IPv6.

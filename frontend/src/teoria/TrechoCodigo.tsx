@@ -1,5 +1,6 @@
 import { ChevronRight, Code2 } from 'lucide-react';
 import type { Trecho } from '../api/esquemas';
+import { BlocoRolavel } from '../componentes/BlocoRolavel';
 
 export interface TrechoCodigoProps {
   nomes: string[];
@@ -38,9 +39,13 @@ export function TrechoCodigo({ nomes, trechos, carregando, erro }: TrechoCodigoP
               <figcaption className="mb-1 text-xs text-tinta-suave">
                 {trecho.arquivo}, linha {trecho.linha}
               </figcaption>
-              <pre className="rolagem-fina overflow-x-auto rounded-controle bg-superficie-suave p-3 font-mono text-[0.8rem] leading-relaxed">
+              <BlocoRolavel
+                como="pre"
+                rotulo={`Código de ${trecho.nome}`}
+                className="rounded-controle bg-superficie-suave p-3 font-mono text-[0.8rem] leading-relaxed"
+              >
                 <code>{trecho.codigo.trimEnd()}</code>
-              </pre>
+              </BlocoRolavel>
             </figure>
           ))
         )}

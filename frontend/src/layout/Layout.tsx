@@ -32,7 +32,7 @@ export function Layout() {
             className="flex min-h-toque items-center gap-2 rounded-controle font-bold text-tinta no-underline"
           >
             <Marca />
-            <span className="hidden sm:inline">Conjuntos no mapa</span>
+            <span className="sr-only sm:not-sr-only">Conjuntos no mapa</span>
           </Link>
           <nav aria-label="Principal" className="ml-auto">
             <ul className="flex items-center gap-1">

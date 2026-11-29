@@ -1,0 +1,50 @@
+# @zoneamento/web
+
+A interface do PRJ.15 em React, Vite, TypeScript, Tailwind e Leaflet. Fala com o backend só por
+HTTP, em JSON e GeoJSON.
+
+## Como rodar
+
+```bash
+pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /api ao Flask
+```
+
+## Telas
+
+| Tela      | Rota                   | O que faz                                                                 |
+| --------- | ---------------------- | ------------------------------------------------------------------------- |
+| Teoria    | `/`                    | A parte teórica: os conceitos das notas de aula ligados ao sistema        |
+| Mapa      | `/mapa?lat=&lng=`      | Consulta de ponto, cadastro de áreas e estabelecimentos, legenda e listas |
+| Operações | `/operacoes?a=&b=&op=` | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano    |
+
+## Mapa das pastas
+
+| Pasta              | Responsabilidade                                                         |
+| ------------------ | ------------------------------------------------------------------------ |
+| `src/api/`         | Esquemas Zod do contrato, cliente fetch e consultas do TanStack Query    |
+| `src/paginas/`     | Uma página por tela                                                      |
+| `src/mapa/`        | Mapa do zoneamento, estilos das camadas e o desenho com o Leaflet-Geoman |
+| `src/painel/`      | Painel do mapa: resultado da consulta, formulários, legenda e listas     |
+| `src/teoria/`      | Conceitos, fórmulas em MathML, diagramas de Venn e trechos de código     |
+| `src/operacoes/`   | Laboratório de operações: mapa, resultado, relações e produto cartesiano |
+| `src/componentes/` | Botões, diálogo, seletor, avisos, estados, hachuras e blocos roláveis    |
+| `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro) e estilos globais      |
+| `src/mocks/`       | Respostas simuladas com o MSW, no formato exato do backend               |
+| `e2e/`             | Testes de ponta a ponta com Playwright e axe                             |
+
+## Identidade visual
+
+Cada classe tem uma cor da convenção dos mapas de uso do solo e uma direção de hachura (escolar
+"/", industrial "\", residencial "|"). Onde duas áreas se sobrepõem, os traços se cruzam. As
+hachuras são definidas uma vez (`componentes/Hachuras.tsx`) e usadas pelo mapa, pela legenda e
+pelos diagramas de Venn. Os pares de texto dos dois temas foram conferidos em WCAG AA.
+
+## Testes
+
+```bash
+pnpm --filter @zoneamento/web test   # Vitest, Testing Library e MSW
+pnpm e2e                             # Playwright: backend e interface de verdade, axe em todas as telas
+pnpm figuras                         # exporta docs/figuras/ com o app rodando (variável BASE)
+```
+
+Antes do primeiro e2e: `pnpm --filter @zoneamento/web exec playwright install chromium`.

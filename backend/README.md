@@ -1,0 +1,70 @@
+# zoneamento (backend)
+
+API do PRJ.15 em Flask. O GeoPandas faz o papel do banco de dados e todo o cruzamento geoespacial:
+as camadas são GeoDataFrames gravados em GeoJSON, e as operações são as da teoria dos conjuntos.
+
+## Como rodar
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/flask --app zoneamento run --port 5000
+```
+
+Na primeira execução, `dados/execucao/` é preenchido com a semente de Jacareí de `dados/semente/`.
+As variáveis `ZONEAMENTO_DADOS` e `ZONEAMENTO_SEMENTE` mudam esses diretórios.
+
+## Mapa do pacote
+
+| Módulo                         | Responsabilidade                                                           |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `dominio/tipos.py`             | Tipos de estabelecimento e classes de área                                 |
+| `dominio/classificacao.py`     | A regra das classes sobre `set` do Python e o conjunto das partes de T     |
+| `geo/conjuntos.py`             | Pertinência, igualdade, inclusão, união, intersecção, diferenças e produto |
+| `geo/zoneamento.py`            | Classificação das áreas, consulta de ponto e sobreposições                 |
+| `geo/operacoes.py`             | Operações e relações entre duas áreas, e o resumo do produto cartesiano    |
+| `geo/medidas.py`, `geo/crs.py` | Área em km², medida em SIRGAS 2000 / UTM 23S                               |
+| `geo/validacao.py`             | Nome, tipo, coordenada e polígono, com mensagens em português              |
+| `repositorio/camadas.py`       | Camadas em memória gravadas em GeoJSON, com escrita atômica e trava        |
+| `servicos/cadastro.py`         | Casos de uso do cadastro, incluindo a recusa de área igual a outra         |
+| `api/`                         | Blueprints, contrato pydantic, serialização GeoJSON e erros em JSON        |
+| `config.py`                    | Diretórios de dados e da semente, lidos do ambiente                        |
+
+## API
+
+| Método        | Rota                                | Função                                                                          |
+| ------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
+| GET           | `/api/saude`                        | Verificação de funcionamento                                                    |
+| GET           | `/api/municipio`                    | O universo U, limite de Jacareí                                                 |
+| GET, POST     | `/api/areas`                        | Áreas já classificadas / cria `{nome, geometry}`                                |
+| PATCH, DELETE | `/api/areas/<id>`                   | Renomeia ou redesenha / exclui                                                  |
+| GET, POST     | `/api/estabelecimentos`             | Lista / cria `{nome, tipo, lat, lng}`                                           |
+| PATCH, DELETE | `/api/estabelecimentos/<id>`        | Edita ou move / exclui                                                          |
+| GET           | `/api/consulta?lat=&lng=`           | Classes do ponto e áreas que o contêm                                           |
+| GET           | `/api/sobreposicoes`                | A ∩ B para cada par de áreas que se sobrepõem                                   |
+| GET           | `/api/conjuntos/operacao?a=&b=&op=` | `uniao`, `interseccao`, `diferenca`, `diferenca_inversa`, `diferenca_simetrica` |
+| GET           | `/api/conjuntos/relacoes?a=&b=`     | Igualdade, inclusão e disjunção                                                 |
+| GET           | `/api/conjuntos/produto`            | Pares de E × A e os que têm e ∈ a                                               |
+| GET           | `/api/conjuntos/partes`             | P(T) classificado pela regra real                                               |
+| GET           | `/api/teoria/trechos`               | Código-fonte das funções de conjuntos, para a tela Teoria                       |
+
+Entrada recusada responde 422 e registro inexistente responde 404, sempre como
+`{erro, campo, detalhes}`.
+
+## Dados
+
+```bash
+.venv/bin/flask --app zoneamento semear --reset   # volta à semente (com o servidor parado)
+.venv/bin/python scripts/baixar_fontes.py          # IBGE e OpenStreetMap para dados/brutos/
+.venv/bin/python scripts/montar_semente.py         # remonta dados/semente/
+```
+
+## Testes e qualidade
+
+```bash
+.venv/bin/pytest --cov=zoneamento
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+```
+
+Os testes usam o exemplo sintético de `tests/fixtures/` (áreas e respostas conhecidas) e conferem
+também os casos de demonstração da semente de Jacareí.

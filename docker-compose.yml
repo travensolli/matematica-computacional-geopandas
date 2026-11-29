@@ -1,0 +1,19 @@
+# Sobe o sistema inteiro sem instalar Python nem Node: http://localhost:8080
+services:
+  api:
+    build: ./backend
+    volumes:
+      - dados:/dados
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '${PORTA_WEB:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  dados:

@@ -1,1 +1,10 @@
+# main e develop só mudam por pull request aprovado: nada de commit direto nelas.
+ramo=$(git rev-parse --abbrev-ref HEAD)
+case "$ramo" in
+  main | develop)
+    echo "Commit direto em $ramo não é permitido." >&2
+    echo "Crie uma branch feature/*, release/* ou hotfix/* e abra um pull request (CONTRIBUTING.md)." >&2
+    exit 1
+    ;;
+esac
 pnpm exec lint-staged

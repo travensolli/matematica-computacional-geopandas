@@ -1,7 +1,512 @@
-# Conjuntos no mapa: classificação de áreas de Jacareí com GeoPandas
+# Conjuntos no mapa: classificação de áreas de Jacareí com Flask, GeoPandas e Leaflet
 
-Trabalho PRJ.15 de Matemática Computacional (FATEC Jacareí, Desenvolvimento de Software
-Multiplataforma): cadastro de polígonos de áreas, classificação em escolar, industrial ou
-residencial e consulta do tipo de área de um ponto no mapa, com Flask, GeoPandas e Leaflet.
+**Trabalho:** PRJ.15 — Matemática Computacional\
+**Curso:** Desenvolvimento de Software Multiplataforma (Fatec Jacareí), 2º período\
+**Tema:** teoria dos conjuntos aplicada ao cadastro e ao cruzamento geoespacial\
+**Dupla:** [Gabriel Travensolli da Silva](https://github.com/travensolli) e
+[Andrea Turibio](https://github.com/DeaTuribio)
 
-Em construção.
+---
+
+## Resumo
+
+Este trabalho resolve o PRJ.15: um sistema web que cadastra polígonos de áreas e os
+estabelecimentos dentro delas, classifica cada área em escolar, industrial ou residencial pelo
+que existe no seu interior e responde a que tipo de área pertence um ponto escolhido no mapa,
+considerando que as áreas podem se sobrepor. Por orientação do professor, o banco de dados pedido
+no PRJ.14 foi substituído pelo GeoPandas: as camadas são GeoDataFrames gravados em GeoJSON, e todo
+cruzamento é uma operação da teoria dos conjuntos das notas de aula — pertinência pela junção
+espacial (`sjoin`), união, intersecção e diferenças pelo `overlay`, produto cartesiano pelo
+`merge`. A demonstração usa Jacareí: o limite do IBGE é o universo U, 74 escolas e 32 indústrias
+reais vêm do OpenStreetMap, a Fatec entra pela coordenada do material de apoio e sete áreas cobrem
+todos os casos do enunciado, inclusive um polo industrial que é também escolar e uma cadeia de
+subconjuntos próprios (Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km). O backend Flask tem 121
+testes; o frontend React tem 41 testes unitários e 30 de ponta a ponta, com acessibilidade WCAG 2.2
+AA conferida pelo axe. A tela inicial do sistema é a parte teórica, que liga cada conceito do
+material ao código que o executa.
+
+**Palavras-chave:** teoria dos conjuntos; junção espacial; GeoPandas; ponto em polígono;
+zoneamento.
+
+> **Para começar:** `docker compose up --build` e abra <http://localhost:8080>. Sem Docker, veja o
+> [Apêndice A](#apêndice-a--como-executar).
+
+---
+
+## Sumário
+
+1. [Introdução](#1-introdução)
+2. [Fundamentação teórica](#2-fundamentação-teórica)
+3. [Implementação](#3-implementação)
+4. [Resultados com Jacareí](#4-resultados-com-jacareí)
+5. [Discussão](#5-discussão)
+6. [Conclusão](#6-conclusão)
+7. [Apêndice A — Como executar](#apêndice-a--como-executar)
+8. [Apêndice B — Mapa do repositório](#apêndice-b--mapa-do-repositório)
+9. [Referências](#referências)
+
+---
+
+## 1. Introdução
+
+### 1.1 Enunciado
+
+> **PRJ.14.** Desenvolva um sistema que permita efetuar o cadastro de polígonos descritivos de uma
+> certa área. As áreas podem ser classificadas como áreas escolares (contendo ao menos uma escola)
+> no interior do polígono, áreas industriais (contendo ao menos uma fábrica ou indústria no interior
+> do polígono) ou áreas residenciais (contendo somente residências no interior do polígono). Seu
+> sistema deve possuir um mapa para mostrar os polígonos das áreas cadastradas, sobrepostos aos
+> mapas, e deve permitir que o usuário selecione um ponto do mapa e obtenha como resposta o tipo de
+> área ao qual o ponto selecionado pertence. Considere que um polígono de uma área eventualmente
+> pode ser sobreposto a outro (e.g., pode haver uma área industrial que ao mesmo tempo é escolar).
+> Para resolver este problema, utilize a tecnologia Python com framework Flask, banco de dados
+> PostgreSQL e tecnologia Leaflet no _front end_. Ilustre o funcionamento do seu sistema
+> considerando a cidade da sua faculdade.
+>
+> **PRJ.15.** Repita o projeto PRJ.13. mas utilizando como tecnologia para cadastro e cruzamento
+> geoespacial o framework GeoPandas.
+
+Duas observações valem para todo o trabalho e estão registradas em
+[`docs/decisoes.md`](docs/decisoes.md):
+
+- **Erro material:** o PRJ.15 cita o PRJ.13, que é o modelo Naive Bayes de auto complementação de
+  texto. O projeto repetido é o PRJ.14, como o professor confirmou.
+- **Sem banco de dados:** o professor orientou usar o GeoPandas no lugar do PostgreSQL. O próprio
+  material reforça a leitura, porque o PRJ.17 pede o PRJ.15 com operações em banco de dados.
+
+### 1.2 Objetivos
+
+- Cadastrar polígonos de áreas e os estabelecimentos (escolas, indústrias e residências).
+- Classificar cada área pelo que existe no seu interior, como define o enunciado.
+- Mostrar as áreas sobre o mapa e responder o tipo de área de um ponto, com sobreposições.
+- Fazer o cadastro e todo o cruzamento geoespacial com o GeoPandas, sem banco de dados.
+- Ilustrar o sistema com Jacareí, cidade da Fatec Jacareí.
+- Ligar cada operação à teoria dos conjuntos das notas de aula, numa parte teórica do sistema.
+
+### 1.3 Onde cada pedido do enunciado é respondido
+
+| Pedido                                             | Onde está                                                                                  | Onde é conferido                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Cadastro de polígonos                              | Tela Mapa, modo "Nova área"; `POST/PATCH/DELETE /api/areas`; `servicos/cadastro.py`        | `test_cadastro.py`, `test_api_cadastro.py`, e2e `cadastro.spec.ts` |
+| Escolar, industrial e residencial pelo interior    | `dominio/classificacao.py`; `geo/zoneamento.py`, `classificar_areas`                       | `test_classificacao.py` (todo P(T)), `test_zoneamento.py`          |
+| Mapa com os polígonos sobre o mapa                 | Tela Mapa, com Leaflet                                                                     | e2e `consulta.spec.ts`                                             |
+| Ponto selecionado → tipo de área                   | Clique no mapa ou coordenadas; `GET /api/consulta`                                         | `test_zoneamento.py`, `test_api_cruzamentos.py`, e2e               |
+| Sobreposição (industrial e escolar ao mesmo tempo) | União das classes das áreas que contêm o ponto; camada de sobreposições                    | Polo industrial da Via Dutra; `test_semente.py`                    |
+| Python com Flask; Leaflet no front end             | [`backend/`](backend/README.md) e [`frontend/`](frontend/README.md)                        | CI no GitHub Actions                                               |
+| GeoPandas no cadastro e no cruzamento (PRJ.15)     | `repositorio/camadas.py` (`read_file`, `to_file`); `geo/conjuntos.py` (`sjoin`, `overlay`) | `test_repositorio.py`, `test_conjuntos.py`                         |
+| Cidade da faculdade                                | Semente de Jacareí em `backend/dados/semente/`                                             | `test_semente.py`                                                  |
+
+---
+
+## 2. Fundamentação teórica
+
+Esta seção resume a parte teórica, que no sistema é a tela inicial. Os conceitos seguem as notas
+de aula da disciplina (Carvalho, 2026) e aparecem aqui na ordem do material.
+
+### 2.1 Áreas como conjuntos de pontos
+
+Um conjunto é uma coleção de elementos, sem ordem nem repetição (§1). No sistema, cada área é um
+conjunto com infinitos pontos do plano; cada estabelecimento é um elemento; e o limite do município
+de Jacareí é o conjunto universo U, desenhado como o retângulo dos diagramas de Venn (§2, Figura 1).
+O mapa, portanto, é um diagrama de Venn em escala real: onde duas áreas se sobrepõem está a
+intersecção delas.
+
+A pergunta central do enunciado é uma pergunta de **pertinência** (§1, eq. 1 e 2): o ponto p está
+ou não no interior da área a, $p \in a$ ou $p \notin a$.
+
+### 2.2 A regra de classificação
+
+Seja E o conjunto dos estabelecimentos e A o conjunto das áreas. Para cada área, o sistema calcula
+os elementos no seu interior e os tipos desses elementos:
+
+```math
+E(a) = \{\, e \in E \mid e \in a \,\} \qquad T(a) = \{\, \text{tipo}(e) \mid e \in E(a) \,\}
+```
+
+As classes do enunciado ficam escritas por propriedade (§2), com os conectivos ∧ e ∨:
+
+```math
+\begin{aligned}
+\text{Escolares} &= \{\, a \in A \mid \text{escola} \in T(a) \,\}\\
+\text{Industriais} &= \{\, a \in A \mid \text{indústria} \in T(a) \,\}\\
+\text{Residenciais} &= \{\, a \in A \mid T(a) \neq \emptyset \land T(a) \subseteq \{\text{residência}\} \,\}\\
+\text{Sem classificação} &= \{\, a \in A \mid T(a) = \emptyset \,\}
+\end{aligned}
+```
+
+"Contendo somente residências" é uma inclusão (§4.2, eq. 10). Escolar e industrial podem valer ao
+mesmo tempo; residencial exclui as outras duas:
+
+```math
+\text{Residenciais} \cap (\text{Escolares} \cup \text{Industriais}) = \emptyset
+```
+
+Como as áreas podem se sobrepor, o tipo de um ponto é a **união** (§4.4, eq. 13) das classes de
+todas as áreas que o contêm:
+
+```math
+\text{classes}(p) = \bigcup \{\, \text{classes}(a) \mid a \in A \land p \in a \,\}
+```
+
+O conjunto das partes (§4.3, eq. 12) dá a prova exaustiva da regra: com $|T| = 3$ tipos, existem
+$|P(T)| = 2^3 = 8$ combinações possíveis de tipos dentro de uma área, e a regra as leva a só 5
+classificações. O teste `test_classificacao.py` percorre os 8 subconjuntos.
+
+| Tipos dentro da área, T(a)      | Classificação        |
+| ------------------------------- | -------------------- |
+| ∅                               | sem classificação    |
+| {escola}                        | escolar              |
+| {indústria}                     | industrial           |
+| {residência}                    | residencial          |
+| {escola, indústria}             | escolar e industrial |
+| {escola, residência}            | escolar              |
+| {indústria, residência}         | industrial           |
+| {escola, indústria, residência} | escolar e industrial |
+
+### 2.3 Do material ao código
+
+Cada operação e relação das notas de aula tem uma função curta em
+[`backend/src/zoneamento/geo/conjuntos.py`](backend/src/zoneamento/geo/conjuntos.py), que cita a
+equação de origem. A tela Teoria mostra o código-fonte dessas funções lido do próprio backend.
+
+| Conceito (notas de aula)            | No sistema                                                              | GeoPandas                                         |
+| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+| Pertinência (§1, eq. 1 e 2)         | O ponto clicado está em quais áreas?                                    | `gpd.sjoin(pontos, areas, predicate="within")`    |
+| Enumeração e propriedade (§2)       | E(a) listado; classes definidas por propriedade                         | máscaras booleanas e `groupby`                    |
+| Venn e universo (§2, Figura 1)      | U = Jacareí (IBGE 3524402); cada área ⊆ U                               | `covers`                                          |
+| Conjuntos numéricos (§3)            | ids e contagens em ℕ; coordenadas em ℝ, guardadas com 7 casas           | `float64`, `to_crs("EPSG:31983")` para medir área |
+| Vazio e cardinalidade (§2 e §2.1)   | área sem estabelecimentos; contagem por tipo                            | `len`, `size()`                                   |
+| Igualdade (§4.1, eq. 9)             | o cadastro recusa uma área igual a outra, em qualquer ordem de vértices | `equals`                                          |
+| Subconjunto (§4.2, eq. 10 e 11)     | regra residencial; Parque da Cidade ⊂ entorno da Fatec                  | `covers`, `equals`                                |
+| Conjunto das partes (§4.3, eq. 12)  | as 8 combinações de tipos e as 5 classes                                | `itertools.combinations`                          |
+| União (§4.4, eq. 13)                | classes de um ponto; A ∪ B no laboratório                               | `gpd.overlay(..., how="union")`                   |
+| Intersecção (§4.5, eq. 14)          | ponto em polígono; sobreposições A ∩ B                                  | `sjoin`, `gpd.overlay(..., how="intersection")`   |
+| Diferença (§4.6, eq. 15; Figura 21) | A − B, B − A, A Δ B; estabelecimentos fora de toda área                 | `overlay(how="difference")`, `sjoin(how="left")`  |
+| Produto cartesiano (§4.7, eq. 16)   | E × A: a junção espacial é uma seleção sobre os pares                   | `merge(how="cross")`                              |
+
+### 2.4 A junção espacial como seleção sobre o produto cartesiano
+
+O material mostra que um `select` sem `where` sobre duas tabelas é o produto cartesiano (§4.7) e
+que a junção (`join`) funciona como uma intersecção (§4.5). A junção espacial junta as duas ideias:
+
+```math
+\{\, (e, a) \in E \times A \mid e \in a \,\}
+```
+
+O sistema calcula esse conjunto de dois jeitos. `juncao_pelo_produto` forma os $|E| \cdot |A|$ pares
+com `merge(how="cross")` e testa um a um; `pertence` usa o `sjoin`, que consulta um índice espacial
+e descarta de antemão os pares impossíveis. Um teste confere que os dois dão o mesmo resultado. Na
+semente de Jacareí são 118 · 7 = 826 pares, dos quais só 31 têm $e \in a$.
+
+### 2.5 Números no mapa
+
+As coordenadas são números reais guardados como aproximações racionais, os números de ponto
+flutuante (§3). O sistema grava 7 casas decimais, cerca de 1 cm, e leva toda geometria nova para
+essa grade antes de compará-la, para a igualdade da §4.1 funcionar com o que está gravado. Área é
+um real positivo, mas grau não é unidade de comprimento: antes de medir, as geometrias são
+projetadas para SIRGAS 2000 / UTM zona 23S (EPSG:31983), em metros, a zona que cobre Jacareí.
+
+---
+
+## 3. Implementação
+
+### 3.1 Arquitetura
+
+O repositório separa o backend (Python, Flask e GeoPandas) do frontend (React, Vite, TypeScript e
+Leaflet). As duas partes conversam só por HTTP, em JSON e GeoJSON.
+
+```mermaid
+flowchart LR
+  subgraph Navegador
+    T["Teoria (/)"]
+    M["Mapa (/mapa)"]
+    O["Operações (/operacoes)"]
+  end
+  subgraph Backend["Backend Flask"]
+    API["api/: blueprints, pydantic, erros"]
+    S["servicos/cadastro"]
+    G["geo/: conjuntos, zoneamento, operacoes"]
+    D["dominio/: regra de classificação"]
+    R["repositorio/camadas"]
+  end
+  T & M & O -- "JSON e GeoJSON" --> API
+  API --> S --> R
+  API --> G --> D
+  R <--> F[("GeoJSON em dados/execucao")]
+  SEM[("semente de Jacareí")] -. "primeira execução" .-> R
+```
+
+| Camada         | Responsabilidade                                                               |
+| -------------- | ------------------------------------------------------------------------------ |
+| `dominio/`     | Tipos, classes e a regra de classificação sobre `set` do Python, sem GeoPandas |
+| `geo/`         | Operações de conjuntos, classificação, consulta de ponto, medidas e validação  |
+| `repositorio/` | O "banco" GeoPandas: camadas em memória gravadas em GeoJSON                    |
+| `servicos/`    | Casos de uso do cadastro: validam a entrada e gravam pelo repositório          |
+| `api/`         | Rotas Flask, contrato de entrada em pydantic e erros em JSON                   |
+
+O frontend tem três telas: a parte teórica, o mapa com o cadastro e a consulta, e o laboratório de
+operações. Os detalhes estão nos READMEs de [`backend/`](backend/README.md) e
+[`frontend/`](frontend/README.md).
+
+### 3.2 O GeoPandas no lugar do banco
+
+Cada camada (áreas e estabelecimentos) é um GeoDataFrame em memória, lido com
+`geopandas.read_file` e gravado de novo com `GeoDataFrame.to_file` a cada alteração. A gravação vai
+para um arquivo temporário e só então substitui o original (`os.replace`), e uma trava serializa as
+escritas, porque o servidor atende várias requisições ao mesmo tempo. Na primeira execução, o
+diretório de dados é preenchido com a semente versionada. Por guardar o cadastro em memória, o
+servidor roda com um único processo e várias threads.
+
+### 3.3 Classificação, consulta e sobreposições
+
+- **Classificação:** a junção espacial associa cada estabelecimento às áreas em cujo interior ele
+  está; um `groupby` conta os tipos por área, e a regra da seção 2.2 decide as classes. A classe
+  nunca é gravada: ela é recalculada a cada leitura, então cadastrar ou excluir um estabelecimento
+  reclassifica as áreas na hora.
+- **Consulta de ponto:** o ponto vira um GeoDataFrame de uma linha e passa pela mesma junção. A
+  resposta traz as áreas que o contêm e a união das classes delas.
+- **Sobreposições:** o `overlay` da camada com ela mesma, guardando só os pares com `id_1 < id_2` e
+  área de ao menos 1 m², o que descarta A ∩ A, os pares repetidos e as áreas que só se tocam.
+- **Interior:** a pertinência usa o predicado `within`, que é o "no interior do polígono" do
+  enunciado: um ponto exatamente sobre a borda não pertence à área.
+
+### 3.4 Validação do cadastro
+
+O pydantic confere a estrutura do corpo (campos obrigatórios, tipos, campos a mais) e a validação
+do domínio confere as regras: nome de 1 a 120 caracteres, polígono GeoJSON válido, tipo de
+estabelecimento conhecido e coordenadas dentro dos intervalos. Polígonos inválidos são recusados
+com o motivo em português ("as arestas do polígono se cruzam"), e uma área com exatamente os mesmos
+pontos de outra é recusada pela igualdade de conjuntos. Todo erro volta como
+`{erro, campo, detalhes}`, com 422 para entrada recusada e 404 para registro inexistente.
+
+### 3.5 Interface
+
+A identidade visual parte da cartografia de zoneamento. As cores seguem a convenção dos mapas de
+uso do solo (institucional em azul, industrial em violeta, residencial em amarelo), e cada classe
+tem também uma **direção de hachura**: onde uma área escolar e uma industrial se sobrepõem, os
+traços se cruzam, que é o desenho da intersecção. A mesma linguagem aparece no mapa, na legenda e
+nos diagramas de Venn da tela Teoria. O limite do município é desenhado em traço e ponto, como as
+divisas administrativas.
+
+Decisões de usabilidade e acessibilidade:
+
+- Cada classe tem cor, hachura, ícone e nome escrito; a cor nunca é a única pista.
+- A consulta funciona por clique e também por coordenadas, com "Usar o centro do mapa".
+- O resultado explica o porquê em notação de conjuntos: p ∈ cada área, p ∉ as demais e a união.
+- Ao salvar ou excluir um estabelecimento, um aviso diz quais áreas mudaram de classe.
+- Toda exclusão é confirmada num diálogo que prende o foco e deixa o resto da página inerte.
+- O endereço guarda o estado: `/mapa?lat=…&lng=…` e `/operacoes?a=…&b=…&op=…` abrem prontos.
+- Temas claro e escuro, pares de texto conferidos em WCAG AA, foco visível em anel duplo, alvos de
+  ao menos 24 px e `prefers-reduced-motion` respeitado.
+- As fontes (Atkinson Hyperlegible Next e Libertinus Math) são servidas pelo próprio app, e as
+  fórmulas usam MathML, lido pelos leitores de tela como matemática.
+
+### 3.6 Dados de Jacareí
+
+O limite do município vem da API de malhas do IBGE. Escolas, indústrias, lotes industriais,
+condomínios e parques vêm do OpenStreetMap, baixados uma vez por
+[`backend/scripts/baixar_fontes.py`](backend/scripts/baixar_fontes.py);
+[`backend/scripts/montar_semente.py`](backend/scripts/montar_semente.py) monta a semente versionada.
+A Fatec Jacareí não está nomeada no OpenStreetMap e entra pela coordenada da Figura 14 das notas de
+aula. Como o OpenStreetMap não mapeia as casas de Jacareí uma a uma, as 11 residências são pontos
+ilustrativos, marcados com a fonte "ilustrativa".
+
+### 3.7 Qualidade e versionamento
+
+Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
+(Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
+interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
+roda a cada envio a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os
+tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
+com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
+fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI.
+
+---
+
+## 4. Resultados com Jacareí
+
+### 4.1 A semente
+
+O universo U é o município de Jacareí, com 464 km². Dentro dele estão 118 estabelecimentos: 75
+escolas (74 do OpenStreetMap e a Fatec Jacareí), 32 indústrias e 11 residências ilustrativas. As
+sete áreas cobrem todos os casos de classificação:
+
+| Área                          | Origem da forma                            | km²   | Escolas | Indústrias | Residências | Classe               |
+| ----------------------------- | ------------------------------------------ | ----- | ------- | ---------- | ----------- | -------------------- |
+| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,251 | 4       | 0          | 3           | escolar              |
+| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,137 | 5       | 0          | 3           | escolar              |
+| Polo industrial da Via Dutra  | envoltória dos lotes industriais do OSM    | 1,700 | 1       | 5          | 0           | escolar e industrial |
+| Distrito industrial BASF–Sany | envoltória dos lotes industriais do OSM    | 0,622 | 0       | 2          | 0           | industrial           |
+| Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 8           | residencial          |
+| Viveiro Municipal             | OpenStreetMap, way/618513666               | 0,555 | 0       | 0          | 0           | sem classificação    |
+| Parque da Cidade              | OpenStreetMap, way/323308140               | 0,036 | 0       | 0          | 0           | sem classificação    |
+
+Três casos merecem destaque, porque saem dos dados reais e não de exemplos montados:
+
+- **Uma área industrial que é também escolar**, exatamente o exemplo do enunciado: o polo
+  industrial da Via Dutra reúne Dow, Heineken, Betunel, Armco e Fitesa, e também o SEST SENAT, um
+  centro de formação profissional que o OpenStreetMap registra como estabelecimento de ensino
+  (`amenity=college`).
+- **Subconjuntos próprios:** Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km da Fatec.
+- **Diferença:** dos 118 estabelecimentos, 94 não estão em nenhuma área, que é a diferença
+  $E - \bigcup A$ calculada pela junção à esquerda.
+
+![O mapa de Jacareí com as sete áreas, as escolas e as indústrias](docs/figuras/mapa-jacarei.png)
+
+### 4.2 Roteiro de demonstração
+
+| Ação                                                | Resposta do sistema                                              |
+| --------------------------------------------------- | ---------------------------------------------------------------- |
+| Consultar a Fatec (−23,29521; −45,96692)            | Área escolar; o ponto está em 2 das 7 áreas, uma dentro da outra |
+| Consultar o polo industrial (−23,285; −45,98)       | Área escolar e industrial                                        |
+| Consultar o Viveiro Municipal                       | O ponto está numa área ainda sem estabelecimentos                |
+| Consultar um ponto fora das áreas (−23,342; −45,93) | O ponto não está em nenhuma área cadastrada: ∀ a ∈ A, p ∉ a      |
+| Cadastrar uma escola dentro do Residencial Fogaça   | "Residencial Fogaça passou de residencial para escolar"          |
+| Operações: entorno da Fatec ∩ Parque da Cidade      | O próprio parque, 0,036 km², e a relação B ⊂ A                   |
+
+![Consulta de um ponto no polo industrial: escolar e industrial, com a explicação em conjuntos](docs/figuras/consulta-polo.png)
+
+![Uma escola cadastrada no Residencial Fogaça o torna escolar, e o aviso explica a mudança](docs/figuras/reclassificacao.png)
+
+![O laboratório de operações: a intersecção do entorno da Fatec com o Parque da Cidade](docs/figuras/operacoes-interseccao.png)
+
+A parte teórica abre o sistema:
+
+![A tela Teoria: cada área do mapa é um conjunto](docs/figuras/teoria.png)
+
+---
+
+## 5. Discussão
+
+### 5.1 PRJ.14 com banco × PRJ.15 com GeoPandas
+
+| Tarefa                | PRJ.14 (PostgreSQL e PostGIS)                   | PRJ.15 (GeoPandas)                            |
+| --------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Guardar as geometrias | tabela com coluna `geometry`                    | GeoDataFrame gravado em GeoJSON com `to_file` |
+| Ler                   | `SELECT ST_AsGeoJSON(geom)`                     | `geopandas.read_file`                         |
+| Ponto em polígono     | `ST_Within` num `JOIN`                          | `gpd.sjoin(ponto, areas, predicate="within")` |
+| Classificar as áreas  | `JOIN` espacial com `GROUP BY`                  | `sjoin` e `groupby` do pandas                 |
+| Sobreposições         | `ST_Intersection`                               | `gpd.overlay(how="intersection")`             |
+| União e diferenças    | `ST_Union`, `ST_Difference`, `ST_SymDifference` | `gpd.overlay(how="union"/"difference"/...)`   |
+| Área em km²           | `ST_Area(geom::geography)`                      | `to_crs("EPSG:31983").area`                   |
+
+O laboratório de operações mostra, para cada operação, a chamada GeoPandas que o backend executa e
+a consulta PostGIS equivalente. As duas soluções aplicam as mesmas operações de conjuntos; o que
+muda é onde elas rodam.
+
+### 5.2 Limites
+
+- **Memória e processo único:** o cadastro vive em memória, o que serve ao volume de um trabalho
+  acadêmico e exige um único processo no servidor. Com milhares de áreas, o próximo passo seria um
+  banco espacial, que é justamente o PRJ.17.
+- **Borda do polígono:** pelo predicado `within`, um ponto exatamente na borda não pertence à área.
+- **Dados do OpenStreetMap:** a cobertura é desigual; a Fatec precisou da coordenada do material e
+  as residências são ilustrativas.
+- **Formas das áreas:** as áreas desenhadas e as envoltórias dos lotes ilustram o sistema e não
+  representam o zoneamento oficial do município.
+- **Restaurar a semente:** `flask semear --reset` regrava os arquivos; com o servidor rodando, ele
+  precisa ser reiniciado para ler o cadastro restaurado.
+
+---
+
+## 6. Conclusão
+
+O sistema atende ao PRJ.14 com a troca pedida no PRJ.15: o cadastro de polígonos e
+estabelecimentos, a classificação das áreas, o mapa e a consulta de ponto com sobreposições
+funcionam sem banco de dados, com o GeoPandas fazendo tanto a persistência quanto o cruzamento. O
+que o trabalho mostra além disso é que esse cruzamento é teoria dos conjuntos: a consulta de um
+ponto é pertinência, a classificação é uma inclusão sobre os tipos de E(a), a resposta para áreas
+sobrepostas é uma união, e a junção espacial é uma seleção sobre o produto cartesiano. Com os dados
+reais de Jacareí, o caso do enunciado — uma área industrial que é ao mesmo tempo escolar — apareceu
+por conta própria no polo industrial da Via Dutra.
+
+---
+
+## Apêndice A — Como executar
+
+### A.1 Com Docker, sem instalar nada
+
+```bash
+docker compose up --build
+```
+
+A interface fica em <http://localhost:8080> (use `PORTA_WEB=8081 docker compose up` se a porta estiver
+ocupada). O cadastro fica no volume `dados` e começa pela semente de Jacareí.
+
+### A.2 Sem Docker
+
+Requisitos: Python 3.12 ou mais novo, Node 22 e pnpm 10 (`corepack enable`).
+
+```bash
+python -m venv backend/.venv
+backend/.venv/bin/pip install -e "backend[dev]"    # Windows: backend\.venv\Scripts\pip
+pnpm install
+pnpm dev                                            # Flask na porta 5000 e Vite na 5173
+```
+
+Abra <http://localhost:5173>, ou a porta que o Vite indicar se essa estiver ocupada. No Windows, troque o caminho `.venv/bin` por `.venv\Scripts` no
+script `dev:api` do `package.json` ou rode o Flask à parte com
+`flask --app zoneamento run --port 5000` dentro de `backend/`.
+
+### A.3 Dados
+
+```bash
+cd backend
+.venv/bin/flask --app zoneamento semear --reset    # volta o cadastro à semente (servidor parado)
+.venv/bin/python scripts/baixar_fontes.py           # baixa de novo IBGE e OpenStreetMap
+.venv/bin/python scripts/montar_semente.py          # remonta dados/semente/
+```
+
+### A.4 Testes e figuras
+
+```bash
+pnpm ci:local    # tudo o que o CI roda: commitlint, ruff, pytest, lint, tipos, testes, build e e2e
+pnpm figuras     # exporta docs/figuras/ com o app rodando (BASE=http://endereço-da-interface)
+```
+
+Para o e2e, instale o Chromium do Playwright uma vez:
+`pnpm --filter @zoneamento/web exec playwright install chromium`.
+
+---
+
+## Apêndice B — Mapa do repositório
+
+```
+backend/      Flask + GeoPandas: domínio, operações de conjuntos, repositório GeoJSON, API e semente
+frontend/     React + Vite + Leaflet: Teoria, Mapa e Operações, com testes unitários e e2e
+docs/         registro de decisões, figuras e o recorte do enunciado
+scripts/      ci-local.sh, que reproduz o CI
+.github/      CI no GitHub Actions e modelo de pull request
+```
+
+Cada parte tem um README próprio: [`backend/`](backend/README.md) e [`frontend/`](frontend/README.md).
+O índice da documentação está em [`docs/README.md`](docs/README.md), e as decisões de
+interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/decisoes.md).
+
+---
+
+## Referências
+
+CARVALHO, F. G. M. **Notas de aula da disciplina matemática para a computação**. São José dos
+Campos, 2026.
+
+GEOPANDAS DEVELOPERS. **GeoPandas documentation**. Disponível em: <https://geopandas.org/>. Acesso
+em: 29 nov. 2026.
+
+GILLIES, Sean et al. **Shapely documentation**. Disponível em: <https://shapely.readthedocs.io/>.
+Acesso em: 29 nov. 2026.
+
+IBGE. **API de malhas geográficas, versão 3**. Disponível em:
+<https://servicodados.ibge.gov.br/api/docs/malhas?versao=3>. Acesso em: 24 nov. 2026.
+
+LEAFLET. **Leaflet: an open-source JavaScript library for interactive maps**. Disponível em:
+<https://leafletjs.com/>. Acesso em: 29 nov. 2026.
+
+OPENSTREETMAP CONTRIBUTORS. **OpenStreetMap**. Dados sob a licença ODbL. Disponível em:
+<https://www.openstreetmap.org/>. Acesso em: 24 nov. 2026.
+
+PALLETS. **Flask documentation**. Disponível em: <https://flask.palletsprojects.com/>. Acesso em: 29
+nov. 2026.
+
+W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. 2023. Disponível em:
+<https://www.w3.org/TR/WCAG22/>. Acesso em: 29 nov. 2026.

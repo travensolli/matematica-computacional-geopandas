@@ -9,6 +9,15 @@ HTTP, em JSON e GeoJSON.
 pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /api ao Flask
 ```
 
+## Variáveis de ambiente
+
+| Variável         | Padrão                  | Para que serve                                                         |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `VITE_PROXY_API` | `http://127.0.0.1:5000` | Para onde o Vite (dev e preview) encaminha `/api`                      |
+| `VITE_API_URL`   | vazio (mesma origem)    | Prefixo das chamadas à API, para servir a interface sem encaminhamento |
+| `FLASK`          | `.venv/bin/flask`       | Executável do Flask nos testes de ponta a ponta; no CI, `flask`        |
+| `BASE`           | `http://127.0.0.1:5173` | Endereço da interface que o `pnpm figuras` fotografa                   |
+
 ## Telas
 
 | Tela      | Rota                   | O que faz                                                                 |

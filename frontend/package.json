@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Interface do PRJ.15: teoria dos conjuntos, mapa de Jacareí e operações entre áreas",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

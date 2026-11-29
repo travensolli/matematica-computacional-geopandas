@@ -32,6 +32,7 @@ def _recusar_area_igual(repo: RepositorioGeo, poligono: Polygon, ignorar: int | 
 
 
 def cadastrar_area(repo: RepositorioGeo, nome: Any, geometria: Any) -> dict:
+    """Valida e grava uma área nova; recusa uma área igual a outra."""
     nome_valido = validar_nome(nome)
     poligono = _na_grade(validar_poligono(geometria))
     _recusar_area_igual(repo, poligono, ignorar=None)
@@ -41,6 +42,7 @@ def cadastrar_area(repo: RepositorioGeo, nome: Any, geometria: Any) -> dict:
 def editar_area(
     repo: RepositorioGeo, area_id: int, nome: Any = None, geometria: Any = None
 ) -> dict:
+    """Renomeia e/ou redesenha uma área existente."""
     atributos = {} if nome is None else {"nome": validar_nome(nome)}
     poligono = None if geometria is None else _na_grade(validar_poligono(geometria))
     if not atributos and poligono is None:
@@ -52,12 +54,14 @@ def editar_area(
 
 
 def excluir_area(repo: RepositorioGeo, area_id: int) -> None:
+    """Exclui uma área; os estabelecimentos dentro dela continuam cadastrados."""
     repo.remover("areas", area_id)
 
 
 def cadastrar_estabelecimento(
     repo: RepositorioGeo, nome: Any, tipo: Any, lat: Any, lng: Any
 ) -> dict:
+    """Valida e grava um estabelecimento novo."""
     atributos = {
         "nome": validar_nome(nome),
         "tipo": validar_tipo(tipo).value,
@@ -74,6 +78,7 @@ def editar_estabelecimento(
     lat: Any = None,
     lng: Any = None,
 ) -> dict:
+    """Altera o nome, o tipo ou a posição de um estabelecimento."""
     atributos: dict[str, Any] = {}
     if nome is not None:
         atributos["nome"] = validar_nome(nome)
@@ -88,4 +93,5 @@ def editar_estabelecimento(
 
 
 def excluir_estabelecimento(repo: RepositorioGeo, estabelecimento_id: int) -> None:
+    """Exclui um estabelecimento; as áreas se reclassificam na leitura seguinte."""
     repo.remover("estabelecimentos", estabelecimento_id)

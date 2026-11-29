@@ -27,6 +27,7 @@ MENSAGENS_PYDANTIC = {
 def resposta_erro(
     mensagem: str, status: int, campo: str | None = None, detalhes: list[dict] | None = None
 ) -> tuple[Any, int]:
+    """Resposta de erro no formato {erro, campo, detalhes}."""
     return jsonify(erro=mensagem, campo=campo, detalhes=detalhes or []), status
 
 
@@ -41,6 +42,8 @@ def _detalhes(erro: ValidationError) -> list[dict[str, str]]:
 
 
 def registrar_erros(app: Flask) -> None:
+    """Traduz os erros do domínio, do pydantic e do HTTP em respostas JSON."""
+
     @app.errorhandler(ErroValidacao)
     def _validacao(erro: ErroValidacao):
         return resposta_erro(erro.mensagem, 422, erro.campo)

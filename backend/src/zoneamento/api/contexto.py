@@ -9,6 +9,7 @@ from zoneamento.repositorio.camadas import RepositorioGeo
 
 
 def repositorio() -> RepositorioGeo:
+    """O repositório GeoPandas desta aplicação."""
     return current_app.extensions["repositorio"]
 
 

@@ -17,16 +17,22 @@ class _Entrada(BaseModel):
 
 
 class NovaArea(_Entrada):
+    """Corpo de POST /api/areas."""
+
     nome: str
     geometry: dict[str, Any]
 
 
 class EdicaoArea(_Entrada):
+    """Corpo de PATCH /api/areas/<id>: só os campos que mudam."""
+
     nome: str | None = None
     geometry: dict[str, Any] | None = None
 
 
 class NovoEstabelecimento(_Entrada):
+    """Corpo de POST /api/estabelecimentos."""
+
     nome: str
     tipo: str
     lat: float
@@ -34,6 +40,8 @@ class NovoEstabelecimento(_Entrada):
 
 
 class EdicaoEstabelecimento(_Entrada):
+    """Corpo de PATCH /api/estabelecimentos/<id>: só os campos que mudam."""
+
     nome: str | None = None
     tipo: str | None = None
     lat: float | None = None

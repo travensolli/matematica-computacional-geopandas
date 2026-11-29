@@ -13,11 +13,13 @@ bp = Blueprint("consultas", __name__, url_prefix="/api")
 
 @bp.get("/consulta")
 def consulta():
+    """GET /api/consulta?lat=&lng=: classes do ponto e as áreas que o contêm."""
     return consultar_ponto(areas_classificadas(), request.args.get("lat"), request.args.get("lng"))
 
 
 @bp.get("/sobreposicoes")
 def listar_sobreposicoes():
+    """GET /api/sobreposicoes: A ∩ B de cada par de áreas que se sobrepõem."""
     return colecao(sobreposicoes(repositorio().areas()))
 
 

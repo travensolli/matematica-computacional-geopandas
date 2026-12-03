@@ -10,7 +10,7 @@ test('a lista de locais aparece sem digitar, com filtro por tipo e contagem', as
   await abrirMapa(page);
   const locais = page.getByRole('list', { name: 'Locais cadastrados' });
   await expect(locais.getByRole('listitem')).toHaveCount(25);
-  const tipos = page.getByRole('radiogroup', { name: 'Tipo de local' });
+  const tipos = page.getByRole('radiogroup', { name: 'Filtrar locais por tipo' });
   const industrias = tipos.getByRole('radio', { name: /^Indústrias \(\d+\)$/ });
   const total = Number((await industrias.textContent())?.match(/\d+/)?.[0]);
   await industrias.click();

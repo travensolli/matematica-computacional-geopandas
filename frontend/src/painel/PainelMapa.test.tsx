@@ -174,6 +174,14 @@ describe('PainelMapa: o rascunho não se perde', () => {
     // O diálogo devolve o foco a quem o abriu.
     expect(screen.getByRole('button', { name: 'Recomeçar desenho' })).toHaveFocus();
   });
+
+  it('em Novo local, o tipo do local e o filtro da lista têm nomes diferentes', async () => {
+    renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    await userEvent.click(radio('Novo local'));
+    await screen.findByRole('list', { name: 'Locais cadastrados' });
+    expect(screen.getAllByRole('radiogroup', { name: 'Tipo de local' })).toHaveLength(1);
+    expect(screen.getByRole('radiogroup', { name: 'Filtrar locais por tipo' })).toBeInTheDocument();
+  });
 });
 
 describe('PainelMapa: seleção na URL e comandos ao mapa', () => {

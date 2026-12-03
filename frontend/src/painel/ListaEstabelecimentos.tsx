@@ -134,7 +134,7 @@ export function ListaEstabelecimentos({
   return (
     <div className="space-y-2">
       <SeletorSegmentado
-        rotulo="Tipo de local"
+        rotulo="Filtrar locais por tipo"
         valor={tipo}
         aoMudar={(novo) => mudarFiltro(() => setTipo(novo))}
         opcoes={opcoesTipo}

@@ -60,7 +60,7 @@ describe('ListaEstabelecimentos: a lista navegável (5.1)', () => {
   it('filtra por tipo, com a contagem de cada um, e volta à primeira página', async () => {
     renderizarLista(muitos());
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar mais 15' }));
-    const tipos = screen.getByRole('radiogroup', { name: 'Tipo de local' });
+    const tipos = screen.getByRole('radiogroup', { name: 'Filtrar locais por tipo' });
     expect(within(tipos).getByRole('radio', { name: 'Todos (40)' })).toBeChecked();
     await userEvent.click(within(tipos).getByRole('radio', { name: 'Indústrias (13)' }));
     expect(itens()).toHaveLength(13);

@@ -308,12 +308,15 @@ condomínios e parques vêm do OpenStreetMap, baixados uma vez por
 [`backend/scripts/baixar_fontes.py`](backend/scripts/baixar_fontes.py);
 [`backend/scripts/montar_semente.py`](backend/scripts/montar_semente.py) monta a semente versionada.
 A Fatec Jacareí não está nomeada no OpenStreetMap e entra pela coordenada da Figura 14 das notas de
-aula. Como o OpenStreetMap não mapeia as casas de Jacareí uma a uma, as 11 residências são pontos
-ilustrativos, marcados com a fonte "ilustrativa".
+aula. Como o OpenStreetMap não mapeia as casas de Jacareí uma a uma, as residências vêm das
+construções do Overture Maps (Google Open Buildings e Microsoft ML Buildings, extraídas de imagem de
+satélite), recortadas pelo raio de 1 km da Fatec unido ao Residencial Fogaça. As construções não
+dizem o que são; por premissa, é residência toda construção que não contém escola ou indústria, que
+o OpenStreetMap não marca com outro uso e que não fica dentro de um parque.
 
 ### 3.7 Qualidade e versionamento
 
-Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
+Os testes cobrem as três camadas: 122 testes do backend (pytest), 41 testes unitários do frontend
 (Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
 interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
 roda a cada envio a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os
@@ -327,17 +330,17 @@ fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por ho
 
 ### 4.1 A semente
 
-O universo U é o município de Jacareí, com 464 km². Dentro dele estão 118 estabelecimentos: 75
-escolas (74 do OpenStreetMap e a Fatec Jacareí), 32 indústrias e 11 residências ilustrativas. As
+O universo U é o município de Jacareí, com 464 km². Dentro dele estão 5.845 estabelecimentos: 75
+escolas (74 do OpenStreetMap e a Fatec Jacareí), 32 indústrias e 5.738 residências do Overture Maps. As
 sete áreas cobrem todos os casos de classificação:
 
 | Área                          | Origem da forma                            | km²   | Escolas | Indústrias | Residências | Classe               |
 | ----------------------------- | ------------------------------------------ | ----- | ------- | ---------- | ----------- | -------------------- |
-| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,251 | 4       | 0          | 3           | escolar              |
-| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,137 | 5       | 0          | 3           | escolar              |
+| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,251 | 4       | 0          | 2.157       | escolar              |
+| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,137 | 5       | 0          | 5.563       | escolar              |
 | Polo industrial da Via Dutra  | envoltória dos lotes industriais do OSM    | 1,700 | 1       | 5          | 0           | escolar e industrial |
 | Distrito industrial BASF–Sany | envoltória dos lotes industriais do OSM    | 0,622 | 0       | 2          | 0           | industrial           |
-| Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 8           | residencial          |
+| Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 175         | residencial          |
 | Viveiro Municipal             | OpenStreetMap, way/618513666               | 0,555 | 0       | 0          | 0           | sem classificação    |
 | Parque da Cidade              | OpenStreetMap, way/323308140               | 0,036 | 0       | 0          | 0           | sem classificação    |
 
@@ -401,7 +404,7 @@ muda é onde elas rodam.
   banco espacial, que é justamente o PRJ.17.
 - **Borda do polígono:** pelo predicado `within`, um ponto exatamente na borda não pertence à área.
 - **Dados do OpenStreetMap:** a cobertura é desigual; a Fatec precisou da coordenada do material e
-  as residências são ilustrativas.
+  as residências vêm de construções detectadas por satélite, que não dizem o que são.
 - **Formas das áreas:** as áreas desenhadas e as envoltórias dos lotes ilustram o sistema e não
   representam o zoneamento oficial do município.
 - **Restaurar a semente:** `flask semear --reset` regrava os arquivos; com o servidor rodando, ele

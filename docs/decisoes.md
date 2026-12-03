@@ -190,9 +190,12 @@ sempre a opção mais fiel ao texto original.
   - o polo industrial é escolar e industrial porque o SEST SENAT, um centro de formação, fica
     dentro dele;
   - o Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km dá dois subconjuntos próprios.
-- **Residências ilustrativas:** o OpenStreetMap não mapeia as casas de Jacareí uma a uma (no
-  Residencial Fogaça há uma só). As 11 residências são pontos ilustrativos, com fonte
-  "ilustrativa", e só servem para classificar o Residencial Fogaça e o entorno da Fatec.
+- **Residências do Overture Maps:** o OpenStreetMap não mapeia as casas de Jacareí uma a uma (no
+  Residencial Fogaça há uma só). As residências são as construções do Overture Maps (versão
+  2026-11-18.0) no raio de 1 km da Fatec ∪ Residencial Fogaça, cada uma reduzida a um ponto dentro
+  do próprio polígono. Ficam de fora as que contêm escola ou indústria, as que o OpenStreetMap marca
+  com outro uso e as que ficam nos parques (quiosques e sedes), para o Parque da Cidade e o Viveiro
+  seguirem sem classificação. São 5.738, e nenhuma classe das sete áreas mudou.
 - **Fatec Jacareí:** a escola não tem nome no OpenStreetMap; entra pela coordenada da Figura 14
   do material de apoio.
 - **Overpass:** a instância principal recusa o User-Agent padrão do curl e estava sobrecarregada.

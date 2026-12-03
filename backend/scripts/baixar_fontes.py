@@ -6,6 +6,8 @@
 Fontes:
 - IBGE, API de malhas v3: limite do município de Jacareí (código 3524402), o conjunto universo U.
 - OpenStreetMap, pela Overpass API: escolas, indústrias, uso do solo, parques e bairros.
+- Overture Maps, tema buildings: as construções em volta da Fatec e do Residencial Fogaça, que
+  viram as residências. Precisa do extra `fontes` (`pip install -e "backend[fontes]"`).
 
 A Overpass é um serviço público e às vezes fica sobrecarregada; por isso o script se identifica
 com um User-Agent próprio, tenta de novo com espera crescente e alterna entre servidores. A
@@ -39,6 +41,10 @@ SERVIDORES_OVERPASS = [
 # usada nas consultas pesadas. O recorte exato pelo limite é feito depois, com o GeoPandas.
 CAIXA = "-23.4200,-46.1540,-23.1720,-45.7930"
 CAIXA_URBANA = "-23.3600,-46.0600,-23.2400,-45.8900"
+# Caixa (oeste, sul, leste, norte) do raio de 1 km da Fatec e do Residencial Fogaça, com folga.
+# A versão do Overture fica fixa para que a semente saia igual a cada download.
+CAIXA_CONSTRUCOES = (-45.9950, -23.3250, -45.9530, -23.2820)
+VERSAO_OVERTURE = "2026-11-18.0"
 
 CONSULTAS = {
     "osm_ensino": f"""
@@ -95,6 +101,21 @@ def baixar_overpass(consulta: str, destino: Path, tentativas: int = 10) -> None:
     raise RuntimeError(f"Overpass indisponível depois de {tentativas} tentativas.")
 
 
+def baixar_overture(destino: Path) -> None:
+    """Construções do Overture Maps na caixa, gravadas em GeoJSON só com o que a semente usa."""
+    from overturemaps import core  # extra opcional: só este passo precisa do pyarrow
+
+    construcoes = core.geodataframe("building", bbox=CAIXA_CONSTRUCOES, release=VERSAO_OVERTURE)
+    construcoes["fonte"] = construcoes["sources"].map(
+        lambda fontes: fontes[0]["dataset"] if fontes is not None and len(fontes) else None
+    )
+    construcoes = construcoes[["id", "class", "fonte", "geometry"]].set_crs(
+        "EPSG:4326", allow_override=True
+    )
+    construcoes.to_file(destino, driver="GeoJSON", engine="pyogrio")
+    print(f"  {len(construcoes)} construções da versão {VERSAO_OVERTURE}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--refazer", action="store_true", help="baixa de novo o que já existe")
@@ -111,6 +132,11 @@ def main() -> None:
         if args.refazer or not destino.exists():
             print(f"Overpass: {nome}", flush=True)
             baixar_overpass(consulta, destino)
+
+    destino = BRUTOS / "overture_construcoes.geojson"
+    if args.refazer or not destino.exists():
+        print("Overture Maps: construções", flush=True)
+        baixar_overture(destino)
     print(f"Pronto: {BRUTOS}")
 
 

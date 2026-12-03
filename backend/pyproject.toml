@@ -21,6 +21,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8"]
 prod = ["gunicorn>=23.0"]
+# só para scripts/baixar_fontes.py: as construções do Overture Maps, que leem GeoParquet
+fontes = ["overturemaps>=0.15"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

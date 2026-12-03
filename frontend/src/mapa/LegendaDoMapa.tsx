@@ -26,19 +26,25 @@ function guardar(aberta: boolean) {
   }
 }
 
-/** Uma linha da legenda: amostra, nome e, se a camada pode ser desligada, o interruptor. */
+/**
+ * Uma linha da legenda: amostra, nome e, se a camada pode ser desligada, o interruptor. `ajuda` (o
+ * atalho para o conceito na Teoria, 5.6) fica abaixo, fora do rótulo do interruptor: o link não
+ * entra no nome da caixa de seleção, e o clique nele não liga nem desliga a camada.
+ */
 export function LinhaDaLegenda({
   amostra,
   rotulo,
   detalhe,
   ligada,
   aoMudar,
+  ajuda,
 }: {
   amostra: ReactNode;
   rotulo: string;
   detalhe?: string;
   ligada?: boolean;
   aoMudar?: (ligada: boolean) => void;
+  ajuda?: ReactNode;
 }) {
   const conteudo = (
     <>
@@ -49,7 +55,16 @@ export function LinhaDaLegenda({
       </span>
     </>
   );
-  if (aoMudar === undefined) return <li className="legenda-linha">{conteudo}</li>;
+  const textoDeAjuda = ajuda ? <span className="legenda-ajuda">{ajuda}</span> : null;
+  if (aoMudar === undefined) {
+    if (!textoDeAjuda) return <li className="legenda-linha">{conteudo}</li>;
+    return (
+      <li>
+        <span className="legenda-linha">{conteudo}</span>
+        {textoDeAjuda}
+      </li>
+    );
+  }
   return (
     <li>
       <label className="legenda-linha legenda-interruptor">
@@ -60,6 +75,7 @@ export function LinhaDaLegenda({
         />
         {conteudo}
       </label>
+      {textoDeAjuda}
     </li>
   );
 }

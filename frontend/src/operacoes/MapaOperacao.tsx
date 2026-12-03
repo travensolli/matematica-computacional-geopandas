@@ -12,6 +12,7 @@ import { preenchimentoMapa } from '../componentes/padroes-hachura';
 import { ROTULO_TIPO, TIPOS } from '../dominio/classes';
 import { AjusteDeTamanho } from '../mapa/AjusteDeTamanho';
 import { AmostraLinha, AmostraPreenchimento, SimboloLocal } from '../mapa/AmostrasDoMapa';
+import { CamadaEstabelecimentos } from '../mapa/CamadaEstabelecimentos';
 import { ControlesDoMapa } from '../mapa/ControlesDoMapa';
 import { enquadrar } from '../mapa/enquadramento';
 import {
@@ -19,9 +20,7 @@ import {
   CREDITO_DADOS,
   CREDITO_MUNICIPIO,
   ESTILO_MUNICIPIO,
-  htmlMarcador,
   ordemDeDesenho,
-  TAMANHO_MARCADOR,
   ZOOM_INICIAL,
   ZOOM_MINIMO,
 } from '../mapa/estilos';
@@ -29,6 +28,7 @@ import { FaixaDeZoom } from '../mapa/FaixaDeZoom';
 import { FundoDoMapa } from '../mapa/FundoDoMapa';
 import { limitesDasAreas, limitesDoMunicipio, pontoDoRotulo } from '../mapa/geometria';
 import { GrupoDaLegenda, LegendaDoMapa, LinhaDaLegenda } from '../mapa/LegendaDoMapa';
+import { LinkTeoria } from '../painel/LinkTeoria';
 import { PanesDoMapa } from '../mapa/PanesDoMapa';
 import { escaparHtml } from '../utilitarios/html';
 
@@ -141,6 +141,8 @@ function LegendaOperacao() {
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="12 5 2 5" cor="var(--mapa-universo)" />}
           rotulo="Limite do município (U)"
+          detalhe="o universo U: o conjunto de referência"
+          ajuda={<LinkTeoria ancora="universo" conceito="Universo" />}
         />
       </GrupoDaLegenda>
     </LegendaDoMapa>
@@ -238,33 +240,13 @@ export function MapaOperacao({
           pane="destaque"
         />
       ) : null}
-      <GeoJSON
-        key={`e-${[...dentro].join(',')}`}
-        data={{ type: 'FeatureCollection', features: selecionados } as GeoJSON.FeatureCollection}
-        pointToLayer={(feature, posicao) =>
-          L.marker(posicao, {
-            keyboard: false,
-            icon: L.divIcon({
-              className: 'icone-local',
-              html: htmlMarcador((feature as FeatureEstabelecimento).properties.tipo),
-              iconSize: [TAMANHO_MARCADOR, TAMANHO_MARCADOR],
-            }),
-          })
-        }
-        onEachFeature={(feature, camada) => {
-          const p = (feature as FeatureEstabelecimento).properties;
-          camada.bindTooltip(`<strong>${escaparHtml(p.nome)}</strong><br>${ROTULO_TIPO[p.tipo]}`, {
-            className: 'rotulo-mapa',
-            direction: 'top',
-            offset: [0, -10],
-          });
-        }}
-      />
+      <CamadaEstabelecimentos locais={selecionados} chave={`e-${[...dentro].join(',')}`} />
       <FaixaDeZoom />
       <AjusteDeTamanho />
       <ControlesDoMapa
         limitesDasAreas={limitesDasAreas(conjuntos.map(([, area]) => area))}
         limitesDoMunicipio={limitesDoMunicipio(municipio)}
+        contornoDoMunicipio={municipio?.geometry ?? null}
       />
       <LegendaOperacao />
     </MapContainer>

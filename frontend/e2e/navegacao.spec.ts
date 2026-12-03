@@ -41,7 +41,8 @@ test('a barra do navegador acompanha o tema, também ao recarregar', async ({ pa
   await page.goto('/');
   const cor = page.locator('meta[name="theme-color"]');
   await expect(cor).toHaveAttribute('content', '#ffffff');
-  await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+  await page.getByRole('button', { name: 'Tema: automático' }).click();
+  await page.getByRole('radio', { name: 'Escuro' }).check();
   await expect(cor).toHaveAttribute('content', '#16222e');
   await page.reload();
   await expect(cor).toHaveAttribute('content', '#16222e');
@@ -68,6 +69,6 @@ test('a 320 px, o cabeçalho cabe na tela, sem rolagem para o lado', async ({ pa
     for (const nome of ['Teoria', 'Mapa', 'Operações']) {
       await expect(navegacao.getByRole('link', { name: nome })).toBeInViewport({ ratio: 1 });
     }
-    await expect(page.getByRole('button', { name: /^Usar tema/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /^Tema:/ })).toBeInViewport({ ratio: 1 });
   }
 });

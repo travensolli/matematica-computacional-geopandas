@@ -3,6 +3,7 @@ import { useTrechos } from '../api/consultas';
 import { BotaoLink } from '../componentes/Botao';
 import { Amostra } from '../componentes/MarcaClasse';
 import type { Aparencia } from '../dominio/classes';
+import { useRolarAteAncora } from '../hooks/ancora';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { CONCEITOS } from '../teoria/conceitos';
 import { FiguraAbertura } from '../teoria/FiguraAbertura';
@@ -39,9 +40,12 @@ const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string
 export function PaginaTeoria() {
   useTituloPagina('Teoria');
   const trechos = useTrechos();
+  /* Os links de ajuda do mapa levam a um conceito (/#interseccao); o código dos conceitos chega
+     depois e empurra a página, e a rolagem é refeita. */
+  useRolarAteAncora(trechos.isPending);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16">
+    <div className="teoria mx-auto w-full max-w-6xl px-4 pb-16">
       <section
         aria-labelledby="titulo-teoria"
         className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:py-16"
@@ -57,7 +61,7 @@ export function PaginaTeoria() {
             pertinência. Este sistema resolve o PRJ.15 com essas ideias da teoria dos conjuntos,
             executadas pelo GeoPandas.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="so-na-tela mt-7 flex flex-wrap gap-3">
             <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa} novaAba>
               Abrir o mapa
             </BotaoLink>
@@ -70,7 +74,7 @@ export function PaginaTeoria() {
       </section>
 
       <section aria-labelledby="titulo-regra" className="border-t-2 border-tinta py-10">
-        <h2 id="titulo-regra" className="text-secao font-bold">
+        <h2 id="titulo-regra" className="scroll-mt-20 text-secao font-bold">
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">
@@ -135,7 +139,7 @@ export function PaginaTeoria() {
           leitura em português e o lugar do sistema onde ele trabalha. O código mostrado é lido do
           próprio backend: é o mesmo que roda quando você usa o mapa.
         </p>
-        <nav aria-label="Conceitos desta página" className="mt-5">
+        <nav aria-label="Conceitos desta página" className="so-na-tela mt-5">
           <ol className="flex flex-wrap gap-2">
             {CONCEITOS.map((conceito) => (
               <li key={conceito.id}>

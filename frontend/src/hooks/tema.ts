@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 export type Tema = 'claro' | 'escuro';
+/** O que a pessoa escolheu: um tema fixo ou o automático, que segue o sistema. */
+export type PreferenciaTema = Tema | 'automatico';
 
-/** Mesma chave lida pelo script embutido em index.html. */
+/** Mesma chave lida pelo script embutido em index.html. Sem ela guardada, o tema é o automático. */
 export const CHAVE_TEMA = 'tema';
 const CLASSE_ESCURO = 'tema-escuro';
+const CONSULTA_ESCURO = '(prefers-color-scheme: dark)';
 
 const ouvintes = new Set<() => void>();
 
@@ -35,12 +38,19 @@ function guardar(tema: Tema): void {
   }
 }
 
-function temEscolhaGuardada(): boolean {
+export function lerPreferencia(): PreferenciaTema {
   try {
-    return localStorage.getItem(CHAVE_TEMA) !== null;
+    const guardado = localStorage.getItem(CHAVE_TEMA);
+    return guardado === 'claro' || guardado === 'escuro' ? guardado : 'automatico';
   } catch {
-    return false;
+    return 'automatico';
   }
+}
+
+function temaDoSistema(): Tema {
+  return typeof matchMedia === 'function' && matchMedia(CONSULTA_ESCURO).matches
+    ? 'escuro'
+    : 'claro';
 }
 
 /** Cor da barra do navegador, a do cabeçalho em cada tema. Os mesmos valores estão em index.html. */
@@ -56,26 +66,47 @@ export function aplicarTema(tema: Tema, persistir = true): void {
   avisar();
 }
 
-export interface UsoTema {
-  tema: Tema;
-  definir: (tema: Tema) => void;
-  alternar: () => void;
+/**
+ * Claro e escuro ficam guardados; o automático apaga a escolha e volta a seguir o sistema, agora
+ * e quando o sistema mudar.
+ */
+export function aplicarPreferencia(preferencia: PreferenciaTema): void {
+  if (preferencia !== 'automatico') {
+    aplicarTema(preferencia);
+    return;
+  }
+  try {
+    localStorage.removeItem(CHAVE_TEMA);
+  } catch {
+    /* sem localStorage: nada guardado a apagar */
+  }
+  aplicarTema(temaDoSistema(), false);
 }
+
+export interface UsoTema {
+  /** O tema em uso agora, já resolvido: no automático, o do sistema. */
+  tema: Tema;
+  preferencia: PreferenciaTema;
+  definirPreferencia: (preferencia: PreferenciaTema) => void;
+}
+
+const preferenciaNoServidor = (): PreferenciaTema => 'automatico';
 
 export function useTema(): UsoTema {
   const tema = useSyncExternalStore(assinar, lerTema, lerNoServidor);
+  const preferencia = useSyncExternalStore(assinar, lerPreferencia, preferenciaNoServidor);
 
   useEffect(() => {
-    const consulta = window.matchMedia('(prefers-color-scheme: dark)');
+    const consulta = window.matchMedia(CONSULTA_ESCURO);
     const aoMudarSistema = (evento: MediaQueryListEvent) => {
-      if (!temEscolhaGuardada()) aplicarTema(evento.matches ? 'escuro' : 'claro', false);
+      if (lerPreferencia() === 'automatico')
+        aplicarTema(evento.matches ? 'escuro' : 'claro', false);
     };
     consulta.addEventListener('change', aoMudarSistema);
     return () => consulta.removeEventListener('change', aoMudarSistema);
   }, []);
 
-  const definir = useCallback((novo: Tema) => aplicarTema(novo), []);
-  const alternar = useCallback(() => aplicarTema(lerTema() === 'escuro' ? 'claro' : 'escuro'), []);
+  const definirPreferencia = useCallback((nova: PreferenciaTema) => aplicarPreferencia(nova), []);
 
-  return { tema, definir, alternar };
+  return { tema, preferencia, definirPreferencia };
 }

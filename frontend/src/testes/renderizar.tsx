@@ -11,7 +11,8 @@ export function criarClienteTeste(): QueryClient {
 }
 
 interface Opcoes extends Omit<RenderOptions, 'wrapper'> {
-  rota?: string;
+  /** O endereço inicial, ou o endereço com o estado da navegação. */
+  rota?: string | { pathname: string; search?: string; state?: unknown };
   cliente?: QueryClient;
 }
 

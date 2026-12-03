@@ -941,3 +941,216 @@ sempre a opção mais fiel ao texto original.
   e o autor de um commit também se escreve à mão; e o gancho local não saberia distinguir.
 - **Consequência:** quem forjar a assinatura num commit comum ganha no máximo um cabeçalho de 100
   colunas e linhas longas no corpo, e só se o assunto começar com `bump`.
+
+## 2026-12-03: Estado do mapa num redutor e rascunho guardado na sessão
+
+- **Contexto:** a página do mapa guardava o modo, os desenhos, a edição e as camadas em vários
+  `useState` espalhados, e trocar de modo ou sair da tela apagava o desenho em andamento. O painel
+  não podia ser testado sem o Leaflet.
+- **Decisão:** um redutor puro (`mapa/estado.ts`) com a ferramenta ativa como união discriminada e
+  um rascunho independente por ferramenta (área, local, redesenho); as confirmações também são
+  estado. O rascunho vai para o `sessionStorage`, validado com Zod ao voltar, e a tela oferece
+  "Continuar" ou "Descartar"; enquanto a oferta está aberta, nada é gravado por cima. A área
+  escolhida vai para a URL (`area`). Os comandos que movem o mapa ficam num controle
+  (`mapa/controle.ts`) que respeita `prefers-reduced-motion`, e o painel (`painel/PainelMapa.tsx`)
+  recebe o estado, o despacho e o controle, sem importar o Leaflet.
+- **Alternativas descartadas:** `localStorage`, que manteria um rascunho velho entre dias e abas;
+  uma biblioteca de estado global, desnecessária para uma tela.
+- **Consequência:** o redutor e o painel têm testes em jsdom; o rascunho some ao fechar a aba.
+
+## 2026-12-03: Desenho próprio, Geoman só no redesenho
+
+- **Contexto:** o desenho de áreas pelo Geoman só funcionava com mouse, não marcava pelo teclado,
+  não media ao vivo e fechava o polígono num clique duplo difícil no toque. As alças de edição do
+  Geoman são marcadores com `keyboard: true`: cada uma entra no Tab sem nome (162 paradas no Polo
+  industrial).
+- **Decisão:** o desenho de uma área nova é próprio (`mapa/Desenho.tsx`), com a geometria em
+  funções puras e testadas (`mapa/anel.ts`): clique ou Enter no centro (com uma mira) marca um
+  vértice, Backspace desfaz, o primeiro vértice ou "Fechar polígono" fecha, segmentos que se cruzam
+  são recusados e o clique perto de um vértice existente se encaixa nele. O Geoman fica só no
+  redesenho, com as alças fora do Tab (`tabindex=-1` e `aria-hidden`) e um navegador de vértices
+  no painel como o caminho do teclado. A versão do Geoman é fixada em 2.20.8.
+- **Alternativas descartadas:** manter o Geoman no desenho e só esconder as alças, que deixaria o
+  desenho sem teclado; trocar o Geoman no redesenho também, trabalho sem ganho para o usuário.
+- **Consequência:** uma atualização do Geoman passa por revisão, porque mexemos no DOM que ele
+  cria. O teste de ponta a ponta `e2e/teclado.spec.ts` confere as alças.
+
+## 2026-12-03: Desfazer exclusão numa faixa, com a lixeira no backend
+
+- **Contexto:** excluir uma área ou um local era definitivo, e o diálogo dizia "não pode ser
+  desfeita". Um clique errado custava redesenhar a área.
+- **Decisão:** depois de excluir, uma faixa no topo da lista diz "“X” foi excluída." com
+  "Desfazer exclusão" e "Dispensar", sem prazo; o foco vai para "Desfazer exclusão". O desfazer
+  chama `POST /api/areas/<id>/restaurar` ou `POST /api/estabelecimentos/<id>/restaurar`, que
+  devolvem o registro com o mesmo id; a lixeira fica na memória do backend.
+- **Alternativas descartadas:** adiar o `DELETE` por alguns segundos no frontend, que perde a
+  exclusão se a aba fecha e põe um prazo que o leitor de tela não acompanha; recriar por `POST`,
+  que muda o id e quebra os endereços que apontam para a área.
+- **Consequência:** a lixeira se perde quando o processo reinicia; a faixa diz o erro do backend
+  nesse caso.
+
+## 2026-12-03: Foco depois de cada ação
+
+- **Contexto:** depois de salvar, excluir ou cancelar, o foco caía no `body` e quem usa teclado ou
+  leitor de tela perdia o lugar.
+- **Decisão:** cada ação pede o foco para onde o trabalho continua: salvar uma área foca o botão
+  dela na lista; abrir uma edição foca o título do formulário; excluir foca "Desfazer exclusão";
+  desfazer volta ao registro. O pedido é feito no evento e aplicado quando o alvo existe
+  (`hooks/foco.ts`), com prazo de 5 s.
+- **Consequência:** os testes do painel conferem o foco depois de cada ação.
+
+## 2026-12-03: Medida ao vivo no desenho
+
+- **Contexto:** a área e o perímetro só apareciam depois de salvar, calculados pelo backend.
+- **Decisão:** o painel mostra a área e o comprimento enquanto se desenha (`mapa/medida.ts`),
+  numa esfera com o raio médio de Gauss do GRS80 na latitude do desenho. Fica a menos de 0,1 % do
+  cálculo geodésico do backend no Entorno da Fatec (1.251.866 m² e 4.246,65 m).
+- **Alternativas descartadas:** pedir a medida ao backend a cada vértice, lento e dependente da
+  rede; importar uma biblioteca geodésica para uma prévia.
+- **Consequência:** o valor gravado continua sendo o do backend; a prévia é só uma estimativa.
+
+## 2026-12-03: Busca única no painel e lista de locais à vista
+
+- **Contexto:** a lista de locais ficava vazia até alguém digitar, e não havia como achar uma
+  área pelo nome sem rolar a lista.
+- **Decisão:** um campo no topo do painel do mapa procura áreas e locais pelo nome, no cadastro
+  que já está no navegador; os nomes que começam pelo termo vêm antes. A lista de locais aparece
+  desde o começo, de 25 em 25, com filtro por tipo e a contagem de cada tipo, e mantém a busca
+  pelo nome só dentro dela. As sobreposições ganham uma lista em texto, com a área e "Mostrar no
+  mapa".
+- **Alternativas descartadas:** busca por endereço, que depende de um serviço externo e da
+  política de uso dele; uma caixa de combinação (`combobox`) com lista suspensa, mais frágil no
+  leitor de tela que uma lista de botões logo abaixo do campo.
+- **Consequência:** o painel tem dois campos de busca, com rótulos diferentes ("Buscar área ou
+  local" e, na seção dos locais, "Buscar pelo nome").
+
+## 2026-12-03: Compartilhar pela URL, com o mapa base
+
+- **Contexto:** o estado das telas com mapa já estava na URL, mas não havia como entregá-la sem
+  copiar da barra do navegador, e o mapa base, lembrado no `localStorage`, ficava de fora.
+- **Decisão:** "Copiar link" na consulta e na operação; no toque, o botão vira "Compartilhar" e
+  abre a folha do sistema (Web Share). O mapa base vai para a URL (`fundo=`), sem o padrão: ao
+  abrir, o do endereço vence o lembrado e passa a ser o lembrado; depois, cada troca vai para o
+  endereço. O link da operação leva A, B e a operação sempre explícitos.
+- **Alternativas descartadas:** Web Share também no computador, onde a janela do sistema é
+  estranha a quem só quer o link; encurtador de URL, que é serviço externo.
+- **Consequência:** abrir o link de alguém troca o mapa base lembrado neste navegador.
+
+## 2026-12-03: Onde estou pela Geolocation API
+
+- **Contexto:** quem abre o mapa no celular, em Jacareí, procurava a própria posição à mão.
+- **Decisão:** "Mostrar onde estou", abaixo do enquadrar nos dois mapas, usa a Geolocation API do
+  navegador, leva o mapa até a posição e a marca com o círculo de precisão (até 2 km). A recusa da
+  permissão, o tempo esgotado e o endereço sem https viram um aviso que diz o que fazer; fora de
+  Jacareí, o aviso diz que as áreas ficam no município.
+- **Consequência:** no Docker acessado por IP da rede local (http), o navegador recusa a
+  localização; o aviso explica.
+
+## 2026-12-03: Exportar as áreas no navegador
+
+- **Contexto:** o plano pedia baixar as áreas em GeoJSON e CSV.
+- **Decisão:** os arquivos são montados no navegador com o que a API já entregou, sem rota nova.
+  O GeoJSON leva as propriedades do cadastro, sem o ponto do rótulo, que é só de desenho. O CSV
+  segue o costume das planilhas em português: ponto e vírgula, vírgula decimal, "sim" e "não", a
+  marca de UTF-8 para o Excel ler os acentos e a geometria em WKT, que o QGIS importa.
+- **Alternativas descartadas:** rotas de exportação no backend, que repetiriam o que o cliente já
+  tem; CSV com vírgula e ponto decimal, que o Excel em português abre numa coluna só.
+- **Consequência:** a exportação traz todas as áreas, inclusive as de classes desligadas na
+  legenda.
+
+## 2026-12-03: Tema em três estados e impressão sempre clara
+
+- **Contexto:** depois da primeira escolha entre claro e escuro, não havia como voltar a seguir o
+  sistema; e a Teoria impressa no tema escuro gastava tinta e saía com pouco contraste.
+- **Decisão:** o botão do tema abre a escolha entre claro, escuro e automático, em rádios nativos.
+  O automático apaga a escolha guardada, como antes da primeira escolha, e o script de
+  `index.html` não muda. Os tokens do tema escuro valem só em `@media screen`: impressa, qualquer
+  página sai no tema claro. A Teoria impressa esconde o cabeçalho, os botões e o código recolhido.
+- **Alternativas descartadas:** um botão que gira entre os três estados, que esconde o estado
+  seguinte de quem só vê o ícone.
+- **Consequência:** a carta já fixava o tema claro; agora a regra vale para todas as telas.
+
+## 2026-12-03: Estados vazios levam ao próximo passo
+
+- **Contexto:** as listas vazias e o "São precisas duas áreas" de Operações diziam o que faltava,
+  mas não levavam até lá.
+- **Decisão:** cada estado vazio tem o botão do próximo passo. Em Operações, "Desenhar uma área no
+  mapa" abre o Mapa já em "Nova área", pelo estado da navegação do React Router, que não fica na
+  URL.
+- **Alternativas descartadas:** um parâmetro `ferramenta=` na URL, que teria de ser apagado depois
+  de lido para não reabrir a ferramenta a cada recarga.
+- **Consequência:** recarregar o Mapa aberto por esse botão ainda abre em "Nova área", porque o
+  navegador guarda o estado da navegação com a entrada do histórico.
+
+## 2026-12-03: axe em mais estados, com a moderada só anotada
+
+- **Contexto:** o axe rodava só na primeira vista de cada tela, no tema claro.
+- **Decisão:** o ponta a ponta roda o axe em cada tela nos dois temas, na página 404, com o
+  diálogo de exclusão aberto, em cada ferramenta do mapa e no redesenho, com a legenda, a busca e
+  a escolha do tema abertas e, no celular, em cada parada da folha. Violação séria ou crítica
+  reprova; a moderada vira anotação do teste, no relatório, sem reprovar.
+- **Consequência:** a suíte de ponta a ponta fica mais longa; zerar as moderadas fica para depois.
+
+## 2026-12-03: Rascunho gravado também enquanto a oferta espera, com a edição de um local
+
+- **Contexto:** enquanto a faixa "Você deixou um rascunho" esperava resposta, nada era gravado, e
+  o que se fazia nesse meio tempo sumia ao recarregar. A edição alterada de um local que existe
+  também não ia para a sessão.
+- **Decisão:** o que se grava é o trabalho desta visita somado à oferta, fatia por fatia
+  (`rascunhoParaGuardar`): as fatias vazias ficam com a oferta, e a edição em curso (redesenho ou
+  local) é uma só, a desta visita vencendo a da oferta. O rascunho guardado ganha a fatia
+  `edicao`, com o id e o nome de antes do local; "Continuar" a reabre se o local ainda existe. Os
+  rascunhos sem essa fatia continuam válidos. Trocar de ferramenta com uma edição alterada, pelos
+  botões das listas vazias, pede a mesma confirmação de "Descartar as mudanças".
+- **Alternativas descartadas:** uma segunda chave na sessão só para a oferta, que deixaria duas
+  ofertas para conciliar na volta.
+- **Consequência:** recarregar sem responder à oferta não perde nem o rascunho antigo nem o novo; a
+  descrição da oferta passa a citar "a edição de “nome”".
+
+## 2026-12-03: CSV exportado sem fórmulas
+
+- **Contexto:** os nomes das áreas são digitados por qualquer pessoa, sem autenticação, e um nome
+  que comece com =, +, - ou @ vira fórmula ao abrir o CSV no Excel ou no LibreOffice.
+- **Decisão:** todo texto que começa com =, +, -, @, tabulação ou retorno ganha um apóstrofo na
+  frente, como recomenda a OWASP (CSV injection). Números ficam fora: -2,5 continua número. O
+  GeoJSON não muda, porque nenhum SIG avalia fórmulas.
+- **Alternativas descartadas:** recusar esses nomes no backend, que impediria nomes legítimos como
+  "-Centro antigo".
+- **Consequência:** a planilha mostra o nome como foi digitado, precedido do apóstrofo nos casos
+  raros em que ele começaria uma fórmula.
+
+## 2026-12-03: Onde estou confere o polígono do município
+
+- **Contexto:** o aviso "Você está fora de Jacareí" usava o retângulo que envolve o município, que
+  pega pedaços dos vizinhos.
+- **Decisão:** o ponto é testado no polígono do município, que o cliente já tem, pela regra
+  par-ímpar em graus (`pontoNaGeometria`, com furos e multipolígonos). Sem o contorno carregado,
+  ninguém é dado como fora.
+- **Alternativas descartadas:** perguntar ao backend (`/api/consulta`), uma ida ao servidor a mais
+  para algo que o cliente já sabe responder.
+- **Consequência:** o aviso vale para quem está nos municípios vizinhos dentro do retângulo.
+
+## 2026-12-03: Teclado até o fim do desenho e pelo Tab nos testes
+
+- **Contexto:** o foco só ia para "Nome da área" quando o polígono fechava pelo botão; quem fechava
+  com Enter no primeiro vértice ficava no mapa, onde Enter já não fazia nada. `controle.focar()`
+  não tinha uso, e o teste "só com o teclado" chegava aos controles por `focus()`.
+- **Decisão:** o desenho diz se o vértice veio do clique ou do teclado, e o Enter que fecha leva o
+  foco ao nome; o clique que fecha deixa o foco onde estava. O formulário ganha "Desenhar com o
+  teclado no mapa", que põe o foco no mapa pelo `controle.focar()`. O ponta a ponta tecla Tab até
+  cada alvo (`tabAte`) e falha se ele estiver fora da ordem do Tab.
+- **Consequência:** o desenho inteiro, do modo ao nome, se faz só com o teclado, e o teste quebra
+  se algum controle sair do alcance do Tab.
+
+## 2026-12-03: Revisão da interface do estado
+
+- **Contexto:** a revisão da fase 4 e 5 achou defeitos pequenos fora do redutor.
+- **Decisão:** os parâmetros da URL mudam navegando com o caminho, a busca nova, a âncora e o estado
+  da navegação atuais: o `setSearchParams` do React Router apagaria os dois, e com eles a rolagem
+  até `/operacoes#produto` vinda da Teoria quando o mapa base lembrado não é a Carta. O seletor de
+  tema fecha quando o foco vai para outro elemento, e não quando sai sem destino, como no mousedown
+  do Chrome sobre o texto de uma opção. O filtro da lista de locais passa a se chamar "Filtrar
+  locais por tipo", distinto do "Tipo de local" do formulário. Na legenda, U e A ∩ B levam ao
+  conceito na Teoria, com o link fora do rótulo do interruptor.
+- **Consequência:** a entrada "Estados vazios levam ao próximo passo" passa a valer também com um
+  mapa base lembrado: o estado `{ modo: 'area' }` sobrevive à URL reescrita com o fundo.

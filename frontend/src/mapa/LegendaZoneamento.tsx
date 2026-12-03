@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { TipoEstabelecimento } from '../api/esquemas';
 import { Amostra } from '../componentes/MarcaClasse';
 import { ROTULO_TIPO, TIPOS } from '../dominio/classes';
+import { LinkTeoria } from '../painel/LinkTeoria';
 import {
   AmostraDestaque,
   AmostraLinha,
@@ -66,14 +67,18 @@ export function LegendaZoneamento({ camadas, aoMudar, rodape }: LegendaZoneament
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="12 5 2 5" cor="var(--mapa-universo)" />}
           rotulo="Limite do município (U)"
+          detalhe="o universo U: o conjunto de referência"
           ligada={camadas.municipio}
           aoMudar={(municipio) => mudar({ municipio })}
+          ajuda={<LinkTeoria ancora="universo" conceito="Universo" />}
         />
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="2 4" espessura={1.5} />}
           rotulo="Sobreposições (A ∩ B)"
+          detalhe="a parte comum a duas áreas"
           ligada={camadas.sobreposicoes}
           aoMudar={(sobreposicoes) => mudar({ sobreposicoes })}
+          ajuda={<LinkTeoria ancora="interseccao" conceito="Intersecção" />}
         />
       </GrupoDaLegenda>
       <GrupoDaLegenda titulo="Consulta">

@@ -160,6 +160,9 @@ export const api = {
   editarArea: (id: number, dados: Partial<NovaArea>) =>
     enviar('PATCH', `/api/areas/${id}`, dados, FeatureAreaSchema),
   excluirArea: (id: number) => requisitar(`/api/areas/${id}`, Vazio, { method: 'DELETE' }),
+  /** Devolve da lixeira do servidor a área excluída, com o mesmo id. */
+  restaurarArea: (id: number) =>
+    requisitar(`/api/areas/${id}/restaurar`, FeatureAreaSchema, { method: 'POST' }),
 
   estabelecimentos: (opcoes?: OpcoesLeitura) =>
     requisitar('/api/estabelecimentos', ColecaoEstabelecimentosSchema, opcoes),
@@ -169,6 +172,10 @@ export const api = {
     enviar('PATCH', `/api/estabelecimentos/${id}`, dados, FeatureEstabelecimentoSchema),
   excluirEstabelecimento: (id: number) =>
     requisitar(`/api/estabelecimentos/${id}`, Vazio, { method: 'DELETE' }),
+  restaurarEstabelecimento: (id: number) =>
+    requisitar(`/api/estabelecimentos/${id}/restaurar`, FeatureEstabelecimentoSchema, {
+      method: 'POST',
+    }),
 
   consulta: (lat: number, lng: number, opcoes?: OpcoesLeitura) =>
     requisitar(

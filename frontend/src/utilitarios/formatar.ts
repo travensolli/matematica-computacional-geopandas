@@ -32,6 +32,14 @@ export function formatarArea(m2: number): string {
   return `${ATE_DUAS_CASAS.format(km2)}${ESPACO}km²`;
 }
 
+/** Comprimento em metros abaixo de 1 km e em km acima, com três algarismos significativos. Como
+    na área, a unidade é escolhida depois de arredondar: 999,6 m sai "1 km". */
+export function formatarComprimento(metros: number): string {
+  const inteiro = Math.round(metros);
+  if (inteiro < 1000) return `${formatarInteiro(inteiro)}${ESPACO}m`;
+  return `${ATE_DUAS_CASAS.format(tresSignificativos(metros / 1000))}${ESPACO}km`;
+}
+
 /** "1 escola", "2 escolas": concordância de número sem gambiarra de "(s)". */
 export function contar(quantidade: number, singular: string, plural: string): string {
   return `${formatarInteiro(quantidade)} ${quantidade === 1 ? singular : plural}`;

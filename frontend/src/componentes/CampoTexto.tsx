@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, useId } from 'react';
-import { juntarClasses } from '../utilitarios/classes';
+import { Campo } from './Campo';
 
 export interface CampoTextoProps extends Omit<ComponentPropsWithRef<'input'>, 'id'> {
   rotulo: string;
@@ -22,14 +22,11 @@ export function CampoTexto({ rotulo, erro, dica, className, ...resto }: CampoTex
           {dica}
         </p>
       ) : null}
-      <input
+      <Campo
         id={id}
-        aria-invalid={erro ? true : undefined}
+        erro={Boolean(erro)}
         aria-describedby={[idDica, idErro].filter(Boolean).join(' ') || undefined}
-        className={juntarClasses(
-          'mt-1 min-h-toque w-full rounded-controle border bg-superficie px-2.5',
-          erro ? 'border-erro' : 'border-linha-forte',
-        )}
+        className="mt-1"
         {...resto}
       />
       {erro ? (

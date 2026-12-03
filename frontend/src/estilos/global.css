@@ -15,8 +15,10 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
-  html.tema-escuro {
-    color-scheme: dark;
+  @media screen {
+    html.tema-escuro {
+      color-scheme: dark;
+    }
   }
   body {
     background-color: var(--color-papel);
@@ -446,6 +448,21 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 }
 
 /* Norte: seta discreta na tinta do mapa, com halo para ler sobre qualquer fundo. */
+/* Onde estou: o ponto azul das convenções de navegação, com halo, e o círculo de precisão. */
+.onde-estou-ponto {
+  fill: var(--color-acao);
+  fill-opacity: 1;
+  stroke: var(--mapa-halo);
+  stroke-width: 3;
+}
+.onde-estou-precisao {
+  fill: var(--color-acao);
+  fill-opacity: 0.12;
+  stroke: var(--color-acao);
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+
 .controle-norte svg {
   display: block;
   overflow: visible;
@@ -520,8 +537,10 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   }
 }
 
-/* No toque, as coordenadas são as do centro: uma cruz fina marca esse centro. */
-.leaflet-container.com-mira-central::after {
+/* No toque, as coordenadas são as do centro: uma cruz fina marca esse centro. Ao desenhar, marcar
+   um local ou redesenhar, a mesma cruz é a mira dos comandos "no centro" (mapa/Desenho.tsx). */
+.leaflet-container.com-mira-central::after,
+.leaflet-container.com-mira-de-desenho::after {
   content: '';
   position: absolute;
   z-index: var(--z-mira-do-mapa);
@@ -535,6 +554,11 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
     linear-gradient(var(--mapa-tinta), var(--mapa-tinta)) center / 100% 2px no-repeat;
   filter: drop-shadow(0 0 1px var(--mapa-halo)) drop-shadow(0 0 1px var(--mapa-halo));
   pointer-events: none;
+}
+/* A mira dos comandos é maior que a das coordenadas: é onde o vértice ou o local vai cair. */
+.leaflet-container.com-mira-de-desenho::after {
+  width: 28px;
+  height: 28px;
 }
 
 /* Legenda junto do mapa (mapa/LegendaDoMapa.tsx): quadro no canto de cima à direita, que também é
@@ -628,6 +652,18 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   flex: none;
   place-items: center;
   width: 1.75rem;
+}
+/* O atalho para a Teoria, abaixo do texto da linha e alinhado com ele: depois da amostra e, na
+   linha com interruptor, também da caixa de seleção. */
+.legenda-ajuda {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-left: 2.25rem;
+  font-size: 0.75rem;
+}
+.legenda-interruptor + .legenda-ajuda {
+  padding-left: 3.75rem;
 }
 
 /* Tipo de mapa (mapa/MenuTipoDeMapa.tsx): seletor próprio do mapa base, embaixo à direita, fora da
@@ -1014,6 +1050,43 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
     border-radius: 2px;
     background: color-mix(in srgb, var(--mapa-halo) 78%, transparent);
     text-shadow: none;
+  }
+
+  /* A Teoria impressa (5.7): sem cabeçalho, botões nem código recolhido (marcados .so-na-tela),
+     em corpo de livro, com cada conceito inteiro numa página quando cabe e o título nunca sozinho
+     no pé da página. O tema escuro já não vale no papel (tokens.css). */
+  @page {
+    margin: 18mm 16mm;
+  }
+  .teoria {
+    max-width: none;
+    padding: 0;
+    font-size: 10.5pt;
+  }
+  .teoria h1 {
+    font-size: 20pt;
+  }
+  .teoria h2 {
+    font-size: 15pt;
+  }
+  .teoria h2,
+  .teoria h3 {
+    break-after: avoid;
+  }
+  .teoria article,
+  .teoria dl > div,
+  .teoria figure,
+  .teoria svg {
+    break-inside: avoid;
+  }
+  .teoria section {
+    padding-block: 6mm;
+  }
+  /* Os endereços externos vão escritos ao lado do link: no papel não há clique. */
+  .teoria a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    word-break: break-all;
   }
 }
 

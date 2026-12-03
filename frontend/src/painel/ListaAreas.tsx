@@ -1,3 +1,4 @@
+import { Pentagon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FeatureArea } from '../api/esquemas';
 import { Botao } from '../componentes/Botao';
@@ -29,6 +30,8 @@ export interface ListaAreasProps {
   aparencias?: Record<Aparencia, boolean>;
   /** Religa todas as classes na legenda. */
   aoMostrarTodas?: () => void;
+  /** O próximo passo da lista vazia: desenhar a primeira área. */
+  aoNovaArea?: () => void;
 }
 
 /**
@@ -42,6 +45,7 @@ export function ListaAreas({
   acoes,
   aparencias,
   aoMostrarTodas,
+  aoNovaArea,
 }: ListaAreasProps) {
   const visiveis = aparencias
     ? areas.filter((area) => aparencias[aparencia(area.properties.classes)])
@@ -50,8 +54,18 @@ export function ListaAreas({
 
   if (areas.length === 0) {
     return (
-      <EstadoVazio titulo="Nenhuma área cadastrada ainda.">
-        Use “Nova área” para desenhar a primeira sobre o mapa.
+      <EstadoVazio
+        titulo="Nenhuma área cadastrada ainda."
+        acao={
+          aoNovaArea ? (
+            <Botao tamanho="pequeno" icone={Pentagon} onClick={aoNovaArea}>
+              Desenhar a primeira área
+            </Botao>
+          ) : null
+        }
+      >
+        Uma área é um conjunto de pontos desenhado sobre o mapa; a classe vem dos locais dentro
+        dela.
       </EstadoVazio>
     );
   }
@@ -85,6 +99,7 @@ export function ListaAreas({
                 type="button"
                 onClick={() => aoSelecionar(area)}
                 aria-current={ativa || undefined}
+                data-area-id={p.id}
                 className="flex min-h-toque w-full items-start gap-2.5 rounded-controle px-1.5 py-2 text-left hover:bg-superficie-suave active:bg-linha"
               >
                 <Amostra aparencia={aparencia(p.classes)} className="mt-0.5" />

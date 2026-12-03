@@ -126,6 +126,12 @@ export function useExcluirArea() {
   return useMutation({ mutationFn: (id: number) => api.excluirArea(id), onSuccess: invalidar });
 }
 
+/** Desfaz a exclusão de uma área: o servidor a devolve da lixeira com o mesmo id. */
+export function useRestaurarArea() {
+  const invalidar = useInvalidarCadastro();
+  return useMutation({ mutationFn: (id: number) => api.restaurarArea(id), onSuccess: invalidar });
+}
+
 export function useCriarEstabelecimento() {
   const invalidar = useInvalidarCadastro();
   return useMutation({
@@ -147,6 +153,14 @@ export function useExcluirEstabelecimento() {
   const invalidar = useInvalidarCadastro();
   return useMutation({
     mutationFn: (id: number) => api.excluirEstabelecimento(id),
+    onSuccess: invalidar,
+  });
+}
+
+export function useRestaurarEstabelecimento() {
+  const invalidar = useInvalidarCadastro();
+  return useMutation({
+    mutationFn: (id: number) => api.restaurarEstabelecimento(id),
     onSuccess: invalidar,
   });
 }

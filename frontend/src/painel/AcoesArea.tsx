@@ -11,13 +11,15 @@ import { erroDoCampo, erroGeral } from './erros';
 export interface AcoesAreaProps {
   area: FeatureArea;
   aoRedesenhar: (area: FeatureArea) => void;
+  /** Depois da exclusão: a página mostra a faixa de "Desfazer exclusão". */
+  aoExcluida?: (area: FeatureArea) => void;
 }
 
 /**
  * Renomear, redesenhar e excluir uma área, com confirmação antes de excluir. Cada botão diz a ação
  * por escrito; o nome acessível inclui a área, para quem navega pela lista de botões.
  */
-export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
+export function AcoesArea({ area, aoRedesenhar, aoExcluida }: AcoesAreaProps) {
   const { id, nome } = area.properties;
   const [dialogo, setDialogo] = useState<'renomear' | 'excluir' | null>(null);
   const [novoNome, setNovoNome] = useState(nome);
@@ -45,8 +47,8 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
   async function confirmarExclusao() {
     try {
       await excluir.mutateAsync(id);
-      avisar(`Área excluída: “${nome}”.`);
       fechar();
+      aoExcluida?.(area);
     } catch {
       /* o erro aparece dentro do diálogo */
     }
@@ -66,15 +68,19 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
       >
         Renomear
       </Botao>
-      <Botao
-        variante="neutra"
-        tamanho="pequeno"
-        icone={Spline}
-        aria-label={`Redesenhar ${nome}`}
-        onClick={() => aoRedesenhar(area)}
-      >
-        Redesenhar
-      </Botao>
+      {/* O redesenho trabalha com um contorno só; um multipolígono, que só chega por arquivo, não
+          tem como ser redesenhado pela interface. */}
+      {area.geometry.type === 'Polygon' ? (
+        <Botao
+          variante="neutra"
+          tamanho="pequeno"
+          icone={Spline}
+          aria-label={`Redesenhar ${nome}`}
+          onClick={() => aoRedesenhar(area)}
+        >
+          Redesenhar
+        </Botao>
+      ) : null}
       <Botao
         variante="neutra"
         tamanho="pequeno"
@@ -110,7 +116,7 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
         aoFechar={fechar}
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir a área “${nome}”?`}
-        descricao="Os locais dentro dela continuam cadastrados. A exclusão não pode ser desfeita."
+        descricao="Os locais dentro dela continuam cadastrados. Logo depois, “Desfazer exclusão” a traz de volta."
         rotuloConfirmar="Excluir área"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}

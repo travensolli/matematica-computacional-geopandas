@@ -1,6 +1,7 @@
 import { ChevronRight, Code2 } from 'lucide-react';
 import type { Trecho } from '../api/esquemas';
 import { BlocoRolavel } from '../componentes/BlocoRolavel';
+import { juntarClasses } from '../utilitarios/classes';
 import { dicaDeDesenvolvimento } from '../utilitarios/desenvolvimento';
 
 export interface TrechoCodigoProps {
@@ -8,20 +9,21 @@ export interface TrechoCodigoProps {
   trechos?: Trecho[];
   carregando: boolean;
   erro: boolean;
+  className?: string;
 }
 
 /** O nome do tipo de local no código, que ainda usa o termo antigo (até o PRJ.17). */
 const NOME_ANTIGO = 'TipoEstabelecimento';
 
 /** O código-fonte que o servidor executa, lido do próprio backend. */
-export function TrechoCodigo({ nomes, trechos, carregando, erro }: TrechoCodigoProps) {
+export function TrechoCodigo({ nomes, trechos, carregando, erro, className }: TrechoCodigoProps) {
   if (nomes.length === 0) return null;
   const escolhidos = nomes
     .map((nome) => trechos?.find((t) => t.nome === nome))
     .filter((t): t is Trecho => t !== undefined);
 
   return (
-    <details className="group rounded-painel border border-linha">
+    <details className={juntarClasses('group rounded-painel border border-linha', className)}>
       <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-painel px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"

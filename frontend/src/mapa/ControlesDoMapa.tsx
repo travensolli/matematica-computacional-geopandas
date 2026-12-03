@@ -2,16 +2,20 @@ import type L from 'leaflet';
 import { Maximize, Shapes } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ScaleControl, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
+import type { GeometriaArea } from '../api/esquemas';
 import { ControleReact } from './ControleReact';
 import { Coordenadas } from './Coordenadas';
 import { MenuTipoDeMapa } from './MenuTipoDeMapa';
 import { enquadrar } from './enquadramento';
+import { OndeEstou } from './OndeEstou';
 
 export interface ControlesDoMapaProps {
   /** Limites das áreas, para "Enquadrar as áreas". */
   limitesDasAreas?: L.LatLngBoundsExpression | null;
   /** Limites do município, para "Enquadrar o município". */
   limitesDoMunicipio?: L.LatLngBoundsExpression | null;
+  /** O contorno do município, para "Onde estou" avisar quem está fora de Jacareí. */
+  contornoDoMunicipio?: GeometriaArea | null;
 }
 
 function Enquadrar({ limitesDasAreas, limitesDoMunicipio }: ControlesDoMapaProps) {
@@ -107,9 +111,10 @@ function TipoDeMapa() {
 
 /**
  * Os elementos do mapa, cada canto com uma função, igual nas duas telas (3.4.1): em cima à
- * esquerda, a navegação (zoom, enquadrar) e o norte; em cima à direita, a legenda; embaixo à
- * esquerda, a escala e as coordenadas; embaixo à direita, o tipo de mapa e as fontes. Os títulos do zoom viram o
- * nome acessível dos botões; o botão de fechar do popup nasce "Close popup" e é renomeado.
+ * esquerda, a navegação (zoom, enquadrar, onde estou) e o norte; em cima à direita, a legenda;
+ * embaixo à esquerda, a escala e as coordenadas; embaixo à direita, o tipo de mapa e as fontes.
+ * Os títulos do zoom viram o nome acessível dos botões; o botão de fechar do popup nasce "Close
+ * popup" e é renomeado.
  */
 export function ControlesDoMapa(props: ControlesDoMapaProps) {
   useMapEvents({
@@ -124,6 +129,7 @@ export function ControlesDoMapa(props: ControlesDoMapaProps) {
     <>
       <ZoomControl position="topleft" zoomInTitle="Aproximar" zoomOutTitle="Afastar" />
       <Enquadrar {...props} />
+      <OndeEstou municipio={props.contornoDoMunicipio} />
       <Norte />
       {/* Só a escala gráfica: a numérica dependeria do tamanho do pixel e ficaria falsa numa
           figura redimensionada. A coordenada, montada depois, fica acima dela no canto. */}

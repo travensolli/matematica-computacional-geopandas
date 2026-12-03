@@ -1,6 +1,5 @@
-import { ArrowLeftRight } from 'lucide-react';
-import { useEffect, useId } from 'react';
-import { useLocation } from 'react-router';
+import { ArrowLeftRight, Pentagon } from 'lucide-react';
+import { useId } from 'react';
 import {
   useAreas,
   useEstabelecimentos,
@@ -9,10 +8,14 @@ import {
   useRelacoes,
 } from '../api/consultas';
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
-import { Botao } from '../componentes/Botao';
+import { Botao, BotaoLink } from '../componentes/Botao';
+import { Selecao } from '../componentes/Campo';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
+import { BotaoCompartilhar } from '../componentes/BotaoCompartilhar';
+import { useRolarAteAncora } from '../hooks/ancora';
+import { useFundoNaUrl } from '../hooks/fundo-na-url';
 import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { PainelComMapa } from '../layout/PainelComMapa';
@@ -37,16 +40,26 @@ const OPCOES = ORDEM_OPERACOES.map((op) => ({
   ),
 }));
 
-const CAMPO =
-  'mt-1 min-h-toque w-full rounded-controle border border-linha-forte bg-superficie px-2 text-sm';
+/**
+ * O endereço com A, B e a operação sempre explícitos: sem eles, o link abriria as duas primeiras
+ * áreas do cadastro de quem o recebe, que podem ser outras. O mapa base já está na URL.
+ */
+function enderecoDaOperacao(a: number | null, b: number | null, operacao: Operacao): string {
+  const url = new URL(window.location.href);
+  url.hash = '';
+  if (a !== null) url.searchParams.set('a', String(a));
+  if (b !== null) url.searchParams.set('b', String(b));
+  url.searchParams.set('op', operacao);
+  return url.href;
+}
 
 export default function PaginaOperacoes() {
   useTituloPagina('Operações');
+  useFundoNaUrl();
   const idCampoA = useId();
   const idCampoB = useId();
   const [parametros, mudarParametros] = useParametrosUrl();
   const painel = usePainelComMapa();
-  const { hash } = useLocation();
 
   const areas = useAreas();
   const estabelecimentos = useEstabelecimentos();
@@ -63,9 +76,7 @@ export default function PaginaOperacoes() {
   const resultado = useOperacao(escolhidas ? idA : null, escolhidas ? idB : null, operacao);
   const relacoes = useRelacoes(escolhidas ? idA : null, escolhidas ? idB : null);
 
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, areas.isSuccess]);
+  useRolarAteAncora(areas.isSuccess);
 
   /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. O
      resultado muda no mapa: com o painel em tela cheia, ele volta para a metade. */
@@ -115,8 +126,17 @@ export default function PaginaOperacoes() {
         ) : areas.isPending ? (
           <Esqueleto rotulo="Carregando as áreas" linhas={4} />
         ) : lista.length < 2 ? (
-          <EstadoVazio titulo="São precisas duas áreas.">
-            Cadastre ao menos duas áreas no mapa para operar com elas.
+          <EstadoVazio
+            titulo="São precisas duas áreas."
+            acao={
+              <BotaoLink to="/mapa" state={{ modo: 'area' }} tamanho="pequeno" icone={Pentagon}>
+                Desenhar uma área no mapa
+              </BotaoLink>
+            }
+          >
+            {lista.length === 1
+              ? `Só há uma área cadastrada, ${lista[0]?.properties.nome}. Desenhe mais uma no mapa para operar com as duas.`
+              : 'Cadastre ao menos duas áreas no mapa para operar com elas.'}
           </EstadoVazio>
         ) : (
           <section aria-label="Escolha das áreas e da operação" className="space-y-4">
@@ -125,9 +145,9 @@ export default function PaginaOperacoes() {
                 <label htmlFor={idCampoA} className="text-sm font-semibold">
                   Conjunto <span className="notacao">A</span>
                 </label>
-                <select
+                <Selecao
                   id={idCampoA}
-                  className={CAMPO}
+                  className="mt-1 text-sm"
                   value={idA ?? ''}
                   onChange={(e) => mudar({ a: e.target.value })}
                 >
@@ -136,7 +156,7 @@ export default function PaginaOperacoes() {
                       {a.properties.nome}
                     </option>
                   ))}
-                </select>
+                </Selecao>
               </div>
               <Botao
                 variante="discreta"
@@ -151,9 +171,9 @@ export default function PaginaOperacoes() {
                 <label htmlFor={idCampoB} className="text-sm font-semibold">
                   Conjunto <span className="notacao">B</span>
                 </label>
-                <select
+                <Selecao
                   id={idCampoB}
-                  className={CAMPO}
+                  className="mt-1 text-sm"
                   value={idB ?? ''}
                   onChange={(e) => mudar({ b: e.target.value })}
                 >
@@ -162,7 +182,7 @@ export default function PaginaOperacoes() {
                       {a.properties.nome}
                     </option>
                   ))}
-                </select>
+                </Selecao>
               </div>
             </div>
             <SeletorSegmentado
@@ -184,6 +204,13 @@ export default function PaginaOperacoes() {
               aoTentarDeNovo={() => void resultado.refetch()}
               estabelecimentos={estabelecimentos.data?.features}
             />
+            {r ? (
+              <BotaoCompartilhar
+                titulo={`${OPERACOES[r.operacao].nome} de ${r.a.nome} e ${r.b.nome}`}
+                endereco={() => enderecoDaOperacao(idA, idB, operacao)}
+                oQueAbre="Quem abrir o link verá estas mesmas áreas e operação."
+              />
+            ) : null}
             <RelacoesAreas
               relacoes={relacoes.data}
               carregando={relacoes.isPending}
@@ -192,7 +219,18 @@ export default function PaginaOperacoes() {
             />
           </>
         ) : lista.length >= 2 ? (
-          <EstadoVazio titulo="Escolha duas áreas que existam.">
+          <EstadoVazio
+            titulo="Escolha duas áreas que existam."
+            acao={
+              <Botao
+                variante="neutra"
+                tamanho="pequeno"
+                onClick={() => mudar({ a: lista[0]?.properties.id, b: lista[1]?.properties.id })}
+              >
+                Usar as duas primeiras áreas
+              </Botao>
+            }
+          >
             O endereço aponta para uma área que não está mais cadastrada.
           </EstadoVazio>
         ) : null}

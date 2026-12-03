@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from flask import Flask, jsonify, request
+from flask import Flask, current_app, jsonify, request
 from pydantic import ValidationError
 from werkzeug.exceptions import HTTPException
 
@@ -69,3 +69,10 @@ def registrar_erros(app: Flask) -> None:
         }
         status = erro.code or 500
         return resposta_erro(mensagens.get(status, erro.description or "Erro."), status)
+
+    @app.errorhandler(Exception)
+    def _nao_previsto(erro: Exception):
+        # Os tratadores acima são mais específicos e têm precedência. Este pega o resto: o
+        # detalhe vai para o log, e quem chamou recebe uma mensagem sem nada interno.
+        current_app.logger.exception("Erro não previsto em %s %s", request.method, request.path)
+        return resposta_erro("Erro interno no servidor. Tente de novo em instantes.", 500)

@@ -653,6 +653,18 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   place-items: center;
   width: 1.75rem;
 }
+/* O atalho para a Teoria, abaixo do texto da linha e alinhado com ele: depois da amostra e, na
+   linha com interruptor, também da caixa de seleção. */
+.legenda-ajuda {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-left: 2.25rem;
+  font-size: 0.75rem;
+}
+.legenda-interruptor + .legenda-ajuda {
+  padding-left: 3.75rem;
+}
 
 /* Tipo de mapa (mapa/MenuTipoDeMapa.tsx): seletor próprio do mapa base, embaixo à direita, fora da
    legenda e sempre à vista. Aberto, as opções sobem acima do botão e passam por cima da legenda. */

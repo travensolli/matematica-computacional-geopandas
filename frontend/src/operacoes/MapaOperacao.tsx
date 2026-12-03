@@ -28,6 +28,7 @@ import { FaixaDeZoom } from '../mapa/FaixaDeZoom';
 import { FundoDoMapa } from '../mapa/FundoDoMapa';
 import { limitesDasAreas, limitesDoMunicipio, pontoDoRotulo } from '../mapa/geometria';
 import { GrupoDaLegenda, LegendaDoMapa, LinhaDaLegenda } from '../mapa/LegendaDoMapa';
+import { LinkTeoria } from '../painel/LinkTeoria';
 import { PanesDoMapa } from '../mapa/PanesDoMapa';
 import { escaparHtml } from '../utilitarios/html';
 
@@ -141,6 +142,7 @@ function LegendaOperacao() {
           amostra={<AmostraLinha tracejado="12 5 2 5" cor="var(--mapa-universo)" />}
           rotulo="Limite do município (U)"
           detalhe="o universo U: o conjunto de referência"
+          ajuda={<LinkTeoria ancora="universo" conceito="Universo" />}
         />
       </GrupoDaLegenda>
     </LegendaDoMapa>

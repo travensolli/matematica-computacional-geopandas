@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from './base';
-import { abrirMapa, aviso, ROTA_POLO } from './auxiliares';
+import { abrirLegenda, abrirMapa, aviso, esperarParado, ROTA_POLO } from './auxiliares';
 
 /* Os recursos de mapa e de conteúdo da fase 5, no navegador de verdade. */
 
@@ -25,11 +25,26 @@ test('as sobreposições entre áreas aparecem em texto, com a área', async ({ 
   const lista = page.getByRole('list', { name: 'Sobreposições entre áreas' });
   await expect(lista.getByRole('listitem').first()).toContainText('∩');
   await expect(lista.getByRole('listitem').first()).toContainText(/(m²|ha|km²)$/);
+
+  // Com a camada desligada na legenda, "Mostrar" a liga de volta e leva o mapa até ela.
+  const camada = (await abrirLegenda(page)).getByRole('checkbox', {
+    name: /^Sobreposições \(A ∩ B\)/,
+  });
+  await camada.uncheck();
+  const desenhos = page.locator('path.sobreposicao');
+  await expect(desenhos).toHaveCount(0);
+  const area = page.locator('.leaflet-container path.leaflet-interactive').first();
+  await esperarParado(area);
+  const vistaAntes = await area.getAttribute('d');
+
   await lista
     .getByRole('button', { name: /^Mostrar a sobreposição de / })
     .first()
     .click();
-  await expect(page.locator('.leaflet-container')).toBeVisible();
+  await expect(camada).toBeChecked();
+  await expect(desenhos.first()).toBeAttached();
+  await esperarParado(area);
+  expect(await area.getAttribute('d')).not.toBe(vistaAntes);
 });
 
 test.describe('compartilhar', () => {
@@ -149,6 +164,20 @@ test('a ajuda da notação leva ao conceito na Teoria', async ({ page }) => {
   await page.getByRole('link', { name: 'Pertinência na Teoria' }).click();
   await expect(page).toHaveURL(/\/#pertinencia$/);
   await expect(page.getByRole('heading', { name: 'Pertinência', level: 3 })).toBeInViewport();
+});
+
+test('na legenda, U e A ∩ B levam ao conceito na Teoria', async ({ page }) => {
+  await abrirMapa(page);
+  const legenda = await abrirLegenda(page);
+  await expect(legenda.getByRole('link', { name: 'Intersecção na Teoria' })).toHaveAttribute(
+    'href',
+    '/#interseccao',
+  );
+  await legenda.getByRole('link', { name: 'Universo na Teoria' }).click();
+  await expect(page).toHaveURL(/\/#universo$/);
+  await expect(
+    page.getByRole('heading', { name: 'Diagrama de Venn e universo', level: 3 }),
+  ).toBeInViewport();
 });
 
 test.describe('exportar', () => {

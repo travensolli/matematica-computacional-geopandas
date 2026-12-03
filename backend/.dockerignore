@@ -8,3 +8,5 @@ htmlcov
 dados/execucao
 dados/brutos
 tests
+.env
+.env.*

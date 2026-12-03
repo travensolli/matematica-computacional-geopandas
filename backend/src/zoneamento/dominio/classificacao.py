@@ -52,7 +52,7 @@ def descrever(classes: Iterable[Classe | str]) -> str:
     return "Área " + " e ".join(nomes)
 
 
-def conjunto_das_partes[T](conjunto: Set[T]) -> list[frozenset[T]]:
+def conjunto_das_partes[T: str](conjunto: Set[T]) -> list[frozenset[T]]:
     """P(X), eq. (12): todos os subconjuntos de X, do vazio ao próprio X. |P(X)| = 2^|X|."""
     itens = sorted(conjunto)
     return [frozenset(escolha) for r in range(len(itens) + 1) for escolha in combinations(itens, r)]

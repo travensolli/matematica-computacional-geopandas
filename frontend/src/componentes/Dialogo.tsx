@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CircleAlert, X } from 'lucide-react';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Botao, BotaoIcone } from './Botao';
@@ -63,7 +63,7 @@ export function Dialogo({ aberto, aoFechar, titulo, descricao, children, acoes }
 
   return createPortal(
     <div
-      className="animar-fundo fixed inset-0 z-[2000] flex items-end justify-center bg-[rgb(16_25_35/0.55)] sm:items-center sm:p-4"
+      className="animar-fundo fixed inset-0 z-(--z-dialogo) flex items-end justify-center bg-[rgb(16_25_35/0.55)] sm:items-center sm:p-4"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) aoFechar();
       }}
@@ -106,15 +106,21 @@ export interface DialogoConfirmacaoProps {
   titulo: string;
   descricao?: ReactNode;
   rotuloConfirmar: string;
+  /** O botão de voltar diz para onde volta ("Continuar desenhando"); sem ele, "Cancelar". */
+  rotuloCancelar?: string;
   varianteConfirmar?: VarianteBotao;
   carregando?: boolean;
+  /** Falha da ação confirmada: aparece aqui dentro, onde está o foco, e não atrás do diálogo. */
+  erro?: string | null;
 }
 
 /** Duas saídas claras: confirmar a ação, com o nome dela, ou voltar. */
 export function DialogoConfirmacao({
   rotuloConfirmar,
+  rotuloCancelar = 'Cancelar',
   varianteConfirmar = 'primaria',
   carregando = false,
+  erro,
   aoConfirmar,
   ...dialogo
 }: DialogoConfirmacaoProps) {
@@ -124,13 +130,23 @@ export function DialogoConfirmacao({
       acoes={
         <>
           <Botao variante="neutra" onClick={dialogo.aoFechar} disabled={carregando}>
-            Cancelar
+            {rotuloCancelar}
           </Botao>
           <Botao variante={varianteConfirmar} onClick={aoConfirmar} carregando={carregando}>
             {rotuloConfirmar}
           </Botao>
         </>
       }
-    />
+    >
+      {erro ? (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-controle border border-erro bg-erro-suave p-3 text-sm font-semibold"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-erro" />
+          {erro}
+        </p>
+      ) : null}
+    </Dialogo>
   );
 }

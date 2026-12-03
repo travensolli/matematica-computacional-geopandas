@@ -3,8 +3,9 @@ import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { DiagramaVenn } from '../teoria/DiagramaVenn';
 import { Formula } from '../teoria/Formula';
-import { contar, formatarNumero, listarComE } from '../utilitarios/formatar';
+import { contar, formatarArea, formatarInteiro, listarComE } from '../utilitarios/formatar';
 import { OPERACOES } from './operacoes';
+import { Notacao } from '../teoria/Notacao';
 
 export interface ResultadoOperacaoProps {
   resultado?: ResultadoOperacao;
@@ -36,7 +37,7 @@ export function ResultadoOperacaoCartao({
     <section aria-labelledby="titulo-operacao" className="animar-surgir space-y-4">
       <div>
         <h2 id="titulo-operacao" className="text-lg font-bold">
-          {descricao.nome}: <span className="notacao">{descricao.simbolo}</span>
+          {descricao.nome}: <Notacao texto={descricao.simbolo} />
         </h2>
         <p className="text-sm text-tinta-suave">
           A = {resultado.a.nome}; B = {resultado.b.nome}
@@ -53,16 +54,12 @@ export function ResultadoOperacaoCartao({
         <div>
           <dt className="text-xs font-semibold text-tinta-suave">Área do resultado</dt>
           <dd className="text-xl font-bold tabular-nums">
-            {resultado.vazio ? (
-              <span className="notacao">∅</span>
-            ) : (
-              `${formatarNumero(resultado.area_km2)} km²`
-            )}
+            {resultado.vazio ? <Notacao texto="∅" /> : formatarArea(resultado.area_m2)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-tinta-suave">Estabelecimentos dentro</dt>
-          <dd className="text-xl font-bold tabular-nums">{elementos.length}</dd>
+          <dt className="text-xs font-semibold text-tinta-suave">Locais dentro</dt>
+          <dd className="text-xl font-bold tabular-nums">{formatarInteiro(elementos.length)}</dd>
         </div>
       </dl>
       {resultado.vazio ? (
@@ -78,9 +75,7 @@ export function ResultadoOperacaoCartao({
           .
         </p>
       ) : (
-        <p className="text-sm text-tinta-suave">
-          Nenhum estabelecimento cadastrado nesse resultado.
-        </p>
+        <p className="text-sm text-tinta-suave">Nenhum local cadastrado nesse resultado.</p>
       )}
       <div className="space-y-2">
         <figure>

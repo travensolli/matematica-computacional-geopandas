@@ -49,13 +49,20 @@ export function LinhaConceito({
         <p className="prosa">{conceito.noSistema}</p>
         {extra}
         <TrechoCodigo
+          className="so-na-tela"
           nomes={conceito.funcoes}
           trechos={trechos}
           carregando={carregandoTrechos}
           erro={erroTrechos}
         />
         {conceito.link ? (
-          <BotaoLink to={conceito.link.para} variante="neutra" tamanho="pequeno">
+          <BotaoLink
+            to={conceito.link.para}
+            variante="neutra"
+            tamanho="pequeno"
+            className="so-na-tela"
+            novaAba
+          >
             {conceito.link.rotulo}
           </BotaoLink>
         ) : null}

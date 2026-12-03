@@ -3,6 +3,7 @@ import { useTrechos } from '../api/consultas';
 import { BotaoLink } from '../componentes/Botao';
 import { Amostra } from '../componentes/MarcaClasse';
 import type { Aparencia } from '../dominio/classes';
+import { useRolarAteAncora } from '../hooks/ancora';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { CONCEITOS } from '../teoria/conceitos';
 import { FiguraAbertura } from '../teoria/FiguraAbertura';
@@ -10,6 +11,8 @@ import { Formula } from '../teoria/Formula';
 import { LinhaConceito } from '../teoria/LinhaConceito';
 import { NumerosProduto } from '../teoria/NumerosProduto';
 import { TabelaPartes } from '../teoria/TabelaPartes';
+import { Notacao } from '../teoria/Notacao';
+import { Termo } from '../teoria/Termo';
 
 const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string }> = [
   {
@@ -25,40 +28,44 @@ const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string
   {
     aparencia: 'residencial',
     formula: 'Residenciais = { a ∈ A | T(a) ≠ ∅ ∧ T(a) ⊆ { residência } }',
-    leitura: 'Há estabelecimentos dentro da área, e todos são residências.',
+    leitura: 'Há locais dentro da área, e todos são residências.',
   },
   {
     aparencia: 'nenhuma',
     formula: '"Sem classificação" = { a ∈ A | T(a) = ∅ }',
-    leitura: 'Não há nenhum estabelecimento dentro da área.',
+    leitura: 'Não há nenhum local dentro da área.',
   },
 ];
 
 export function PaginaTeoria() {
   useTituloPagina('Teoria');
   const trechos = useTrechos();
+  /* Os links de ajuda do mapa levam a um conceito (/#interseccao); o código dos conceitos chega
+     depois e empurra a página, e a rolagem é refeita. */
+  useRolarAteAncora(trechos.isPending);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16">
+    <div className="teoria mx-auto w-full max-w-6xl px-4 pb-16">
       <section
         aria-labelledby="titulo-teoria"
         className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:py-16"
       >
         <div>
-          <h1 id="titulo-teoria" className="text-4xl leading-[1.05] font-bold sm:text-5xl">
+          <h1 id="titulo-teoria" className="text-titulo font-bold">
             Cada área do mapa é um conjunto.
           </h1>
           <p className="prosa mt-5 text-lg">
-            Os estabelecimentos de Jacareí são os elementos, e o limite do município é o universo U.
-            Uma área é escolar, industrial ou residencial conforme o que existe dentro dela, e
-            descobrir o tipo de um ponto é uma pergunta de pertinência. Este sistema resolve o
-            PRJ.15 com essas ideias da teoria dos conjuntos, executadas pelo GeoPandas.
+            Os locais cadastrados em Jacareí (escolas, indústrias e residências) são os elementos, e
+            o limite do município é o universo U. Uma área é escolar, industrial ou residencial
+            conforme o que existe dentro dela, e descobrir o tipo de um ponto é uma pergunta de
+            pertinência. Este sistema resolve o PRJ.15 com essas ideias da teoria dos conjuntos,
+            executadas pelo GeoPandas.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa}>
+          <div className="so-na-tela mt-7 flex flex-wrap gap-3">
+            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa} novaAba>
               Abrir o mapa
             </BotaoLink>
-            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend}>
+            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend} novaAba>
               Experimentar as operações
             </BotaoLink>
           </div>
@@ -67,11 +74,12 @@ export function PaginaTeoria() {
       </section>
 
       <section aria-labelledby="titulo-regra" className="border-t-2 border-tinta py-10">
-        <h2 id="titulo-regra" className="text-2xl font-bold">
+        <h2 id="titulo-regra" className="scroll-mt-20 text-secao font-bold">
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">
-          Seja <span className="notacao">E</span> o conjunto dos estabelecimentos e{' '}
+          Seja <span className="notacao">E</span> o <Termo id="conjunto" /> dos{' '}
+          <Termo id="elemento">elementos</Termo>, os locais cadastrados, e{' '}
           <span className="notacao">A</span> o das áreas. Para cada área, o sistema calcula os
           elementos que estão no seu interior e os tipos desses elementos:
         </p>
@@ -80,7 +88,7 @@ export function PaginaTeoria() {
           <Formula texto="T(a) = { tipo(e) | e ∈ E(a) }" bloco />
         </div>
         <p className="prosa mt-4">
-          A classe da área sai de <span className="notacao">T(a)</span>, como pede o enunciado:
+          A classe da área sai de <Notacao texto="T(a)" />, como pede o enunciado:
         </p>
         <dl className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 md:grid-cols-[repeat(2,minmax(0,1fr))]">
           {DEFINICOES.map((definicao) => (
@@ -114,15 +122,16 @@ export function PaginaTeoria() {
               className="mt-1 text-lg"
             />
             <p className="prosa mt-1 text-sm text-tinta-suave">
-              As áreas podem se sobrepor. Por isso a resposta para um ponto é a união das classes de
-              todas as áreas que o contêm.
+              As áreas podem se sobrepor (a <Termo id="interseccao" /> delas não é vazia). Por isso
+              a resposta para um ponto é a <Termo id="uniao" /> das classes de todas as áreas que o
+              contêm.
             </p>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="titulo-material" className="border-t-2 border-tinta pt-10">
-        <h2 id="titulo-material" className="text-2xl font-bold">
+        <h2 id="titulo-material" className="text-secao font-bold">
           Do material ao sistema
         </h2>
         <p className="prosa mt-3">
@@ -130,7 +139,7 @@ export function PaginaTeoria() {
           leitura em português e o lugar do sistema onde ele trabalha. O código mostrado é lido do
           próprio backend: é o mesmo que roda quando você usa o mapa.
         </p>
-        <nav aria-label="Conceitos desta página" className="mt-5">
+        <nav aria-label="Conceitos desta página" className="so-na-tela mt-5">
           <ol className="flex flex-wrap gap-2">
             {CONCEITOS.map((conceito) => (
               <li key={conceito.id}>

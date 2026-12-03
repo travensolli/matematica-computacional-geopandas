@@ -4,3 +4,7 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - msw
+
+overrides:
+  # GHSA-ghv9-86vm-4v8m: o eslint ainda pede cross-spawn 7.0.x.
+  cross-spawn: ^7.1.0

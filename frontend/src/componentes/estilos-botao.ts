@@ -3,8 +3,9 @@ import { juntarClasses } from '../utilitarios/classes';
 export type VarianteBotao = 'primaria' | 'neutra' | 'discreta' | 'perigo';
 export type TamanhoBotao = 'pequeno' | 'medio' | 'grande';
 
+/* Pressionado, o botão encolhe um pouco: no toque não há hover, e o retorno vem do próprio dedo. */
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-controle font-semibold whitespace-nowrap select-none transition-colors duration-150 ease-suave disabled:cursor-not-allowed disabled:opacity-55';
+  'inline-flex items-center justify-center gap-2 rounded-controle font-semibold whitespace-nowrap select-none transition-colors duration-(--duracao-curta) ease-suave active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100 aria-busy:cursor-progress';
 
 const VARIANTES: Record<VarianteBotao, string> = {
   primaria: 'bg-acao text-acao-contraste hover:bg-acao-hover',

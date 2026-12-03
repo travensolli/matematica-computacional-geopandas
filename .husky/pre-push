@@ -1,0 +1,18 @@
+# Ninguém envia direto para main ou develop, e as branches enviadas seguem o padrão do Gitflow.
+padrao='^(feature/[a-z0-9]+(-[a-z0-9]+)*|release/[0-9]+\.[0-9]+\.[0-9]+|hotfix/[a-z0-9]+(-[a-z0-9]+)*)$'
+while read -r _ref_local _sha_local ref_remota _sha_remota; do
+  case "$ref_remota" in
+    refs/heads/main | refs/heads/develop)
+      echo "Push direto para ${ref_remota#refs/heads/} não é permitido: abra um pull request." >&2
+      exit 1
+      ;;
+    refs/heads/*)
+      ramo=${ref_remota#refs/heads/}
+      if ! printf '%s' "$ramo" | grep -Eq "$padrao"; then
+        echo "Nome de branch fora do Gitflow: $ramo" >&2
+        echo "Use feature/<escopo>-<assunto>, release/X.Y.Z ou hotfix/<assunto> (CONTRIBUTING.md)." >&2
+        exit 1
+      fi
+      ;;
+  esac
+done

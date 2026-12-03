@@ -4,8 +4,13 @@
     python scripts/baixar_fontes.py --refazer  # baixa tudo de novo
 
 Fontes:
-- IBGE, API de malhas v3: limite do município de Jacareí (código 3524402), o conjunto universo U.
-- OpenStreetMap, pela Overpass API: escolas, indústrias, uso do solo, parques e bairros.
+- IBGE, API de malhas v3: limite do município de Jacareí (código 3524402), o conjunto universo U,
+  na malha municipal 2022, e os metadados dessa malha.
+- OpenStreetMap, pela Overpass API: escolas, indústrias, uso do solo, parques e bairros. A
+  resposta é gravada inteira, com o `osm3s.timestamp_osm_base`, a data da base consultada, que o
+  `montar_semente.py` copia para os metadados.
+- Overture Maps, tema buildings: as construções em volta da Fatec e do Residencial Fogaça, que
+  viram as residências. Precisa do extra `fontes` (`uv sync --directory backend --extra fontes`).
 
 A Overpass é um serviço público e às vezes fica sobrecarregada; por isso o script se identifica
 com um User-Agent próprio, tenta de novo com espera crescente e alterna entre servidores. A
@@ -24,9 +29,17 @@ from pathlib import Path
 BRUTOS = Path(__file__).resolve().parents[1] / "dados" / "brutos"
 AGENTE = "conjuntos-no-mapa/1.0 (trabalho academico)"
 CODIGO_IBGE = "3524402"
+#: A malha é pedida com o período explícito: sem ele, a API devolve a mais recente, e a semente
+#: mudaria sozinha quando o IBGE publicasse outra. A de 2022 é na escala 1:250.000, em SIRGAS 2000.
+PERIODO_MALHA = "2022"
 URL_IBGE = (
     f"https://servicodados.ibge.gov.br/api/v3/malhas/municipios/{CODIGO_IBGE}"
-    "?formato=application/vnd.geo%2Bjson&qualidade=maxima"
+    f"?formato=application/vnd.geo%2Bjson&qualidade=maxima&periodo={PERIODO_MALHA}"
+)
+#: Metadados da mesma malha, com a área oficial do município.
+URL_IBGE_METADADOS = (
+    f"https://servicodados.ibge.gov.br/api/v3/malhas/municipios/{CODIGO_IBGE}/metadados"
+    f"?periodo={PERIODO_MALHA}"
 )
 SERVIDORES_OVERPASS = [
     "https://overpass-api.de/api/interpreter",
@@ -39,6 +52,10 @@ SERVIDORES_OVERPASS = [
 # usada nas consultas pesadas. O recorte exato pelo limite é feito depois, com o GeoPandas.
 CAIXA = "-23.4200,-46.1540,-23.1720,-45.7930"
 CAIXA_URBANA = "-23.3600,-46.0600,-23.2400,-45.8900"
+# Caixa (oeste, sul, leste, norte) do raio de 1 km da Fatec e do Residencial Fogaça, com folga.
+# A versão do Overture fica fixa para que a semente saia igual a cada download.
+CAIXA_CONSTRUCOES = (-45.9950, -23.3250, -45.9530, -23.2820)
+VERSAO_OVERTURE = "2026-11-18.0"
 
 CONSULTAS = {
     "osm_ensino": f"""
@@ -62,13 +79,16 @@ CONSULTAS = {
 
 
 def _baixar(url: str, dados: bytes | None = None, tempo_limite: int = 180) -> bytes:
-    pedido = urllib.request.Request(url, data=dados, headers={"User-Agent": AGENTE})
-    with urllib.request.urlopen(pedido, timeout=tempo_limite) as resposta:
+    # As URLs são constantes deste script; a conferência impede `file:` e afins mesmo assim.
+    if not url.startswith("https://"):
+        raise ValueError(f"Só se baixa por HTTPS: {url}")
+    pedido = urllib.request.Request(url, data=dados, headers={"User-Agent": AGENTE})  # noqa: S310
+    with urllib.request.urlopen(pedido, timeout=tempo_limite) as resposta:  # noqa: S310
         return resposta.read()
 
 
-def baixar_ibge(destino: Path) -> None:
-    corpo = _baixar(URL_IBGE)
+def baixar_ibge(url: str, destino: Path) -> None:
+    corpo = _baixar(url)
     json.loads(corpo)  # falha aqui se não vier JSON
     destino.write_bytes(corpo)
 
@@ -95,22 +115,46 @@ def baixar_overpass(consulta: str, destino: Path, tentativas: int = 10) -> None:
     raise RuntimeError(f"Overpass indisponível depois de {tentativas} tentativas.")
 
 
+def baixar_overture(destino: Path) -> None:
+    """Construções do Overture Maps na caixa, gravadas em GeoJSON só com o que a semente usa."""
+    from overturemaps import core  # extra opcional: só este passo precisa do pyarrow
+
+    construcoes = core.geodataframe("building", bbox=CAIXA_CONSTRUCOES, release=VERSAO_OVERTURE)
+    construcoes["fonte"] = construcoes["sources"].map(
+        lambda fontes: fontes[0]["dataset"] if fontes is not None and len(fontes) else None
+    )
+    construcoes = construcoes[["id", "class", "fonte", "geometry"]].set_crs(
+        "EPSG:4326", allow_override=True
+    )
+    construcoes.to_file(destino, driver="GeoJSON", engine="pyogrio")
+    print(f"  {len(construcoes)} construções da versão {VERSAO_OVERTURE}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--refazer", action="store_true", help="baixa de novo o que já existe")
     args = parser.parse_args()
     BRUTOS.mkdir(parents=True, exist_ok=True)
 
-    destino = BRUTOS / "ibge_municipio.geojson"
-    if args.refazer or not destino.exists():
-        print("IBGE: limite de Jacareí", flush=True)
-        baixar_ibge(destino)
+    for url, arquivo in (
+        (URL_IBGE, "ibge_municipio.geojson"),
+        (URL_IBGE_METADADOS, "ibge_metadados.json"),
+    ):
+        destino = BRUTOS / arquivo
+        if args.refazer or not destino.exists():
+            print(f"IBGE: {arquivo}", flush=True)
+            baixar_ibge(url, destino)
 
     for nome, consulta in CONSULTAS.items():
         destino = BRUTOS / f"{nome}.json"
         if args.refazer or not destino.exists():
             print(f"Overpass: {nome}", flush=True)
             baixar_overpass(consulta, destino)
+
+    destino = BRUTOS / "overture_construcoes.geojson"
+    if args.refazer or not destino.exists():
+        print("Overture Maps: construções", flush=True)
+        baixar_overture(destino)
     print(f"Pronto: {BRUTOS}")
 
 

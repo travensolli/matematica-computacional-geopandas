@@ -21,15 +21,16 @@
   /* foco em anel duplo: contorno na cor da tinta e halo âmbar, visível em qualquer fundo */
   --foco: #f5b800;
 
-  /* classes de área */
-  --escolar: #1d5fa8;
+  /* classes de área: o industrial é mais claro e mais magenta que o escolar, para que os dois se
+     separem também pela luminância (mapa/paleta.test.ts) */
+  --escolar: #123f80;
   --escolar-suave: #dce8f7;
-  --industrial: #7b3f98;
-  --industrial-suave: #eee2f5;
+  --industrial: #b0459f;
+  --industrial-suave: #f6e1f1;
   --residencial: #e8b730;
-  --residencial-traco: #7a5b00;
+  --residencial-traco: #6b5000;
   --residencial-suave: #fbf0cf;
-  --sem-classe: #5f6873;
+  --sem-classe: #646b72;
   --sem-classe-suave: #e3e7ea;
   /* limite do município: o universo U */
   --universo: #14212b;
@@ -42,7 +43,92 @@
   --sucesso-suave: #e2f3e8;
 }
 
-.tema-escuro {
+/* O tema escuro vale só na tela: impressa, a página sai no tema claro, tinta escura sobre o papel. */
+@media screen {
+  .tema-escuro {
+    --papel: #101923;
+    --superficie: #16222e;
+    --superficie-suave: #1d2b38;
+    --linha: #2c3b48;
+    --linha-forte: #7d8b97;
+    --tinta: #e7edf2;
+    --tinta-suave: #a9b6c1;
+    --tinta-invertida: #101923;
+
+    --acao: #e7edf2;
+    --acao-hover: #c6d2dc;
+    --acao-contraste: #101923;
+    --link: #7ab0ff;
+
+    --foco: #f5b800;
+
+    --escolar: #4aa2f5;
+    --escolar-suave: #182f4c;
+    --industrial: #f0b9fb;
+    --industrial-suave: #3a2138;
+    --residencial: #efc02e;
+    --residencial-traco: #efc02e;
+    --residencial-suave: #3a3016;
+    --sem-classe: #9da4ab;
+    --sem-classe-suave: #24313d;
+    --universo: #e7edf2;
+    --resultado: #3cc7c4;
+
+    --erro: #f28b82;
+    --erro-suave: #3d1c1a;
+    --sucesso: #6fd39a;
+    --sucesso-suave: #15301f;
+  }
+}
+
+/* Cores do mapa: escolhidas pelo tom do fundo ativo, não pelo tema da interface. O contêiner do
+   mapa leva data-fundo-tom="claro" ou "escuro" conforme o fundo (3.2.4): Carta, Topográfica e Fundo
+   neutro claros; Carta escurecida, Satélite e Fundo neutro escurecido escuros. Sobre fundo escuro,
+   matizes mais luminosos e halo escuro. Conferidas em mapa/paleta.test.ts contra a cor de
+   referência de cada fundo. */
+[data-fundo-tom='claro'] {
+  --mapa-escolar: #123f80;
+  --mapa-industrial: #b0459f;
+  --mapa-residencial: #e8b730;
+  --mapa-residencial-traco: #6b5000;
+  --mapa-sem-classe: #646b72;
+  --mapa-tinta: #14212b;
+  --mapa-universo: #14212b;
+  --mapa-resultado: #087779;
+  --mapa-halo: #ffffff;
+  --mapa-veu: rgb(255 255 255 / 0.35);
+  --mapa-icone: #ffffff;
+  --mapa-icone-residencia: #14212b;
+  /* Os controles sobre o mapa (legenda, coordenadas, zoom, dicas) seguem o mesmo tom: as amostras
+     da legenda são desenhadas com as cores do mapa e precisam do fundo que elas pressupõem. */
+  color-scheme: light;
+  --papel: #f2f4f3;
+  --superficie: #ffffff;
+  --superficie-suave: #e6ebe8;
+  --linha: #cfd6d3;
+  --linha-forte: #75817c;
+  --tinta: #14212b;
+  --tinta-suave: #4a5660;
+  --acao: #14212b;
+  --acao-hover: #2a3d4d;
+  --acao-contraste: #ffffff;
+  --link: #1d5fa8;
+  --erro: #b3261e;
+}
+[data-fundo-tom='escuro'] {
+  --mapa-escolar: #4aa2f5;
+  --mapa-industrial: #f0b9fb;
+  --mapa-residencial: #efc02e;
+  --mapa-residencial-traco: #efc02e;
+  --mapa-sem-classe: #9da4ab;
+  --mapa-tinta: #e7edf2;
+  --mapa-universo: #e7edf2;
+  --mapa-resultado: #3cc7c4;
+  --mapa-halo: #101923;
+  --mapa-veu: rgb(16 25 35 / 0.35);
+  --mapa-icone: #101923;
+  --mapa-icone-residencia: #14212b;
+  color-scheme: dark;
   --papel: #101923;
   --superficie: #16222e;
   --superficie-suave: #1d2b38;
@@ -50,31 +136,27 @@
   --linha-forte: #7d8b97;
   --tinta: #e7edf2;
   --tinta-suave: #a9b6c1;
-  --tinta-invertida: #101923;
-
   --acao: #e7edf2;
   --acao-hover: #c6d2dc;
   --acao-contraste: #101923;
   --link: #7ab0ff;
-
-  --foco: #f5b800;
-
-  --escolar: #7ab0ff;
-  --escolar-suave: #182f4c;
-  --industrial: #c9a2f2;
-  --industrial-suave: #2d2140;
-  --residencial: #f2cd5c;
-  --residencial-traco: #f2cd5c;
-  --residencial-suave: #3a3016;
-  --sem-classe: #a3aeb8;
-  --sem-classe-suave: #24313d;
-  --universo: #e7edf2;
-  --resultado: #3cc7c4;
-
   --erro: #f28b82;
-  --erro-suave: #3d1c1a;
-  --sucesso: #6fd39a;
-  --sucesso-suave: #15301f;
+}
+/* Os apelidos do tema (--color-*) são resolvidos na raiz: dentro do mapa, voltam a apontar para as
+   variáveis acima, para que o CSS escrito à mão siga o tom do fundo como os utilitários. */
+[data-fundo-tom] {
+  --color-papel: var(--papel);
+  --color-superficie: var(--superficie);
+  --color-superficie-suave: var(--superficie-suave);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-acao: var(--acao);
+  --color-acao-hover: var(--acao-hover);
+  --color-acao-contraste: var(--acao-contraste);
+  --color-link: var(--link);
+  --color-erro: var(--erro);
 }
 
 /* Densidade. `--alvo` é o piso de altura dos controles: 44 px no toque (WCAG 2.5.5) e 32 px
@@ -91,8 +173,45 @@
   }
 }
 
+/* Largura do painel ao lado do mapa, no Mapa e em Operações (forma "lado"): estreita com o
+   celular deitado, até 26rem no desktop. Os avisos usam a mesma medida para ficar ao centro do
+   mapa, e não da janela inteira. A altura do cabeçalho, com a área segura do alto do aparelho,
+   desconta da altura das telas com mapa. */
+:root {
+  --largura-painel: clamp(18rem, 40vw, 26rem);
+  --altura-cabecalho: calc(3.5rem + env(safe-area-inset-top));
+}
+
+/* Camadas, de baixo para cima. A região do mapa isola as suas: dentro dela, acima dos painéis e
+   controles do Leaflet (de 400 a 1000), ficam a falha do mapa e o atalho "Voltar ao painel". */
+:root {
+  --z-painel: 1;
+  /* A cruz do centro do mapa no toque: acima dos locais (600), abaixo das dicas (650). */
+  --z-mira-do-mapa: 640;
+  /* O canto da legenda aberta, acima dos outros cantos de controles (1000). */
+  --z-legenda-aberta: 1050;
+  /* O seletor de tipo de mapa aberto, acima da legenda aberta. */
+  --z-tipo-de-mapa-aberto: 1060;
+  --z-sobre-o-mapa: 1100;
+  --z-atalho-do-mapa: 1150;
+  --z-cabecalho: 1200;
+  --z-avisos: 1500;
+  --z-dialogo: 2000;
+  /* A dica "Como se lê": acima até de um diálogo, para valer numa fórmula dentro dele. */
+  --z-dica: 2500;
+  --z-atalho: 3000;
+}
+
+/* Durações: curta para mudanças de estado (cor ao passar o ponteiro, giro de um ícone), média
+   para o que surge. Com movimento reduzido, global.css as anula. */
+:root {
+  --duracao-curta: 150ms;
+  --duracao-media: 180ms;
+}
+
 @theme inline {
-  /* Fontes servidas pelo próprio app: a demonstração funciona sem internet. */
+  /* Fontes servidas pelo próprio app, sem depender de serviço externo. Os blocos do mapa base, ao
+     contrário, vêm da internet. */
   --font-sans:
     'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-notacao: 'Libertinus Math', 'Cambria Math', Cambria, serif;
@@ -137,6 +256,13 @@
 
   --spacing-toque: var(--alvo);
   --spacing-toque-g: var(--alvo-g);
+
+  /* Títulos da Teoria, fluidos: crescem com a largura da tela, do celular ao desktop, sem salto
+     de um tamanho para outro. A parte em rem acompanha o zoom do navegador. */
+  --text-titulo: clamp(2.25rem, 1.6rem + 2.8vw, 3rem);
+  --text-titulo--line-height: 1.05;
+  --text-secao: clamp(1.375rem, 1.25rem + 0.6vw, 1.5rem);
+  --text-secao--line-height: 1.25;
 
   --leading-dados: 1.3;
   --leading-interface: 1.45;

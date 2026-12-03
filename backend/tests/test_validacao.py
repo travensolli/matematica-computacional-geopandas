@@ -23,7 +23,7 @@ def test_nome_invalido(nome):
 
 def test_tipo():
     assert validacao.validar_tipo("escola") is TipoEstabelecimento.ESCOLA
-    with pytest.raises(ErroValidacao, match="escola, industria ou residencia"):
+    with pytest.raises(ErroValidacao, match="O tipo de local deve ser escola, industria ou"):
         validacao.validar_tipo("fabrica")
 
 
@@ -32,13 +32,23 @@ def test_coordenada_aceita_texto_numerico():
 
 
 @pytest.mark.parametrize(
-    ("lat", "lng", "campo"),
-    [("a", 0, "lat"), (None, 0, "lat"), (91, 0, "lat"), (0, -181, "lng"), ("nan", 0, "lat")],
+    ("lat", "lng", "campo", "trecho"),
+    [
+        ("a", 0, "lat", "A latitude deve ser um número."),
+        (None, 0, "lat", "A latitude deve ser um número."),
+        ("nan", 0, "lat", "A latitude deve ser um número finito."),
+        (91, 0, "lat", "A latitude deve estar entre"),
+        (0, "a", "lng", "A longitude deve ser um número."),
+        (0, None, "lng", "A longitude deve ser um número."),
+        (0, "inf", "lng", "A longitude deve ser um número finito."),
+        (0, -181, "lng", "A longitude deve estar entre"),
+    ],
 )
-def test_coordenada_invalida(lat, lng, campo):
+def test_coordenada_invalida(lat, lng, campo, trecho):
     with pytest.raises(ErroValidacao) as erro:
         validacao.validar_coordenada(lat, lng)
     assert erro.value.campo == campo
+    assert erro.value.mensagem.startswith(trecho)
 
 
 def test_ponto_usa_x_como_longitude():
@@ -70,6 +80,16 @@ def test_motivos_de_invalidez_em_portugues(aneis, trecho):
     with pytest.raises(ErroValidacao, match=trecho) as erro:
         validacao.validar_poligono({"type": "Polygon", "coordinates": aneis})
     assert "[" not in erro.value.mensagem
+
+
+def test_poligono_no_limite_de_vertices(poligono_regular):
+    assert validacao.validar_poligono(poligono_regular(validacao.MAXIMO_VERTICES)).is_valid
+
+
+def test_poligono_com_vertices_demais(poligono_regular):
+    with pytest.raises(ErroValidacao, match=r"no máximo 1\.000 vértices") as erro:
+        validacao.validar_poligono(poligono_regular(validacao.MAXIMO_VERTICES + 1))
+    assert erro.value.campo == "geometry"
 
 
 @pytest.mark.parametrize(

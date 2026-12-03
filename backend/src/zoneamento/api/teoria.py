@@ -9,6 +9,8 @@ from typing import Any
 
 from flask import Blueprint
 
+from zoneamento.api.contrato import contrato
+from zoneamento.api.respostas import Trechos
 from zoneamento.dominio import classificacao
 from zoneamento.geo import conjuntos
 
@@ -44,5 +46,7 @@ def _trecho(funcao: Callable[..., Any]) -> dict[str, Any]:
 
 
 @bp.get("/trechos")
-def trechos():
+@contrato(Trechos)
+def trechos() -> dict[str, Any]:
+    """GET /api/teoria/trechos: o código das funções exibidas na tela Teoria."""
     return {"trechos": [_trecho(f) for f in FUNCOES]}

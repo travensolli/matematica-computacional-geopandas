@@ -1,10 +1,13 @@
 import { X } from 'lucide-react';
+import { useLocation } from 'react-router';
 import type { Consulta } from '../api/esquemas';
 import { BotaoIcone } from '../componentes/Botao';
+import { BotaoCompartilhar } from '../componentes/BotaoCompartilhar';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia, descreverClasses, ROTULO_CLASSE } from '../dominio/classes';
 import { formatarCoordenada } from '../utilitarios/formatar';
+import { LinkTeoria } from './LinkTeoria';
 
 export interface ResultadoConsultaProps {
   consulta?: Consulta;
@@ -18,6 +21,69 @@ function conjunto(itens: readonly string[]): string {
   return itens.length === 0 ? '∅' : `{${itens.join(', ')}}`;
 }
 
+interface AjudaDaNotacaoProps {
+  /** O ponto não está em nenhuma área: aparece o quantificador ∀. */
+  semArea: boolean;
+  /** Mais de uma área: aparece a união ∪. */
+  uniao: boolean;
+  /** Nenhuma classe: aparece o vazio ∅. */
+  vazio: boolean;
+}
+
+/**
+ * A notação da consulta explicada ali mesmo, em uma frase por símbolo, com o atalho para o conceito
+ * na Teoria (5.6). Fica recolhida: quem já conhece a notação não precisa dela.
+ */
+function AjudaDaNotacao({ semArea, uniao, vazio }: AjudaDaNotacaoProps) {
+  return (
+    <details className="mt-2 border-t border-linha pt-2 text-sm">
+      <summary className="flex min-h-toque cursor-pointer items-center font-semibold">
+        O que quer dizer esta notação?
+      </summary>
+      <dl className="mt-1 space-y-2">
+        <div>
+          <dt className="notacao">p ∈ a</dt>
+          <dd>
+            O ponto p, o que você consultou, pertence à área a: está no interior dela. Com o traço,
+            p ∉ a, não pertence. <LinkTeoria ancora="pertinencia" conceito="Pertinência" />
+          </dd>
+        </div>
+        {semArea ? (
+          <div>
+            <dt>
+              <span className="notacao">∀</span> (para todo)
+            </dt>
+            <dd>
+              Para toda área a do conjunto A das áreas cadastradas, p não pertence a a: o ponto está
+              fora de todas.
+            </dd>
+          </div>
+        ) : null}
+        <div>
+          <dt className="notacao">classes(p)</dt>
+          <dd>
+            As classes do ponto: as das áreas que o contêm, juntas.
+            {uniao ? (
+              <>
+                {' '}
+                O <span className="notacao">∪</span> é a união, que junta os elementos dos dois
+                lados sem repetir.
+              </>
+            ) : null}{' '}
+            <LinkTeoria ancora="titulo-regra" conceito="Classes" />
+          </dd>
+        </div>
+        {vazio ? (
+          <div>
+            <dt className="notacao">∅</dt>
+            <dd>O conjunto vazio, sem nenhum elemento: o ponto não tem classe.</dd>
+          </div>
+        ) : null}
+      </dl>
+    </details>
+  );
+}
+
 /** O veredito da consulta e o porquê, em notação de conjuntos. */
 export function ResultadoConsulta({
   consulta,
@@ -26,6 +92,7 @@ export function ResultadoConsulta({
   aoTentarDeNovo,
   aoLimpar,
 }: ResultadoConsultaProps) {
+  const { pathname, search } = useLocation();
   if (erro) return <EstadoErro erro={erro} aoTentarDeNovo={aoTentarDeNovo} />;
   if (carregando || !consulta) return <Esqueleto rotulo="Consultando o ponto" linhas={4} />;
 
@@ -37,7 +104,7 @@ export function ResultadoConsulta({
       <div className="flex items-start gap-3">
         <Amostra aparencia={aparencia(classes)} tamanho={40} className="mt-0.5" />
         <div className="min-w-0 flex-1">
-          <h2 id="titulo-resultado" className="text-xl leading-tight font-bold">
+          <h2 id="titulo-resultado" tabIndex={-1} className="text-xl leading-tight font-bold">
             {consulta.resumo.replace(/\.$/, '')}
           </h2>
           <p className="mt-0.5 text-sm text-tinta-suave tabular-nums">
@@ -46,6 +113,12 @@ export function ResultadoConsulta({
         </div>
         <BotaoIcone icone={X} rotulo="Limpar consulta" onClick={aoLimpar} className="-mt-1 -mr-2" />
       </div>
+
+      <BotaoCompartilhar
+        titulo={`Consulta no mapa: ${consulta.resumo}`}
+        endereco={() => new URL(pathname + search, window.location.origin).href}
+        oQueAbre="Quem abrir o link verá este mesmo ponto consultado."
+      />
 
       {classes.length > 0 ? (
         <ul aria-label="Classes do ponto" className="flex flex-wrap gap-2">
@@ -97,6 +170,11 @@ export function ResultadoConsulta({
           {areas.length > 1 ? `${areas.map((a) => conjunto(a.classes)).join(' ∪ ')} = ` : ''}
           {conjunto(classes)}
         </p>
+        <AjudaDaNotacao
+          semArea={areas.length === 0}
+          uniao={areas.length > 1}
+          vazio={!classes.length}
+        />
       </div>
     </section>
   );

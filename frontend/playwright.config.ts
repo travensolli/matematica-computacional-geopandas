@@ -1,10 +1,16 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORTA_API = 5399;
 const PORTA_WEB = 5398;
 const BASE = `http://127.0.0.1:${PORTA_WEB}`;
-/* No CI o Flask vem do Python do sistema; na máquina, do venv do backend. */
-const FLASK = process.env.FLASK ?? '.venv/bin/flask';
+/* O Flask roda no ambiente do backend, pelo uv; FLASK troca o comando, se preciso. */
+const FLASK = process.env.FLASK ?? 'uv run flask';
+/* Os workers carregam esta configuração de novo e herdam o ambiente: pela variável, todos usam o
+   mesmo diretório temporário. */
+const DADOS = (process.env.ZONEAMENTO_DADOS_E2E ??= mkdtempSync(join(tmpdir(), 'zoneamento-e2e-')));
 
 /* Sobe o backend e a interface de verdade, com a semente de Jacareí num diretório temporário
    novo a cada execução: os testes conferem o que a demonstração vai mostrar. */
@@ -28,16 +34,19 @@ export default defineConfig({
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
     },
+    /* No celular, tudo o que não grava no cadastro: os dois projetos dividem o mesmo backend, e
+       gravar duas vezes a mesma coisa faria um tropeçar no outro. */
     {
       name: 'celular',
       use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } },
-      testMatch: /(acessibilidade|navegacao|consulta)\.spec\.ts/,
+      grepInvert: /@altera-cadastro/,
     },
   ],
   webServer: [
     {
-      command: `sh -c 'ZONEAMENTO_DADOS=$(mktemp -d) ${FLASK} --app zoneamento run --port ${PORTA_API}'`,
+      command: `${FLASK} --app zoneamento run --port ${PORTA_API}`,
       cwd: '../backend',
+      env: { ZONEAMENTO_DADOS: DADOS },
       url: `http://127.0.0.1:${PORTA_API}/api/saude`,
       reuseExistingServer: false,
       timeout: 120_000,

@@ -33,6 +33,7 @@ def test_interseccao_vazia(areas_sinteticas, estabelecimentos_sinteticos):
     assert r["vazio"] is True
     assert r["geometria"] is None
     assert r["area_km2"] == 0.0
+    assert r["area_m2"] == 0.0
     assert r["estabelecimentos"] == []
 
 

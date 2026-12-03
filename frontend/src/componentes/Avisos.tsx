@@ -1,8 +1,9 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { juntarClasses } from '../utilitarios/classes';
 
-import { type Avisar, ContextoAvisos, type TipoAviso } from './avisos-contexto';
+import { type Avisar, ContextoAvisos, duracaoDoAviso, type TipoAviso } from './avisos-contexto';
 
 interface Aviso {
   id: number;
@@ -10,7 +11,48 @@ interface Aviso {
   tipo: TipoAviso;
 }
 
-const DURACAO_MS = 6000;
+function ItemAviso({ aviso, aoFechar }: { aviso: Aviso; aoFechar: (id: number) => void }) {
+  const [sobOPonteiro, setSobOPonteiro] = useState(false);
+  const [comFoco, setComFoco] = useState(false);
+  const erro = aviso.tipo === 'erro';
+
+  /* O erro espera alguém fechar. O sucesso some sozinho, mas não enquanto alguém o lê com o
+     ponteiro em cima ou o foco no botão de fechar: o prazo recomeça quando a pessoa sai. */
+  useEffect(() => {
+    if (erro || sobOPonteiro || comFoco) return;
+    const prazo = window.setTimeout(() => aoFechar(aviso.id), duracaoDoAviso(aviso.mensagem));
+    return () => window.clearTimeout(prazo);
+  }, [aviso, erro, sobOPonteiro, comFoco, aoFechar]);
+
+  const Icone = erro ? CircleAlert : CircleCheck;
+  return (
+    <div
+      role={erro ? 'alert' : 'status'}
+      onPointerEnter={() => setSobOPonteiro(true)}
+      onPointerLeave={() => setSobOPonteiro(false)}
+      onFocus={() => setComFoco(true)}
+      onBlur={() => setComFoco(false)}
+      className={juntarClasses(
+        'animar-surgir pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-painel border bg-superficie p-3 shadow-flutuante',
+        erro ? 'border-erro' : 'border-linha-forte',
+      )}
+    >
+      <Icone
+        aria-hidden="true"
+        className={juntarClasses('mt-0.5 size-5 shrink-0', erro ? 'text-erro' : 'text-sucesso')}
+      />
+      <p className="flex-1 text-sm">{aviso.mensagem}</p>
+      <button
+        type="button"
+        onClick={() => aoFechar(aviso.id)}
+        aria-label="Fechar aviso"
+        className="-m-1 grid size-toque place-items-center rounded-controle text-tinta-suave hover:bg-superficie-suave"
+      >
+        <X aria-hidden="true" className="size-4" />
+      </button>
+    </div>
+  );
+}
 
 export function ProvedorAvisos({ children }: { children: ReactNode }) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
@@ -20,53 +62,27 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
     setAvisos((atuais) => atuais.filter((aviso) => aviso.id !== id));
   }, []);
 
-  const avisar = useCallback<Avisar>(
-    (mensagem, tipo = 'sucesso') => {
-      const id = proximo.current++;
-      setAvisos((atuais) => [...atuais.slice(-2), { id, mensagem, tipo }]);
-      window.setTimeout(() => fechar(id), DURACAO_MS);
-    },
-    [fechar],
-  );
+  const avisar = useCallback<Avisar>((mensagem, tipo = 'sucesso') => {
+    const id = proximo.current++;
+    setAvisos((atuais) => [...atuais.slice(-2), { id, mensagem, tipo }]);
+  }, []);
 
   return (
     <ContextoAvisos value={avisar}>
       {children}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[1500] flex flex-col items-center gap-2 px-4 md:right-auto md:left-4 md:w-[23rem] md:items-stretch md:px-0"
-      >
-        {avisos.map((aviso) => {
-          const Icone = aviso.tipo === 'erro' ? CircleAlert : CircleCheck;
-          return (
-            <div
-              key={aviso.id}
-              role={aviso.tipo === 'erro' ? 'alert' : 'status'}
-              className={juntarClasses(
-                'animar-surgir pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-painel border bg-superficie p-3 shadow-flutuante',
-                aviso.tipo === 'erro' ? 'border-erro' : 'border-linha-forte',
-              )}
-            >
-              <Icone
-                aria-hidden="true"
-                className={juntarClasses(
-                  'mt-0.5 size-5 shrink-0',
-                  aviso.tipo === 'erro' ? 'text-erro' : 'text-sucesso',
-                )}
-              />
-              <p className="flex-1 text-sm">{aviso.mensagem}</p>
-              <button
-                type="button"
-                onClick={() => fechar(aviso.id)}
-                aria-label="Fechar aviso"
-                className="-m-1 grid size-toque place-items-center rounded-controle text-tinta-suave hover:bg-superficie-suave"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {/* Fora de #raiz, que o diálogo deixa inerte: um aviso que chega com o diálogo aberto
+          continua visível e anunciado. A posição está em global.css (.regiao-avisos). */}
+      {createPortal(
+        <div
+          aria-live="polite"
+          className="regiao-avisos pointer-events-none fixed inset-x-0 bottom-4 z-(--z-avisos) flex flex-col items-center gap-2 px-4"
+        >
+          {avisos.map((aviso) => (
+            <ItemAviso key={aviso.id} aviso={aviso} aoFechar={fechar} />
+          ))}
+        </div>,
+        document.body,
+      )}
     </ContextoAvisos>
   );
 }

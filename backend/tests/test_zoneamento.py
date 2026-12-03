@@ -5,7 +5,6 @@ import pandas as pd
 import pytest
 from shapely.geometry import box
 
-from zoneamento.dominio.erros import ErroValidacao
 from zoneamento.geo.camada import camada_vazia
 from zoneamento.geo.crs import CRS_GEOGRAFICO
 from zoneamento.geo.zoneamento import classificar_areas, consultar_ponto, sobreposicoes
@@ -89,7 +88,7 @@ def test_area_sem_estabelecimentos(areas_sinteticas, estabelecimentos_sinteticos
     assert all(classes == [] for classes in classificadas["classes"])
     assert all(elementos == [] for elementos in classificadas["estabelecimentos"])
     r = consultar_ponto(classificadas, -23.3040, -45.9600)
-    assert r["resumo"] == "O ponto está numa área ainda sem estabelecimentos."
+    assert r["resumo"] == "O ponto está numa área ainda sem locais."
 
 
 def test_sem_areas(estabelecimentos_sinteticos):
@@ -97,11 +96,6 @@ def test_sem_areas(estabelecimentos_sinteticos):
     classificadas = classificar_areas(vazia, estabelecimentos_sinteticos)
     assert classificadas.empty
     assert consultar_ponto(classificadas, -23.3, -45.9)["areas"] == []
-
-
-def test_consulta_valida_a_coordenada(classificadas):
-    with pytest.raises(ErroValidacao):
-        consultar_ponto(classificadas, "x", -45.9)
 
 
 def test_sobreposicoes(areas_sinteticas):

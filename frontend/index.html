@@ -2,8 +2,13 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: o fundo vai até a borda do aparelho, e o conteúdo recua das áreas
+         seguras (entalhe, cantos e barra de gestos) por env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Cor da barra do navegador: a do cabeçalho. O script abaixo e aplicarTema (hooks/tema.ts)
+         trocam pela do tema escuro. -->
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Cadastro e classificação de áreas de Jacareí em escolar, industrial ou residencial, com a teoria dos conjuntos aplicada pelo GeoPandas."
@@ -17,7 +22,10 @@
           var escuro =
             salvo === 'escuro' ||
             (salvo === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (escuro) document.documentElement.classList.add('tema-escuro');
+          if (escuro) {
+            document.documentElement.classList.add('tema-escuro');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#16222e');
+          }
         } catch (_e) {
           /* sem localStorage: fica no tema claro */
         }

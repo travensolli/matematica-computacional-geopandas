@@ -1,4 +1,4 @@
-import { LoaderCircle, type LucideIcon } from 'lucide-react';
+import { ExternalLink, LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ComponentPropsWithRef } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { classesBotao, type TamanhoBotao, type VarianteBotao } from './estilos-botao';
@@ -23,15 +23,27 @@ export function Botao({
   className,
   children,
   disabled,
+  onClick,
   type = 'button',
   ...resto
 }: BotaoProps) {
+  /* Carregando, o botão fica com aria-disabled e não com disabled: o navegador tiraria o foco
+     de um botão desabilitado, e quem usa teclado ou leitor de tela perderia o lugar no meio do
+     envio. O clique é ignorado, inclusive o envio do formulário. */
   return (
     <button
       type={type}
       className={classesBotao({ variante, tamanho, largo, className })}
-      disabled={disabled || carregando}
+      disabled={disabled}
+      aria-disabled={carregando || undefined}
       aria-busy={carregando || undefined}
+      onClick={(evento) => {
+        if (carregando) {
+          evento.preventDefault();
+          return;
+        }
+        onClick?.(evento);
+      }}
       {...resto}
     >
       {carregando ? (
@@ -72,8 +84,10 @@ export function BotaoIcone({
   );
 }
 
-export interface BotaoLinkProps extends Omit<LinkProps, 'className'>, Comuns {
+export interface BotaoLinkProps extends Omit<LinkProps, 'className' | 'target'>, Comuns {
   className?: string;
+  /** Abre numa nova aba, avisando com o ícone e no nome acessível (WCAG, técnica G201). */
+  novaAba?: boolean;
 }
 
 /** Link do React Router com aparência de botão. */
@@ -84,6 +98,7 @@ export function BotaoLink({
   largo,
   className,
   children,
+  novaAba = false,
   ...resto
 }: BotaoLinkProps) {
   return (
@@ -94,10 +109,20 @@ export function BotaoLink({
         largo,
         className: `no-underline ${className ?? ''}`,
       })}
+      {...(novaAba ? { target: '_blank', rel: 'noopener' } : {})}
       {...resto}
     >
       {Icone ? <Icone aria-hidden="true" className="size-4.5" /> : null}
-      <span>{children}</span>
+      <span>
+        {children}
+        {novaAba ? (
+          <>
+            {' '}
+            <span className="sr-only">(abre em nova aba)</span>
+          </>
+        ) : null}
+      </span>
+      {novaAba ? <ExternalLink aria-hidden="true" className="size-4 shrink-0 opacity-80" /> : null}
     </Link>
   );
 }

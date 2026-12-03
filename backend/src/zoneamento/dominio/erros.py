@@ -12,3 +12,7 @@ class ErroValidacao(ValueError):
 
 class NaoEncontrado(LookupError):
     """Registro inexistente."""
+
+
+class Conflito(ErroValidacao):
+    """O pedido é válido, mas o estado atual do cadastro o impede (HTTP 409)."""

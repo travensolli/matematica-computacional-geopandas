@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useEditarArea, useExcluirArea } from '../api/consultas';
 import type { FeatureArea } from '../api/esquemas';
 import { useAvisar } from '../componentes/avisos-contexto';
-import { Botao, BotaoIcone } from '../componentes/Botao';
+import { Botao } from '../componentes/Botao';
 import { CampoTexto } from '../componentes/CampoTexto';
 import { Dialogo, DialogoConfirmacao } from '../componentes/Dialogo';
 import { erroDoCampo, erroGeral } from './erros';
@@ -11,10 +11,15 @@ import { erroDoCampo, erroGeral } from './erros';
 export interface AcoesAreaProps {
   area: FeatureArea;
   aoRedesenhar: (area: FeatureArea) => void;
+  /** Depois da exclusão: a página mostra a faixa de "Desfazer exclusão". */
+  aoExcluida?: (area: FeatureArea) => void;
 }
 
-/** Renomear, redesenhar e excluir uma área, com confirmação antes de excluir. */
-export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
+/**
+ * Renomear, redesenhar e excluir uma área, com confirmação antes de excluir. Cada botão diz a ação
+ * por escrito; o nome acessível inclui a área, para quem navega pela lista de botões.
+ */
+export function AcoesArea({ area, aoRedesenhar, aoExcluida }: AcoesAreaProps) {
   const { id, nome } = area.properties;
   const [dialogo, setDialogo] = useState<'renomear' | 'excluir' | null>(null);
   const [novoNome, setNovoNome] = useState(nome);
@@ -42,25 +47,49 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
   async function confirmarExclusao() {
     try {
       await excluir.mutateAsync(id);
-      avisar(`Área excluída: “${nome}”.`);
       fechar();
-    } catch (erro) {
-      avisar(erro instanceof Error ? erro.message : 'Não foi possível excluir a área.', 'erro');
+      aoExcluida?.(area);
+    } catch {
+      /* o erro aparece dentro do diálogo */
     }
   }
 
   return (
     <>
-      <BotaoIcone
+      <Botao
+        variante="neutra"
+        tamanho="pequeno"
         icone={Pencil}
-        rotulo={`Renomear ${nome}`}
+        aria-label={`Renomear ${nome}`}
         onClick={() => {
           setNovoNome(nome);
           setDialogo('renomear');
         }}
-      />
-      <BotaoIcone icone={Spline} rotulo={`Redesenhar ${nome}`} onClick={() => aoRedesenhar(area)} />
-      <BotaoIcone icone={Trash2} rotulo={`Excluir ${nome}`} onClick={() => setDialogo('excluir')} />
+      >
+        Renomear
+      </Botao>
+      {/* O redesenho trabalha com um contorno só; um multipolígono, que só chega por arquivo, não
+          tem como ser redesenhado pela interface. */}
+      {area.geometry.type === 'Polygon' ? (
+        <Botao
+          variante="neutra"
+          tamanho="pequeno"
+          icone={Spline}
+          aria-label={`Redesenhar ${nome}`}
+          onClick={() => aoRedesenhar(area)}
+        >
+          Redesenhar
+        </Botao>
+      ) : null}
+      <Botao
+        variante="neutra"
+        tamanho="pequeno"
+        icone={Trash2}
+        aria-label={`Excluir ${nome}`}
+        onClick={() => setDialogo('excluir')}
+      >
+        Excluir
+      </Botao>
 
       <Dialogo aberto={dialogo === 'renomear'} aoFechar={fechar} titulo={`Renomear “${nome}”`}>
         <form onSubmit={renomear} noValidate className="space-y-4">
@@ -87,10 +116,11 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
         aoFechar={fechar}
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir a área “${nome}”?`}
-        descricao="Os estabelecimentos dentro dela continuam cadastrados. A exclusão não pode ser desfeita."
+        descricao="Os locais dentro dela continuam cadastrados. Logo depois, “Desfazer exclusão” a traz de volta."
         rotuloConfirmar="Excluir área"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}
+        erro={erroGeral(excluir.error, [])}
       />
     </>
   );

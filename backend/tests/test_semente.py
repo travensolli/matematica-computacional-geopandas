@@ -50,6 +50,7 @@ def test_todos_os_casos_de_classificacao(classificadas):
     assert classes["Distrito industrial BASF–Sany"] == ("industrial",)
     assert classes["Residencial Fogaça"] == ("residencial",)
     assert classes["Viveiro Municipal"] == ()
+    assert classes["Parque da Cidade"] == ()
     assert set(classes.values()) >= {
         ("escolar",),
         ("industrial",),
@@ -85,16 +86,24 @@ def test_fatec_na_coordenada_do_material(estabelecimentos):
 
 
 def test_fontes_declaradas(estabelecimentos):
-    assert set(estabelecimentos["fonte"]) == {
-        "OpenStreetMap",
-        "material de apoio, Figura 14",
-        "ilustrativa",
-    }
     residencias = estabelecimentos[estabelecimentos["tipo"] == "residencia"]
-    assert (residencias["fonte"] == "ilustrativa").all()
+    assert residencias["fonte"].str.startswith("Overture Maps, ").all()
+    outros = estabelecimentos[estabelecimentos["tipo"] != "residencia"]
+    assert set(outros["fonte"]) == {"OpenStreetMap", "material de apoio, Figura 14"}
     osm = estabelecimentos[estabelecimentos["fonte"] == "OpenStreetMap"]
     assert osm["osm_id"].notna().all()
     assert estabelecimentos["nome"].is_unique
+
+
+def test_residencias_no_recorte_e_fora_dos_parques(areas, estabelecimentos):
+    residencias = estabelecimentos[estabelecimentos["tipo"] == "residencia"]
+    recorte = _por_nome(areas, "Raio de 1 km da Fatec").geometry.union(
+        _por_nome(areas, "Residencial Fogaça").geometry
+    )
+    assert len(residencias) > 1000
+    assert residencias.within(recorte).all()
+    for parque in ("Parque da Cidade", "Viveiro Municipal"):
+        assert not residencias.intersects(_por_nome(areas, parque).geometry).any()
 
 
 @pytest.mark.parametrize(

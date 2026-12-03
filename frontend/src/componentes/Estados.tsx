@@ -5,12 +5,14 @@ import { Botao } from './Botao';
 
 export interface EstadoErroProps {
   erro: unknown;
+  /** O que falhou, quando o resto da tela não deixa claro: "As sobreposições não carregaram." */
+  titulo?: string;
   aoTentarDeNovo?: () => void;
   className?: string;
 }
 
 /** Diz o que deu errado e como seguir, sem pedir desculpas e sem vaguezas. */
-export function EstadoErro({ erro, aoTentarDeNovo, className }: EstadoErroProps) {
+export function EstadoErro({ erro, titulo, aoTentarDeNovo, className }: EstadoErroProps) {
   const mensagem = erro instanceof Error ? erro.message : 'Algo deu errado ao carregar os dados.';
   return (
     <div
@@ -20,10 +22,17 @@ export function EstadoErro({ erro, aoTentarDeNovo, className }: EstadoErroProps)
         className,
       )}
     >
-      <p className="flex items-start gap-2 font-semibold">
+      <div className="flex items-start gap-2">
         <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-erro" />
-        {mensagem}
-      </p>
+        {titulo ? (
+          <div>
+            <p className="font-semibold">{titulo}</p>
+            <p className="text-sm">{mensagem}</p>
+          </div>
+        ) : (
+          <p className="font-semibold">{mensagem}</p>
+        )}
+      </div>
       {aoTentarDeNovo ? (
         <Botao variante="neutra" tamanho="pequeno" icone={RotateCw} onClick={aoTentarDeNovo}>
           Tentar de novo

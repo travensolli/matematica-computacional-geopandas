@@ -8,6 +8,7 @@ from typing import Any
 
 import geopandas as gpd
 import pandas as pd
+from shapely.geometry import Point
 
 from zoneamento.dominio.classificacao import (
     classes_da_area,
@@ -19,8 +20,7 @@ from zoneamento.dominio.tipos import TipoEstabelecimento
 from zoneamento.geo import conjuntos
 from zoneamento.geo.camada import camada_vazia
 from zoneamento.geo.crs import CRS_GEOGRAFICO
-from zoneamento.geo.medidas import area_km2, area_m2
-from zoneamento.geo.validacao import validar_ponto
+from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2, medidas
 
 TIPOS = [tipo.value for tipo in TipoEstabelecimento]
 
@@ -40,10 +40,11 @@ def _coluna_objeto(valores: list[Any], indice: pd.Index) -> pd.Series:
 def classificar_areas(
     areas: gpd.GeoDataFrame, estabelecimentos: gpd.GeoDataFrame
 ) -> gpd.GeoDataFrame:
-    """Acrescenta a cada área E(a), as contagens por tipo, T(a), as classes e a área em km².
+    """Acrescenta a cada área E(a), as contagens por tipo, T(a), as classes e as medidas.
 
     E(a) = {e ∈ E | e ∈ a} vem da pertinência, uma junção espacial. As contagens são as
-    cardinalidades |E(a) ∩ escolas|, |E(a) ∩ indústrias| e |E(a) ∩ residências|.
+    cardinalidades |E(a) ∩ escolas|, |E(a) ∩ indústrias| e |E(a) ∩ residências|. A área (m² e
+    km²) e o perímetro (m) são medidos no elipsoide.
     """
     resultado = areas.copy()
     ids_area = pd.Index(resultado["id"].astype(int), name="area_id")
@@ -73,17 +74,23 @@ def classificar_areas(
     resultado["estabelecimentos"] = _coluna_objeto(
         [elementos[int(i)] for i in ids_area], resultado.index
     )
-    resultado["area_km2"] = area_km2(resultado)
+    medidas_das_areas = medidas(resultado)
+    area = medidas_das_areas["area_m2"]
+    resultado["area_m2"] = area.round(1)
+    resultado["area_km2"] = (area / METROS_QUADRADOS_POR_KM2).round(3)
+    resultado["perimetro_m"] = medidas_das_areas["perimetro_m"].round(1)
     return resultado
 
 
-def consultar_ponto(areas_classificadas: gpd.GeoDataFrame, lat: Any, lng: Any) -> dict[str, Any]:
+def consultar_ponto(
+    areas_classificadas: gpd.GeoDataFrame, lat: float, lng: float
+) -> dict[str, Any]:
     """Classes do ponto p: A(p) = {a ∈ A | p ∈ a} e classes(p) = ⋃ classes(a), com a ∈ A(p).
 
     Como as áreas podem se sobrepor, o ponto pode pertencer a várias delas ao mesmo tempo, e a
-    resposta é a união das classes de todas.
+    resposta é a união das classes de todas. A latitude e a longitude chegam já validadas.
     """
-    p = validar_ponto(lat, lng)
+    p = Point(lng, lat)
     ponto = gpd.GeoDataFrame({"consulta": [1]}, geometry=[p], crs=CRS_GEOGRAFICO)
 
     contem: list[dict[str, Any]] = []
@@ -99,7 +106,7 @@ def consultar_ponto(areas_classificadas: gpd.GeoDataFrame, lat: Any, lng: Any) -
     if not contem:
         resumo = "O ponto não está em nenhuma área cadastrada."
     elif not classes:
-        resumo = "O ponto está numa área ainda sem estabelecimentos."
+        resumo = "O ponto está numa área ainda sem locais."
     else:
         resumo = descrever(classes) + "."
 

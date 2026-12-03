@@ -19,7 +19,10 @@ export interface SeletorSegmentadoProps<T extends string> {
   className?: string;
 }
 
-/** Grupo de rádios em segmentos, com setas, Home e End, como o padrão ARIA de radiogroup. */
+/**
+ * Grupo de rádios em segmentos, com setas, Home e End, como o padrão ARIA de radiogroup. O rótulo
+ * nunca é cortado: sem espaço, os segmentos quebram em mais de uma linha.
+ */
 export function SeletorSegmentado<T extends string>({
   rotulo,
   rotuloVisivel = false,
@@ -65,7 +68,7 @@ export function SeletorSegmentado<T extends string>({
         role="radiogroup"
         aria-label={rotuloVisivel ? undefined : rotulo}
         aria-labelledby={rotuloVisivel ? idRotulo : undefined}
-        className="flex gap-1 rounded-painel border border-linha bg-superficie-suave p-1"
+        className="flex flex-wrap gap-1 rounded-painel border border-linha bg-superficie-suave p-1"
       >
         {opcoes.map((opcao, indice) => {
           const marcada = opcao.valor === valor;
@@ -84,14 +87,15 @@ export function SeletorSegmentado<T extends string>({
               onClick={() => aoMudar(opcao.valor)}
               onKeyDown={(evento) => aoTeclar(evento, indice)}
               className={juntarClasses(
-                'flex min-h-toque min-w-0 flex-1 items-center justify-center gap-1.5 rounded-controle px-2 text-sm transition-colors duration-150 ease-suave',
+                'flex min-h-toque flex-auto items-center justify-center gap-1.5 rounded-controle px-2 text-sm whitespace-nowrap transition-colors duration-(--duracao-curta) ease-suave',
                 marcada
-                  ? 'bg-acao font-bold text-acao-contraste'
-                  : 'text-tinta-suave hover:bg-superficie hover:text-tinta',
+                  ? /* Com cores forçadas, o fundo escuro vira o do sistema: o realce marca a escolha. */
+                    'bg-acao font-bold text-acao-contraste forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
+                  : 'text-tinta-suave hover:bg-superficie hover:text-tinta active:bg-linha',
               )}
             >
               {Icone ? <Icone aria-hidden="true" className="size-4 shrink-0" /> : null}
-              <span className="truncate">{opcao.rotulo}</span>
+              {opcao.rotulo}
             </button>
           );
         })}

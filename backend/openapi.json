@@ -1,0 +1,2177 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Conjuntos no mapa (PRJ.15)",
+    "version": "1.0.0",
+    "description": "Cadastro e classificação de áreas de Jacareí com GeoPandas. Gerado por `flask --app zoneamento openapi`; não editar à mão."
+  },
+  "paths": {
+    "/api/areas": {
+      "get": {
+        "operationId": "areas.listar",
+        "summary": "GET /api/areas: as áreas já classificadas, em GeoJSON.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColecaoAreas"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão do cadastro (If-None-Match)."
+          }
+        }
+      },
+      "post": {
+        "operationId": "areas.criar",
+        "summary": "POST /api/areas: cadastra e devolve a área já classificada (201).",
+        "responses": {
+          "201": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureArea"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo da requisição acima do limite.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaArea"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas/{area_id}": {
+      "delete": {
+        "operationId": "areas.excluir",
+        "summary": "DELETE /api/areas/<id>: exclui a área, que fica na lixeira (204).",
+        "responses": {
+          "204": {
+            "description": "Feito, sem corpo."
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "areas.obter",
+        "summary": "GET /api/areas/<id>: uma área, já classificada.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureArea"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "areas.editar",
+        "summary": "PATCH /api/areas/<id>: renomeia ou redesenha a área.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureArea"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo da requisição acima do limite.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoArea"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas/{area_id}/restaurar": {
+      "post": {
+        "operationId": "areas.restaurar",
+        "summary": "POST /api/areas/<id>/restaurar: desfaz a exclusão, com o mesmo id.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureArea"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O estado atual do cadastro impede o pedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/conjuntos/operacao": {
+      "get": {
+        "operationId": "conjuntos.operacao",
+        "summary": "GET /api/conjuntos/operacao?a=&b=&op=: aplica a operação entre A e B.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoOperacao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "description": "Id da área A.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "description": "Id da área B.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "op",
+            "in": "query",
+            "required": true,
+            "description": "A operação entre A e B.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "uniao",
+                "interseccao",
+                "diferenca",
+                "diferenca_inversa",
+                "diferenca_simetrica"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/conjuntos/partes": {
+      "get": {
+        "operationId": "conjuntos.partes",
+        "summary": "GET /api/conjuntos/partes: P(T) e a classificação de cada subconjunto, pela regra real.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Partes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conjuntos/produto": {
+      "get": {
+        "operationId": "conjuntos.produto",
+        "summary": "GET /api/conjuntos/produto: |E × A| e os pares com e ∈ a.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Produto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão do cadastro (If-None-Match)."
+          }
+        }
+      }
+    },
+    "/api/conjuntos/relacoes": {
+      "get": {
+        "operationId": "conjuntos.relacoes_entre_areas",
+        "summary": "GET /api/conjuntos/relacoes?a=&b=: igualdade, inclusão e disjunção.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Relacoes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "description": "Id da área A.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "description": "Id da área B.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/consulta": {
+      "get": {
+        "operationId": "consultas.consulta",
+        "summary": "GET /api/consulta?lat=&lng=: classes do ponto e as áreas que o contêm.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consulta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "description": "Latitude em graus, de −90 a 90.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "description": "Longitude em graus, de −180 a 180.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ]
+      }
+    },
+    "/api/estabelecimentos": {
+      "get": {
+        "operationId": "estabelecimentos.listar",
+        "summary": "GET /api/estabelecimentos: todos os locais, em GeoJSON.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColecaoEstabelecimentos"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão do cadastro (If-None-Match)."
+          }
+        }
+      },
+      "post": {
+        "operationId": "estabelecimentos.criar",
+        "summary": "POST /api/estabelecimentos: cadastra e devolve o local (201).",
+        "responses": {
+          "201": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEstabelecimento"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo da requisição acima do limite.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoEstabelecimento"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estabelecimentos/{estabelecimento_id}": {
+      "delete": {
+        "operationId": "estabelecimentos.excluir",
+        "summary": "DELETE /api/estabelecimentos/<id>: exclui o local, que fica na lixeira (204).",
+        "responses": {
+          "204": {
+            "description": "Feito, sem corpo."
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "estabelecimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "estabelecimentos.obter",
+        "summary": "GET /api/estabelecimentos/<id>: um local.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEstabelecimento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "estabelecimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "estabelecimentos.editar",
+        "summary": "PATCH /api/estabelecimentos/<id>: altera nome, tipo ou posição.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEstabelecimento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo da requisição acima do limite.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada recusada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "estabelecimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoEstabelecimento"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estabelecimentos/{estabelecimento_id}/restaurar": {
+      "post": {
+        "operationId": "estabelecimentos.restaurar",
+        "summary": "POST /api/estabelecimentos/<id>/restaurar: desfaz a exclusão, com o mesmo id.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEstabelecimento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "estabelecimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/metadados": {
+      "get": {
+        "operationId": "metadados.metadados",
+        "summary": "GET /api/metadados: fonte, data, escala e licença de cada camada, e o referencial.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadados"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/municipio": {
+      "get": {
+        "operationId": "consultas.municipio",
+        "summary": "GET /api/municipio: o universo U, o limite do município, com a área no elipsoide.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Municipio"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão do cadastro (If-None-Match)."
+          },
+          "404": {
+            "description": "Registro ou rota inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/saude": {
+      "get": {
+        "operationId": "saude.saude",
+        "summary": "GET /api/saude: estado do servidor, o tamanho de cada camada e a versão do cadastro.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O cadastro está aberto por outro processo, ou os arquivos não se leem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sobreposicoes": {
+      "get": {
+        "operationId": "consultas.listar_sobreposicoes",
+        "summary": "GET /api/sobreposicoes: A ∩ B de cada par de áreas que se sobrepõem.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColecaoSobreposicoes"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão do cadastro (If-None-Match)."
+          }
+        }
+      }
+    },
+    "/api/teoria/trechos": {
+      "get": {
+        "operationId": "teoria.trechos",
+        "summary": "GET /api/teoria/trechos: o código das funções exibidas na tela Teoria.",
+        "responses": {
+          "200": {
+            "description": "Feito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trechos"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AreaDoPonto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "enum": ["escolar", "industrial", "residencial"],
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          }
+        },
+        "required": ["id", "nome", "classes"],
+        "title": "AreaDoPonto",
+        "type": "object"
+      },
+      "Camada": {
+        "additionalProperties": false,
+        "description": "Uma camada do mapa e as origens dos seus registros.",
+        "properties": {
+          "camada": {
+            "title": "Camada",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Aviso"
+          },
+          "origens": {
+            "items": {
+              "$ref": "#/components/schemas/Origem"
+            },
+            "title": "Origens",
+            "type": "array"
+          }
+        },
+        "required": ["camada", "titulo", "origens"],
+        "title": "Camada",
+        "type": "object"
+      },
+      "ColecaoAreas": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureArea"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": ["type", "features"],
+        "title": "ColecaoAreas",
+        "type": "object"
+      },
+      "ColecaoEstabelecimentos": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureEstabelecimento"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": ["type", "features"],
+        "title": "ColecaoEstabelecimentos",
+        "type": "object"
+      },
+      "ColecaoSobreposicoes": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSobreposicao"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": ["type", "features"],
+        "title": "ColecaoSobreposicoes",
+        "type": "object"
+      },
+      "Consulta": {
+        "additionalProperties": false,
+        "properties": {
+          "ponto": {
+            "$ref": "#/components/schemas/Coordenada"
+          },
+          "classes": {
+            "items": {
+              "enum": ["escolar", "industrial", "residencial"],
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaDoPonto"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "total_areas": {
+            "title": "Total Areas",
+            "type": "integer"
+          },
+          "resumo": {
+            "title": "Resumo",
+            "type": "string"
+          }
+        },
+        "required": ["ponto", "classes", "areas", "total_areas", "resumo"],
+        "title": "Consulta",
+        "type": "object"
+      },
+      "Coordenada": {
+        "additionalProperties": false,
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          }
+        },
+        "required": ["lat", "lng"],
+        "title": "Coordenada",
+        "type": "object"
+      },
+      "DetalheErro": {
+        "additionalProperties": false,
+        "properties": {
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": ["campo", "mensagem"],
+        "title": "DetalheErro",
+        "type": "object"
+      },
+      "EdicaoArea": {
+        "additionalProperties": false,
+        "description": "Corpo de PATCH /api/areas/<id>: só os campos que mudam.",
+        "properties": {
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nome"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Geometry"
+          }
+        },
+        "title": "EdicaoArea",
+        "type": "object"
+      },
+      "EdicaoEstabelecimento": {
+        "additionalProperties": false,
+        "description": "Corpo de PATCH /api/estabelecimentos/<id>: só os campos que mudam.",
+        "properties": {
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nome"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tipo"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lng"
+          }
+        },
+        "title": "EdicaoEstabelecimento",
+        "type": "object"
+      },
+      "Erro": {
+        "additionalProperties": false,
+        "description": "Toda resposta de erro: a mensagem em português e o campo de origem, se houver.",
+        "properties": {
+          "erro": {
+            "title": "Erro",
+            "type": "string"
+          },
+          "campo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campo"
+          },
+          "detalhes": {
+            "items": {
+              "$ref": "#/components/schemas/DetalheErro"
+            },
+            "title": "Detalhes",
+            "type": "array"
+          }
+        },
+        "required": ["erro", "campo", "detalhes"],
+        "title": "Erro",
+        "type": "object"
+      },
+      "FeatureArea": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/PropriedadesArea"
+          },
+          "geometry": {
+            "discriminator": {
+              "mapping": {
+                "MultiPolygon": "#/components/schemas/MultiPoligono",
+                "Polygon": "#/components/schemas/Poligono"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Poligono"
+              },
+              {
+                "$ref": "#/components/schemas/MultiPoligono"
+              }
+            ],
+            "title": "Geometry"
+          }
+        },
+        "required": ["type", "properties", "geometry"],
+        "title": "FeatureArea",
+        "type": "object"
+      },
+      "FeatureEstabelecimento": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/PropriedadesEstabelecimento"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/Ponto"
+          }
+        },
+        "required": ["type", "properties", "geometry"],
+        "title": "FeatureEstabelecimento",
+        "type": "object"
+      },
+      "FeatureSobreposicao": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/PropriedadesSobreposicao"
+          },
+          "geometry": {
+            "discriminator": {
+              "mapping": {
+                "MultiPolygon": "#/components/schemas/MultiPoligono",
+                "Polygon": "#/components/schemas/Poligono"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Poligono"
+              },
+              {
+                "$ref": "#/components/schemas/MultiPoligono"
+              }
+            ],
+            "title": "Geometry"
+          }
+        },
+        "required": ["type", "properties", "geometry"],
+        "title": "FeatureSobreposicao",
+        "type": "object"
+      },
+      "Identificacao": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": ["id", "nome"],
+        "title": "Identificacao",
+        "type": "object"
+      },
+      "LinhaDasPartes": {
+        "additionalProperties": false,
+        "properties": {
+          "tipos": {
+            "items": {
+              "enum": ["escola", "industria", "residencia"],
+              "type": "string"
+            },
+            "title": "Tipos",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "enum": ["escolar", "industrial", "residencial"],
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          }
+        },
+        "required": ["tipos", "classes"],
+        "title": "LinhaDasPartes",
+        "type": "object"
+      },
+      "Metadados": {
+        "additionalProperties": false,
+        "description": "Conteúdo de `metadados.json` e resposta de GET /api/metadados.",
+        "properties": {
+          "semente": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Semente"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "referencial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Referencial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "camadas": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Camada"
+            },
+            "title": "Camadas",
+            "type": "array"
+          }
+        },
+        "title": "Metadados",
+        "type": "object"
+      },
+      "MultiPoligono": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "MultiPolygon",
+            "title": "Type",
+            "type": "string"
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          }
+        },
+        "required": ["type", "coordinates"],
+        "title": "MultiPoligono",
+        "type": "object"
+      },
+      "Municipio": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/PropriedadesMunicipio"
+          },
+          "geometry": {
+            "discriminator": {
+              "mapping": {
+                "MultiPolygon": "#/components/schemas/MultiPoligono",
+                "Polygon": "#/components/schemas/Poligono"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Poligono"
+              },
+              {
+                "$ref": "#/components/schemas/MultiPoligono"
+              }
+            ],
+            "title": "Geometry"
+          }
+        },
+        "required": ["type", "properties", "geometry"],
+        "title": "Municipio",
+        "type": "object"
+      },
+      "NovaArea": {
+        "additionalProperties": false,
+        "description": "Corpo de POST /api/areas.",
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          }
+        },
+        "required": ["nome", "geometry"],
+        "title": "NovaArea",
+        "type": "object"
+      },
+      "NovoEstabelecimento": {
+        "additionalProperties": false,
+        "description": "Corpo de POST /api/estabelecimentos.",
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          }
+        },
+        "required": ["nome", "tipo", "lat", "lng"],
+        "title": "NovoEstabelecimento",
+        "type": "object"
+      },
+      "Origem": {
+        "additionalProperties": false,
+        "description": "De onde vêm (parte d)os registros de uma camada.",
+        "properties": {
+          "fonte": {
+            "title": "Fonte",
+            "type": "string"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Descricao"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Periodo"
+          },
+          "escala": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Escala"
+          },
+          "datum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Datum"
+          },
+          "licenca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Licenca"
+          },
+          "atribuicao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Atribuicao"
+          },
+          "extraido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Extraido Em"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quantidade"
+          },
+          "area_oficial_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Area Oficial Km2"
+          }
+        },
+        "required": ["fonte"],
+        "title": "Origem",
+        "type": "object"
+      },
+      "ParDoProduto": {
+        "additionalProperties": false,
+        "properties": {
+          "estabelecimento": {
+            "title": "Estabelecimento",
+            "type": "string"
+          },
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "pertence": {
+            "title": "Pertence",
+            "type": "boolean"
+          }
+        },
+        "required": ["estabelecimento", "area", "pertence"],
+        "title": "ParDoProduto",
+        "type": "object"
+      },
+      "Partes": {
+        "additionalProperties": false,
+        "properties": {
+          "tipos": {
+            "items": {
+              "enum": ["escola", "industria", "residencia"],
+              "type": "string"
+            },
+            "title": "Tipos",
+            "type": "array"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaDasPartes"
+            },
+            "title": "Linhas",
+            "type": "array"
+          }
+        },
+        "required": ["tipos", "linhas"],
+        "title": "Partes",
+        "type": "object"
+      },
+      "Poligono": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Polygon",
+            "title": "Type",
+            "type": "string"
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          }
+        },
+        "required": ["type", "coordinates"],
+        "title": "Poligono",
+        "type": "object"
+      },
+      "Ponto": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "Point",
+            "title": "Type",
+            "type": "string"
+          },
+          "coordinates": {
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "title": "Coordinates",
+            "type": "array"
+          }
+        },
+        "required": ["type", "coordinates"],
+        "title": "Ponto",
+        "type": "object"
+      },
+      "Produto": {
+        "additionalProperties": false,
+        "properties": {
+          "estabelecimentos": {
+            "title": "Estabelecimentos",
+            "type": "integer"
+          },
+          "areas": {
+            "title": "Areas",
+            "type": "integer"
+          },
+          "pares": {
+            "title": "Pares",
+            "type": "integer"
+          },
+          "pares_com_pertinencia": {
+            "title": "Pares Com Pertinencia",
+            "type": "integer"
+          },
+          "fora_de_todas": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fora De Todas",
+            "type": "array"
+          },
+          "amostra": {
+            "items": {
+              "$ref": "#/components/schemas/ParDoProduto"
+            },
+            "title": "Amostra",
+            "type": "array"
+          }
+        },
+        "required": [
+          "estabelecimentos",
+          "areas",
+          "pares",
+          "pares_com_pertinencia",
+          "fora_de_todas",
+          "amostra"
+        ],
+        "title": "Produto",
+        "type": "object"
+      },
+      "PropriedadesArea": {
+        "additionalProperties": true,
+        "description": "Os atributos gravados e as propriedades derivadas, calculadas a cada versão.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "criado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Em"
+          },
+          "escolas": {
+            "title": "Escolas",
+            "type": "integer"
+          },
+          "industrias": {
+            "title": "Industrias",
+            "type": "integer"
+          },
+          "residencias": {
+            "title": "Residencias",
+            "type": "integer"
+          },
+          "tipos_presentes": {
+            "items": {
+              "enum": ["escola", "industria", "residencia"],
+              "type": "string"
+            },
+            "title": "Tipos Presentes",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "enum": ["escolar", "industrial", "residencial"],
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "estabelecimentos": {
+            "description": "E(a): os ids dos locais no interior da área.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Estabelecimentos",
+            "type": "array"
+          },
+          "area_m2": {
+            "description": "Área no elipsoide, em m², com uma casa.",
+            "title": "Area M2",
+            "type": "number"
+          },
+          "area_km2": {
+            "description": "A mesma área em km², com três casas.",
+            "title": "Area Km2",
+            "type": "number"
+          },
+          "perimetro_m": {
+            "title": "Perimetro M",
+            "type": "number"
+          },
+          "dentro_do_municipio": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A ⊆ U; null sem o limite do município.",
+            "title": "Dentro Do Municipio"
+          },
+          "ponto_do_rotulo": {
+            "description": "[lng, lat] do ponto mais afastado das bordas da parte visível da área.",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Ponto Do Rotulo",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "fonte",
+          "criado_em",
+          "escolas",
+          "industrias",
+          "residencias",
+          "tipos_presentes",
+          "classes",
+          "estabelecimentos",
+          "area_m2",
+          "area_km2",
+          "perimetro_m",
+          "dentro_do_municipio",
+          "ponto_do_rotulo"
+        ],
+        "title": "PropriedadesArea",
+        "type": "object"
+      },
+      "PropriedadesEstabelecimento": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": ["escola", "industria", "residencia"],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "osm_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Osm Id"
+          },
+          "criado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Em"
+          }
+        },
+        "required": ["id", "nome", "tipo", "fonte", "criado_em"],
+        "title": "PropriedadesEstabelecimento",
+        "type": "object"
+      },
+      "PropriedadesMunicipio": {
+        "additionalProperties": true,
+        "properties": {
+          "area_m2": {
+            "title": "Area M2",
+            "type": "number"
+          },
+          "area_km2": {
+            "title": "Area Km2",
+            "type": "number"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nome"
+          }
+        },
+        "required": ["area_m2", "area_km2"],
+        "title": "PropriedadesMunicipio",
+        "type": "object"
+      },
+      "PropriedadesSobreposicao": {
+        "additionalProperties": false,
+        "properties": {
+          "id_1": {
+            "title": "Id 1",
+            "type": "integer"
+          },
+          "nome_1": {
+            "title": "Nome 1",
+            "type": "string"
+          },
+          "id_2": {
+            "title": "Id 2",
+            "type": "integer"
+          },
+          "nome_2": {
+            "title": "Nome 2",
+            "type": "string"
+          },
+          "area_m2": {
+            "title": "Area M2",
+            "type": "number"
+          }
+        },
+        "required": ["id_1", "nome_1", "id_2", "nome_2", "area_m2"],
+        "title": "PropriedadesSobreposicao",
+        "type": "object"
+      },
+      "Referencial": {
+        "additionalProperties": false,
+        "description": "Em que sistema as coordenadas são guardadas, calculadas, medidas e exibidas.",
+        "properties": {
+          "datum": {
+            "title": "Datum",
+            "type": "string"
+          },
+          "coordenadas": {
+            "title": "Coordenadas",
+            "type": "string"
+          },
+          "conjuntos": {
+            "title": "Conjuntos",
+            "type": "string"
+          },
+          "medidas": {
+            "title": "Medidas",
+            "type": "string"
+          },
+          "exibicao": {
+            "title": "Exibicao",
+            "type": "string"
+          }
+        },
+        "required": ["datum", "coordenadas", "conjuntos", "medidas", "exibicao"],
+        "title": "Referencial",
+        "type": "object"
+      },
+      "Relacoes": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/Identificacao"
+          },
+          "b": {
+            "$ref": "#/components/schemas/Identificacao"
+          },
+          "iguais": {
+            "title": "Iguais",
+            "type": "boolean"
+          },
+          "a_subconjunto_b": {
+            "title": "A Subconjunto B",
+            "type": "boolean"
+          },
+          "b_subconjunto_a": {
+            "title": "B Subconjunto A",
+            "type": "boolean"
+          },
+          "a_subconjunto_proprio_b": {
+            "title": "A Subconjunto Proprio B",
+            "type": "boolean"
+          },
+          "b_subconjunto_proprio_a": {
+            "title": "B Subconjunto Proprio A",
+            "type": "boolean"
+          },
+          "disjuntos": {
+            "title": "Disjuntos",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "iguais",
+          "a_subconjunto_b",
+          "b_subconjunto_a",
+          "a_subconjunto_proprio_b",
+          "b_subconjunto_proprio_a",
+          "disjuntos"
+        ],
+        "title": "Relacoes",
+        "type": "object"
+      },
+      "ResultadoOperacao": {
+        "additionalProperties": false,
+        "properties": {
+          "operacao": {
+            "enum": [
+              "uniao",
+              "interseccao",
+              "diferenca",
+              "diferenca_inversa",
+              "diferenca_simetrica"
+            ],
+            "title": "Operacao",
+            "type": "string"
+          },
+          "a": {
+            "$ref": "#/components/schemas/Identificacao"
+          },
+          "b": {
+            "$ref": "#/components/schemas/Identificacao"
+          },
+          "vazio": {
+            "title": "Vazio",
+            "type": "boolean"
+          },
+          "geometria": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "MultiPolygon": "#/components/schemas/MultiPoligono",
+                    "Polygon": "#/components/schemas/Poligono"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Poligono"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MultiPoligono"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometria"
+          },
+          "area_m2": {
+            "title": "Area M2",
+            "type": "number"
+          },
+          "area_km2": {
+            "title": "Area Km2",
+            "type": "number"
+          },
+          "estabelecimentos": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Estabelecimentos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operacao",
+          "a",
+          "b",
+          "vazio",
+          "geometria",
+          "area_m2",
+          "area_km2",
+          "estabelecimentos"
+        ],
+        "title": "ResultadoOperacao",
+        "type": "object"
+      },
+      "Saude": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "areas": {
+            "title": "Areas",
+            "type": "integer"
+          },
+          "estabelecimentos": {
+            "title": "Estabelecimentos",
+            "type": "integer"
+          },
+          "municipio": {
+            "title": "Municipio",
+            "type": "boolean"
+          },
+          "versao": {
+            "description": "Cresce a cada gravação e a cada abertura do cadastro.",
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": ["status", "areas", "estabelecimentos", "municipio", "versao"],
+        "title": "Saude",
+        "type": "object"
+      },
+      "Semente": {
+        "additionalProperties": false,
+        "description": "Quando a semente foi montada, com alguma ressalva sobre as datas.",
+        "properties": {
+          "montada_em": {
+            "format": "date",
+            "title": "Montada Em",
+            "type": "string"
+          },
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Observacao"
+          }
+        },
+        "required": ["montada_em"],
+        "title": "Semente",
+        "type": "object"
+      },
+      "Trecho": {
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "arquivo": {
+            "title": "Arquivo",
+            "type": "string"
+          },
+          "linha": {
+            "title": "Linha",
+            "type": "integer"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          }
+        },
+        "required": ["nome", "arquivo", "linha", "codigo"],
+        "title": "Trecho",
+        "type": "object"
+      },
+      "Trechos": {
+        "additionalProperties": false,
+        "properties": {
+          "trechos": {
+            "items": {
+              "$ref": "#/components/schemas/Trecho"
+            },
+            "title": "Trechos",
+            "type": "array"
+          }
+        },
+        "required": ["trechos"],
+        "title": "Trechos",
+        "type": "object"
+      }
+    }
+  }
+}

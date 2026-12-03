@@ -3,14 +3,15 @@ import { useProduto } from '../api/consultas';
 import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { formatarInteiro } from '../utilitarios/formatar';
+import { Notacao } from '../teoria/Notacao';
 
-/** E × A: todos os pares (estabelecimento, área) e os que sobram com e ∈ a. */
+/** E × A: todos os pares (local, área) e os que sobram com e ∈ a. */
 export function ProdutoCartesiano() {
   const produto = useProduto();
   return (
     <section id="produto" aria-labelledby="titulo-produto" className="scroll-mt-4 space-y-3">
       <h2 id="titulo-produto" className="font-bold">
-        Produto cartesiano <span className="notacao">E × A</span>
+        Produto cartesiano <Notacao texto="E × A" />
       </h2>
       {produto.isError ? (
         <EstadoErro erro={produto.error} aoTentarDeNovo={() => void produto.refetch()} />
@@ -20,14 +21,16 @@ export function ProdutoCartesiano() {
         <>
           <p className="prosa text-sm">
             São{' '}
-            <span className="notacao">
+            <Notacao
+              leitura={`A cardinalidade de E vezes a de A: ${formatarInteiro(produto.data.estabelecimentos)} vezes ${formatarInteiro(produto.data.areas)}, que é igual a ${formatarInteiro(produto.data.pares)}.`}
+            >
               |E| · |A| = {formatarInteiro(produto.data.estabelecimentos)} ·{' '}
               {formatarInteiro(produto.data.areas)} = {formatarInteiro(produto.data.pares)}
-            </span>{' '}
-            pares (estabelecimento, área). A junção espacial guarda só os{' '}
+            </Notacao>{' '}
+            pares (local, área). A junção espacial guarda só os{' '}
             <strong>{formatarInteiro(produto.data.pares_com_pertinencia)}</strong> pares com{' '}
-            <span className="notacao">e ∈ a</span>, e o índice espacial do GeoPandas descarta os
-            outros sem testá-los um a um.
+            <Notacao texto="e ∈ a" />, e o índice espacial do GeoPandas descarta os outros sem
+            testá-los um a um.
           </p>
           <BlocoRolavel rotulo="Tabela de pares do produto cartesiano">
             <table className="w-full min-w-[20rem] border-collapse text-sm">
@@ -37,13 +40,13 @@ export function ProdutoCartesiano() {
               <thead>
                 <tr className="border-b-2 border-tinta text-left">
                   <th scope="col" className="py-1 pr-2 font-semibold">
-                    Estabelecimento (e)
+                    Local (e)
                   </th>
                   <th scope="col" className="py-1 pr-2 font-semibold">
                     Área (a)
                   </th>
                   <th scope="col" className="py-1 font-semibold">
-                    <span className="notacao">e ∈ a</span>
+                    <Notacao texto="e ∈ a" />
                   </th>
                 </tr>
               </thead>

@@ -435,26 +435,25 @@ ocupada). O cadastro fica no volume `dados` e começa pela semente de Jacareí.
 
 ### A.2 Sem Docker
 
-Requisitos: Python 3.12 ou mais novo, Node 22 e pnpm 10 (`corepack enable`).
+Requisitos: [uv](https://docs.astral.sh/uv/) 0.11.7 ou mais novo, Node 22 e pnpm 10
+(`corepack enable`). O uv instala o Python 3.14 do backend, se faltar.
 
 ```bash
-python -m venv backend/.venv
-backend/.venv/bin/pip install -e "backend[dev]"    # Windows: backend\.venv\Scripts\pip
+uv sync --directory backend    # cria backend/.venv com as versões de backend/uv.lock
 pnpm install
-pnpm dev                                            # Flask na porta 5000 e Vite na 5173
+pnpm dev                       # Flask na porta 5000 e Vite na 5173
 ```
 
-Abra <http://localhost:5173>, ou a porta que o Vite indicar se essa estiver ocupada. No Windows, troque o caminho `.venv/bin` por `.venv\Scripts` no
-script `dev:api` do `package.json` ou rode o Flask à parte com
-`flask --app zoneamento run --port 5000` dentro de `backend/`.
+Abra <http://localhost:5173>, ou a porta que o Vite indicar se essa estiver ocupada. Os comandos
+são os mesmos em Linux, macOS e Windows.
 
 ### A.3 Dados
 
 ```bash
 cd backend
-.venv/bin/flask --app zoneamento semear --reset    # volta o cadastro à semente (servidor parado)
-.venv/bin/python scripts/baixar_fontes.py           # baixa de novo IBGE e OpenStreetMap
-.venv/bin/python scripts/montar_semente.py          # remonta dados/semente/
+uv run flask --app zoneamento semear --reset    # volta o cadastro à semente (servidor parado)
+uv run python scripts/baixar_fontes.py          # baixa de novo IBGE e OpenStreetMap
+uv run python scripts/montar_semente.py         # remonta dados/semente/
 ```
 
 ### A.4 Testes e figuras

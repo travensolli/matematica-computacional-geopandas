@@ -6,10 +6,13 @@ as camadas são GeoDataFrames gravados em GeoJSON, e as operações são as da t
 ## Como rodar
 
 ```bash
-python -m venv .venv
-.venv/bin/pip install -e ".[dev]"
-.venv/bin/flask --app zoneamento run --port 5000
+uv sync                                         # cria .venv com as versões de uv.lock
+uv run flask --app zoneamento run --port 5000
 ```
+
+O `uv.lock` fixa a versão de cada dependência. Para mudar uma delas, edite o `pyproject.toml` e
+rode `uv lock`. Sem o uv, `pip install -e . --group dev` (pip 25.1 ou mais novo) instala as
+dependências pelo `pyproject.toml`, sem as versões travadas.
 
 Na primeira execução, `dados/execucao/` é preenchido com a semente de Jacareí de `dados/semente/`.
 As variáveis `ZONEAMENTO_DADOS` e `ZONEAMENTO_SEMENTE` mudam esses diretórios.
@@ -54,16 +57,16 @@ Entrada recusada responde 422 e registro inexistente responde 404, sempre como
 ## Dados
 
 ```bash
-.venv/bin/flask --app zoneamento semear --reset   # volta à semente (com o servidor parado)
-.venv/bin/python scripts/baixar_fontes.py          # IBGE e OpenStreetMap para dados/brutos/
-.venv/bin/python scripts/montar_semente.py         # remonta dados/semente/
+uv run flask --app zoneamento semear --reset   # volta à semente (com o servidor parado)
+uv run python scripts/baixar_fontes.py         # IBGE e OpenStreetMap para dados/brutos/
+uv run python scripts/montar_semente.py        # remonta dados/semente/
 ```
 
 ## Testes e qualidade
 
 ```bash
-.venv/bin/pytest --cov=zoneamento
-.venv/bin/ruff check . && .venv/bin/ruff format --check .
+uv run pytest --cov=zoneamento
+uv run ruff check . && uv run ruff format --check .
 ```
 
 Os testes usam o exemplo sintético de `tests/fixtures/` (áreas e respostas conhecidas) e conferem

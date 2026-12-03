@@ -7,12 +7,16 @@ Saída, sempre igual para os mesmos dados brutos:
 - municipio.geojson: o limite do IBGE, o universo U;
 - areas.geojson: sete áreas, montadas aqui com o GeoPandas sobre feições reais;
 - estabelecimentos.geojson: escolas e indústrias do OpenStreetMap, a Fatec Jacareí na coordenada
-  do material de apoio e residências ilustrativas;
+  do material de apoio e as residências do Overture Maps;
 - metadados.json: fonte, data de extração, escala, licença e quantidade de cada origem, e o
   referencial dos cálculos, servidos em GET /api/metadados.
 
-O OpenStreetMap não mapeia as casas de Jacareí uma a uma (no Residencial Fogaça há só uma), por
-isso as residências são pontos ilustrativos, marcados com fonte "ilustrativa".
+O OpenStreetMap não mapeia as casas de Jacareí uma a uma (no Residencial Fogaça há só uma). As
+residências vêm das construções do Overture Maps, quase todas extraídas de imagem de satélite
+(Google Open Buildings e Microsoft ML Buildings), recortadas pelo raio de 1 km da Fatec unido ao
+Residencial Fogaça. Como as construções não dizem o que são, é residência toda construção que não
+contém uma escola ou indústria cadastrada, que o OpenStreetMap não marca com outro uso e que não
+fica dentro de um parque. Cada uma vira um ponto dentro do próprio polígono.
 """
 
 import json
@@ -34,11 +38,23 @@ GEOGRAFICO, METRICO = "EPSG:4326", "EPSG:31983"
 CRIADO_EM = "2026-11-24T00:00:00"
 #: Dia em que a semente foi montada, publicado em metadados.json. Atualize a cada remontagem com
 #: dados brutos novos: o script para se a Overpass trouxer uma data posterior a esta.
-MONTADA_EM = "2026-11-24"
+MONTADA_EM = "2026-12-03"
 #: Área de Jacareí nos metadados da malha 2022 do IBGE, se o arquivo bruto não a trouxer.
 AREA_OFICIAL_KM2 = 464.272
 #: Figura 14 das notas de aula: o ponto "Fatec Jacareí" (latitude −23,29521, longitude −45,96692).
 FATEC = Point(-45.96692, -23.29521)
+
+#: Versão do Overture Maps das construções; a mesma de VERSAO_OVERTURE em baixar_fontes.py.
+VERSAO_OVERTURE = "2026-11-18.0"
+#: Descrição de cada base do Overture, pela coluna `fonte` das residências.
+BASES_OVERTURE = {
+    "Google Open Buildings": "detectadas pelo Google em imagem de satélite",
+    "Microsoft ML Buildings": "detectadas pela Microsoft em imagem de satélite",
+    "OpenStreetMap": "desenhadas pelos colaboradores do OpenStreetMap",
+}
+
+#: Classes de construção do OpenStreetMap aceitas como residência; sem classe também é aceita.
+CLASSES_RESIDENCIAIS = {"house", "apartments", "residential", "detached", "semidetached_house"}
 
 #: Feições do OpenStreetMap usadas como forma das áreas (ids de way).
 OSM = {
@@ -169,18 +185,32 @@ def _pontos_osm(arquivo: str, tipo: str, universo) -> gpd.GeoDataFrame:
     return pontos.sort_values("nome", key=lambda s: s.str.lower()).reset_index(drop=True)
 
 
-def _grade_dentro(poligono: Polygon, quantidade: int, passo_m: float) -> list[Point]:
-    """Pontos numa grade regular dentro do polígono, espaçados, para as residências ilustrativas."""
-    em_metros = _em_metros(poligono).buffer(-passo_m / 3)
-    minx, miny, maxx, maxy = em_metros.bounds
-    candidatos = [
-        Point(minx + i * passo_m, miny + j * passo_m)
-        for j in range(int((maxy - miny) / passo_m) + 1)
-        for i in range(int((maxx - minx) / passo_m) + 1)
-    ]
-    dentro = [p for p in candidatos if em_metros.contains(p)]
-    salto = max(1, len(dentro) // quantidade)
-    return [_em_graus(p) for p in dentro[::salto][:quantidade]]
+def residencias(
+    lista_areas: gpd.GeoDataFrame, nao_residenciais: gpd.GeoDataFrame
+) -> gpd.GeoDataFrame:
+    """Construções do Overture no raio de 1 km da Fatec ∪ Residencial Fogaça, como pontos.
+
+    Fica de fora a construção que contém uma escola ou indústria, que o OpenStreetMap marca com um
+    uso não residencial ou que está dentro de um parque (no parque, são quiosques e sedes).
+    """
+    por_nome = lista_areas.set_index("nome").geometry
+    recorte = shapely.union(por_nome["Raio de 1 km da Fatec"], por_nome["Residencial Fogaça"])
+    parques = shapely.union(por_nome["Parque da Cidade"], por_nome["Viveiro Municipal"])
+    c = gpd.read_file(BRUTOS / "overture_construcoes.geojson").to_crs(GEOGRAFICO)
+    c = c[c.within(recorte) & ~c.intersects(parques)]
+    c = c[c["class"].isna() | c["class"].isin(CLASSES_RESIDENCIAIS)]
+    contem = gpd.sjoin(c, nao_residenciais[["geometry"]], predicate="contains").index
+    c = c.drop(index=contem.unique()).sort_values("id")
+    return gpd.GeoDataFrame(
+        {
+            "nome": [f"Residência {i}" for i in range(1, len(c) + 1)],
+            "tipo": "residencia",
+            "fonte": "Overture Maps, " + c["fonte"].fillna("sem fonte"),
+            "osm_id": None,
+        },
+        geometry=c.representative_point().to_numpy(),
+        crs=GEOGRAFICO,
+    )
 
 
 def estabelecimentos(universo, lista_areas: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -199,25 +229,9 @@ def estabelecimentos(universo, lista_areas: gpd.GeoDataFrame) -> gpd.GeoDataFram
         geometry="geometry",
         crs=GEOGRAFICO,
     )
-    por_nome = lista_areas.set_index("nome").geometry
-    casas = _grade_dentro(por_nome["Residencial Fogaça"], 8, 70) + _grade_dentro(
-        por_nome["Entorno da Fatec Jacareí"], 3, 260
-    )
-    residencias = gpd.GeoDataFrame(
-        [
-            {
-                "nome": f"Residência ilustrativa {i}",
-                "tipo": "residencia",
-                "fonte": "ilustrativa",
-                "osm_id": None,
-                "geometry": ponto,
-            }
-            for i, ponto in enumerate(casas, start=1)
-        ],
-        geometry="geometry",
-        crs=GEOGRAFICO,
-    )
-    todos = pd.concat([fatec, escolas, industrias, residencias], ignore_index=True)
+    outros = pd.concat([fatec, escolas, industrias], ignore_index=True)
+    casas = residencias(lista_areas, gpd.GeoDataFrame(outros, geometry="geometry", crs=GEOGRAFICO))
+    todos = pd.concat([outros, casas], ignore_index=True)
     todos = gpd.GeoDataFrame(todos, geometry="geometry", crs=GEOGRAFICO)
     todos.insert(0, "id", range(1, len(todos) + 1))
     todos["criado_em"] = CRIADO_EM
@@ -300,6 +314,34 @@ def _origens_das_areas(lista_areas: gpd.GeoDataFrame, extraido_em: str | None) -
     return origens
 
 
+def _origens_das_residencias(por_fonte: pd.Series) -> list[dict]:
+    """Uma origem por base do Overture Maps, na ordem da coluna `fonte` das residências."""
+    origens = []
+    for fonte, quantidade in sorted(por_fonte.items()):
+        if not str(fonte).startswith("Overture Maps, "):
+            continue
+        base = str(fonte).removeprefix("Overture Maps, ")
+        origens.append(
+            {
+                "fonte": fonte,
+                "descricao": (
+                    f"Construções {BASES_OVERTURE.get(base, 'sem descrição')}, da versão "
+                    f"{VERSAO_OVERTURE} do Overture Maps, no raio de 1 km da Fatec e no "
+                    "Residencial Fogaça. É residência a que não contém escola nem indústria, não "
+                    "tem outro uso no OpenStreetMap e fica fora dos parques."
+                ),
+                "url": "https://docs.overturemaps.org/attribution/",
+                "datum": "WGS 84",
+                "licenca": "ODbL 1.0",
+                "atribuicao": "© colaboradores do OpenStreetMap, Overture Maps Foundation",
+                # As versões do Overture levam a data da publicação no nome.
+                "extraido_em": VERSAO_OVERTURE[:10],
+                "quantidade": int(quantidade),
+            }
+        )
+    return origens
+
+
 def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoDataFrame) -> dict:
     """O conteúdo de metadados.json, com as quantidades contadas nas próprias camadas."""
     osm_locais = _extraido_em("osm_ensino.json", "osm_industria.json")
@@ -370,14 +412,7 @@ def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoData
                         "descricao": "A Fatec Jacareí, na coordenada das notas de aula.",
                         "quantidade": int(por_fonte.get("material de apoio, Figura 14", 0)),
                     },
-                    {
-                        "fonte": "ilustrativa",
-                        "descricao": (
-                            "Residências em grade regular: o OpenStreetMap não mapeia as casas "
-                            "uma a uma."
-                        ),
-                        "quantidade": int(por_fonte.get("ilustrativa", 0)),
-                    },
+                    *_origens_das_residencias(por_fonte),
                 ],
             },
             {

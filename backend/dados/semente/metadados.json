@@ -1,6 +1,6 @@
 {
   "semente": {
-    "montada_em": "2026-11-24",
+    "montada_em": "2026-12-03",
     "observacao": "A data da extração do OpenStreetMap não foi registrada nesta semente: o timestamp_osm_base da Overpass não foi copiado dos dados brutos, que não são versionados."
   },
   "referencial": {
@@ -50,9 +50,34 @@
           "quantidade": 1
         },
         {
-          "fonte": "ilustrativa",
-          "descricao": "Residências em grade regular: o OpenStreetMap não mapeia as casas uma a uma.",
-          "quantidade": 11
+          "fonte": "Overture Maps, Google Open Buildings",
+          "descricao": "Construções detectadas pelo Google em imagem de satélite, da versão 2026-11-18.0 do Overture Maps, no raio de 1 km da Fatec e no Residencial Fogaça. É residência a que não contém escola nem indústria, não tem outro uso no OpenStreetMap e fica fora dos parques.",
+          "url": "https://docs.overturemaps.org/attribution/",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap, Overture Maps Foundation",
+          "extraido_em": "2026-11-18",
+          "quantidade": 4151
+        },
+        {
+          "fonte": "Overture Maps, Microsoft ML Buildings",
+          "descricao": "Construções detectadas pela Microsoft em imagem de satélite, da versão 2026-11-18.0 do Overture Maps, no raio de 1 km da Fatec e no Residencial Fogaça. É residência a que não contém escola nem indústria, não tem outro uso no OpenStreetMap e fica fora dos parques.",
+          "url": "https://docs.overturemaps.org/attribution/",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap, Overture Maps Foundation",
+          "extraido_em": "2026-11-18",
+          "quantidade": 1525
+        },
+        {
+          "fonte": "Overture Maps, OpenStreetMap",
+          "descricao": "Construções desenhadas pelos colaboradores do OpenStreetMap, da versão 2026-11-18.0 do Overture Maps, no raio de 1 km da Fatec e no Residencial Fogaça. É residência a que não contém escola nem indústria, não tem outro uso no OpenStreetMap e fica fora dos parques.",
+          "url": "https://docs.overturemaps.org/attribution/",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap, Overture Maps Foundation",
+          "extraido_em": "2026-11-18",
+          "quantidade": 62
         }
       ]
     },

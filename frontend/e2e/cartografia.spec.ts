@@ -294,3 +294,24 @@ test('a carta tem mapa, legenda, situação, notas, escala e norte', async ({ pa
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('link', { name: 'Voltar ao mapa' })).toBeHidden();
 });
+
+test('as residências do Overture Maps abrem desligadas e ligam pela legenda', async ({ page }) => {
+  await abrirMapa(page, FATEC);
+  const pontos = page.locator('.leaflet-overlay-pane canvas');
+  // Escolas e indústrias, 75 + 32, ligadas ao abrir.
+  const marcadores = page.locator('.leaflet-marker-pane .marcador-local');
+  await expect(marcadores).toHaveCount(107);
+  // Desligadas: nenhum ponto de residência e nenhum marcador de residência.
+  await expect(page.locator('.leaflet-marker-pane .marcador-residencia')).toHaveCount(0);
+  await expect(pontos).toHaveCount(0);
+  const legenda = await abrirLegenda(page);
+  const residencias = legenda.getByRole('checkbox', { name: /^Residência/ });
+  await expect(residencias).not.toBeChecked();
+  await expect(legenda.getByText('construções do Overture Maps')).toBeVisible();
+
+  await residencias.check();
+  // Milhares de residências viram pontos no canvas, não marcadores HTML.
+  await expect(pontos.first()).toBeAttached();
+  await expect(marcadores).toHaveCount(107);
+  await expect(page.locator('.leaflet-marker-pane .marcador-residencia')).toHaveCount(0);
+});

@@ -21,7 +21,7 @@ import { contar, formatarInteiro } from '../utilitarios/formatar';
 import { contemTermo, normalizar } from '../utilitarios/texto';
 import { erroGeral } from './erros';
 
-/** Quantos locais a lista mostra de cada vez: a semente tem perto de cem. */
+/** Quantos locais a lista mostra de cada vez: a semente tem quase seis mil. */
 const PAGINA = 25;
 
 type FiltroTipo = TipoEstabelecimento | 'todos';

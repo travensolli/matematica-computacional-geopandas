@@ -21,6 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 prod = ["gunicorn>=23.0"]
+# só para scripts/baixar_fontes.py: as construções do Overture Maps, que leem GeoParquet
+fontes = ["overturemaps>=0.15"]
 
 # Ferramentas de desenvolvimento. O `uv sync` e o `uv run` instalam o grupo `dev` por padrão; com
 # o pip 25.1 ou mais novo, `pip install -e . --group dev`.

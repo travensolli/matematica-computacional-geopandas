@@ -113,6 +113,11 @@ export const TAMANHO_MARCADOR = 24;
  * cor, com o ícone do tipo e halo. Em zoom de cidade vira um ponto pequeno, para não cobrir as
  * áreas; o ícone aparece a partir do zoom de bairro (global.css).
  */
+/** Os traços do ícone de um tipo (atributo d de cada path), para desenhá-lo no canvas. */
+export function caminhosDoIcone(tipo: TipoEstabelecimento): string[] {
+  return [...ICONES[tipo].matchAll(/ d="([^"]+)"/g)].map((m) => m[1]!);
+}
+
 export function htmlMarcador(tipo: TipoEstabelecimento, { novo = false } = {}): string {
   return `<span class="marcador-local marcador-${tipo}${novo ? ' novo' : ''}" style="--cor:${COR_TIPO[tipo]}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONES[tipo]}</svg></span>`;
 }

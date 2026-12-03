@@ -200,7 +200,7 @@ que a junção (`join`) funciona como uma intersecção (§4.5). A junção espa
 O sistema calcula esse conjunto de dois jeitos. `juncao_pelo_produto` forma os $|E| \cdot |A|$ pares
 com `merge(how="cross")` e testa um a um; `pertence` usa o `sjoin`, que consulta um índice espacial
 e descarta de antemão os pares impossíveis. Um teste confere que os dois dão o mesmo resultado. Na
-semente de Jacareí são 118 · 7 = 826 pares, dos quais só 31 têm $e \in a$.
+semente de Jacareí são 5.845 · 7 = 40.915 pares, dos quais só 7.912 têm $e \in a$.
 
 ### 2.5 Números no mapa
 
@@ -350,8 +350,11 @@ condomínios e parques vêm do OpenStreetMap, baixados uma vez por
 [`backend/scripts/baixar_fontes.py`](backend/scripts/baixar_fontes.py);
 [`backend/scripts/montar_semente.py`](backend/scripts/montar_semente.py) monta a semente versionada.
 A Fatec Jacareí não está nomeada no OpenStreetMap e entra pela coordenada da Figura 14 das notas de
-aula. Como o OpenStreetMap não mapeia as casas de Jacareí uma a uma, as 11 residências são locais
-ilustrativos, com a fonte "ilustrativa".
+aula. Como o OpenStreetMap não mapeia as casas de Jacareí uma a uma, as residências vêm das
+construções do Overture Maps (Google Open Buildings e Microsoft ML Buildings, extraídas de imagem de
+satélite, e algumas do próprio OpenStreetMap), recortadas pelo raio de 1 km da Fatec unido ao Residencial Fogaça. As construções não
+dizem o que são; por premissa, é residência toda construção que não contém escola ou indústria, que
+o OpenStreetMap não marca com outro uso e que não fica dentro de um parque.
 
 ### 3.7 Qualidade e versionamento
 
@@ -373,17 +376,17 @@ protegidas no GitHub: só mudam por pull request, com o CI verde e a aprovação
 
 ### 4.1 A semente
 
-O universo U é o município de Jacareí, com 464 km². Dentro dele estão 118 locais: 75 escolas (74
-do OpenStreetMap e a Fatec Jacareí), 32 indústrias e 11 residências ilustrativas. As sete áreas
-cobrem todos os casos de classificação:
+O universo U é o município de Jacareí, com 464 km². Dentro dele estão 5.845 locais: 75 escolas
+(74 do OpenStreetMap e a Fatec Jacareí), 32 indústrias e 5.738 residências do Overture Maps. As
+sete áreas cobrem todos os casos de classificação:
 
 | Área                          | Origem da forma                            | km²   | Escolas | Indústrias | Residências | Classe               |
 | ----------------------------- | ------------------------------------------ | ----- | ------- | ---------- | ----------- | -------------------- |
-| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,252 | 4       | 0          | 3           | escolar              |
-| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,138 | 5       | 0          | 3           | escolar              |
+| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,252 | 4       | 0          | 2.157       | escolar              |
+| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,138 | 5       | 0          | 5.563       | escolar              |
 | Polo industrial da Via Dutra  | envoltória dos lotes industriais do OSM    | 1,701 | 1       | 5          | 0           | escolar e industrial |
 | Distrito industrial BASF–Sany | envoltória dos lotes industriais do OSM    | 0,622 | 0       | 2          | 0           | industrial           |
-| Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 8           | residencial          |
+| Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 175         | residencial          |
 | Viveiro Municipal             | OpenStreetMap, way/618513666               | 0,555 | 0       | 0          | 0           | sem classificação    |
 | Parque da Cidade              | OpenStreetMap, way/323308140               | 0,036 | 0       | 0          | 0           | sem classificação    |
 
@@ -394,8 +397,9 @@ Três casos merecem destaque, porque saem dos dados reais e não de exemplos mon
   centro de formação profissional que o OpenStreetMap registra como instituição de ensino
   (`amenity=college`).
 - **Subconjuntos próprios:** Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km da Fatec.
-- **Diferença:** dos 118 locais, 94 não estão em nenhuma área, que é a diferença
-  $E - \bigcup A$ calculada pela junção à esquerda.
+- **Diferença:** dos 5.845 locais, 94 não estão em nenhuma área, que é a diferença
+  $E - \bigcup A$ calculada pela junção à esquerda. São escolas e indústrias: as residências da
+  semente foram recortadas pelo raio de 1 km e pelo Residencial Fogaça.
 
 ![O mapa de Jacareí com as sete áreas, as escolas e as indústrias](docs/figuras/mapa-jacarei.png)
 
@@ -457,7 +461,7 @@ muda é onde elas rodam.
   banco espacial, que é justamente o PRJ.17.
 - **Borda do polígono:** pelo predicado `within`, um ponto exatamente na borda não pertence à área.
 - **Dados do OpenStreetMap:** a cobertura é desigual; a Fatec precisou da coordenada do material e
-  as residências são ilustrativas.
+  as residências vêm de construções detectadas por satélite, que não dizem o que são.
 - **Formas das áreas:** as áreas desenhadas e as envoltórias dos lotes ilustram o sistema e não
   representam o zoneamento oficial do município.
 - **Restaurar a semente:** `flask semear --reset` regrava os arquivos e só roda com o servidor

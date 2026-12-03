@@ -37,7 +37,7 @@ def test_le_da_semente_uma_vez_e_nunca_dos_dados(tmp_path, semente):
     (semente / ARQUIVO).write_text("{}", encoding="utf-8")
 
     r = cliente.get("/api/metadados").get_json()
-    assert r["semente"]["montada_em"] == "2026-11-24"
+    assert r["semente"]["montada_em"] == "2026-12-03"
     assert [c["camada"] for c in r["camadas"]] == ["municipio", "estabelecimentos", "areas"]
     municipio = r["camadas"][0]
     assert municipio["origens"][0]["escala"] == "1:250.000"

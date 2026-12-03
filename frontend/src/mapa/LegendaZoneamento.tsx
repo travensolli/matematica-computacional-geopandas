@@ -58,6 +58,7 @@ export function LegendaZoneamento({ camadas, aoMudar, rodape }: LegendaZoneament
             key={tipo}
             amostra={<SimboloLocal tipo={tipo} />}
             rotulo={ROTULO_TIPO[tipo]}
+            detalhe={tipo === 'residencia' ? 'construções do Overture Maps' : undefined}
             ligada={camadas.tipos[tipo]}
             aoMudar={(ligada) => mudar({ tipos: { ...camadas.tipos, [tipo]: ligada } })}
           />

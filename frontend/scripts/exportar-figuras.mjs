@@ -41,7 +41,8 @@ await salvar(
 
 // Reclassificação: uma escola dentro do Residencial Fogaça, que passa a ser escolar.
 const pagina = await abrir(navegador, '/mapa');
-await pagina.getByRole('checkbox', { name: 'Locais', exact: true }).uncheck();
+// "Estabelecimentos" na legenda do painel; "Locais" na legenda sobre o mapa (item 3.4).
+await pagina.getByRole('checkbox', { name: /^(Locais|Estabelecimentos)$/ }).uncheck();
 await pagina.getByRole('button', { name: /^Residencial Fogaça/ }).click();
 await pagina.waitForTimeout(1200);
 await pagina.getByRole('radio', { name: 'Novo local' }).click();
@@ -54,7 +55,7 @@ await pagina.mouse.click(x, y);
 await pagina.getByRole('textbox', { name: 'Nome', exact: true }).fill('Escola nova (figura)');
 await pagina.getByRole('button', { name: 'Salvar local' }).click();
 await pagina.getByRole('status').filter({ hasText: 'Residencial Fogaça passou' }).waitFor();
-await pagina.getByRole('checkbox', { name: 'Locais', exact: true }).check();
+await pagina.getByRole('checkbox', { name: /^(Locais|Estabelecimentos)$/ }).check();
 await pagina.waitForTimeout(800);
 await pagina.screenshot({ path: `${SAIDA}reclassificacao.png` });
 console.log('docs/figuras/reclassificacao.png');

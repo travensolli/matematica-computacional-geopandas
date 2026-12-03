@@ -12,21 +12,29 @@ import { expect, test } from './base';
 const TERMO = /estabelecimento/i;
 
 /**
+ * Onde o termo ainda pode aparecer: o que é código e a legenda do painel, que ainda diz
+ * "Estabelecimentos" e dá lugar à legenda sobre o mapa no item 3.4 do plano. É a mesma pendência
+ * da lista PENDENTES de src/vocabulario.test.ts: quando a legenda do painel sair de lá, sai daqui.
+ */
+const FORA_DA_GUARDA = 'pre, code, script, style, section[aria-labelledby="titulo-legenda"]';
+
+/**
  * O que a página diz a quem vê e a quem ouve: os nós de texto fora de código, inclusive os ocultos
  * na tela (texto só para leitor de tela, <details> fechado), os atributos que dão nome ou dica e o
  * texto dos elementos apontados por aria-labelledby e aria-describedby.
  */
 function textosDaPagina(pagina: Page): Promise<string[]> {
-  return pagina.evaluate(() => {
+  return pagina.evaluate((foraDaGuarda) => {
     const textos: string[] = [];
     const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let no = andar.nextNode(); no; no = andar.nextNode()) {
-      if (no.parentElement?.closest('pre, code, script, style')) continue;
+      if (no.parentElement?.closest(foraDaGuarda)) continue;
       const texto = no.textContent?.trim();
       if (texto) textos.push(texto);
     }
     const ATRIBUTOS = ['aria-label', 'aria-description', 'placeholder', 'title', 'alt'];
     for (const elemento of document.querySelectorAll('*')) {
+      if (elemento.closest(foraDaGuarda)) continue;
       for (const atributo of ATRIBUTOS) {
         const valor = elemento.getAttribute(atributo)?.trim();
         if (valor) textos.push(valor);
@@ -40,7 +48,7 @@ function textosDaPagina(pagina: Page): Promise<string[]> {
       }
     }
     return textos;
-  });
+  }, FORA_DA_GUARDA);
 }
 
 async function semOTermo(pagina: Page) {

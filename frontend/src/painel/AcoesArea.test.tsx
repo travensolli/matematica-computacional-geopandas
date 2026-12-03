@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,21 +20,29 @@ describe('AcoesArea', () => {
     }
   });
 
-  it('exclui depois de confirmar no diálogo', async () => {
+  it('exclui depois de confirmar no diálogo, que diz que dá para desfazer', async () => {
     const excluir = vi.fn(() => new HttpResponse(null, { status: 204 }));
     servidorMock.use(http.delete('/api/areas/1', excluir));
-    renderizar(<AcoesArea area={area} aoRedesenhar={() => {}} />);
+    const aoExcluida = vi.fn();
+    renderizar(<AcoesArea area={area} aoRedesenhar={() => {}} aoExcluida={aoExcluida} />);
     await userEvent.click(screen.getByRole('button', { name: 'Excluir Jardim Santa Maria' }));
-    expect(
-      screen.getByRole('dialog', { name: 'Excluir a área “Jardim Santa Maria”?' }),
-    ).toBeInTheDocument();
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir a área “Jardim Santa Maria”?' });
+    expect(dialogo).toHaveAccessibleDescription(/“Desfazer exclusão” a traz de volta/);
+    expect(dialogo).not.toHaveTextContent('não pode ser desfeita');
     expect(excluir).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Excluir área' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Área excluída: “Jardim Santa Maria”.',
-    );
+    await waitFor(() => expect(aoExcluida).toHaveBeenCalledWith(area));
     expect(excluir).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('não oferece redesenho a um multipolígono', () => {
+    const multi = {
+      ...area,
+      geometry: { type: 'MultiPolygon' as const, coordinates: [area.geometry.coordinates] },
+    } as typeof area;
+    renderizar(<AcoesArea area={multi} aoRedesenhar={() => {}} />);
+    expect(screen.queryByRole('button', { name: /^Redesenhar/ })).not.toBeInTheDocument();
   });
 
   it('mostra o erro da exclusão dentro do diálogo, que continua aberto', async () => {

@@ -85,6 +85,7 @@ export function ListaAreas({
                 type="button"
                 onClick={() => aoSelecionar(area)}
                 aria-current={ativa || undefined}
+                data-area-id={p.id}
                 className="flex min-h-toque w-full items-start gap-2.5 rounded-controle px-1.5 py-2 text-left hover:bg-superficie-suave active:bg-linha"
               >
                 <Amostra aparencia={aparencia(p.classes)} className="mt-0.5" />

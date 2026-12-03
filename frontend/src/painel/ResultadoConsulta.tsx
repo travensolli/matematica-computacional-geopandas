@@ -37,7 +37,7 @@ export function ResultadoConsulta({
       <div className="flex items-start gap-3">
         <Amostra aparencia={aparencia(classes)} tamanho={40} className="mt-0.5" />
         <div className="min-w-0 flex-1">
-          <h2 id="titulo-resultado" className="text-xl leading-tight font-bold">
+          <h2 id="titulo-resultado" tabIndex={-1} className="text-xl leading-tight font-bold">
             {consulta.resumo.replace(/\.$/, '')}
           </h2>
           <p className="mt-0.5 text-sm text-tinta-suave tabular-nums">

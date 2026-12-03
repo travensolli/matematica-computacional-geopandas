@@ -25,5 +25,7 @@ beforeAll(() => servidorMock.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   servidorMock.resetHandlers();
   cleanup();
+  // O rascunho do Mapa fica na sessão: um teste não herda o do outro.
+  sessionStorage.clear();
 });
 afterAll(() => servidorMock.close());

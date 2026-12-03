@@ -4,7 +4,6 @@ import { useId, useState } from 'react';
 import type { z } from 'zod';
 import { chaves, useExcluirEstabelecimento } from '../api/consultas';
 import type { ColecaoAreasSchema, FeatureEstabelecimento } from '../api/esquemas';
-import { useAvisar } from '../componentes/avisos-contexto';
 import { BotaoIcone } from '../componentes/Botao';
 import { Campo } from '../componentes/Campo';
 import { DialogoConfirmacao } from '../componentes/Dialogo';
@@ -29,6 +28,11 @@ export interface ListaEstabelecimentosProps {
   destacado: number | null;
   aoMostrar: (estabelecimento: FeatureEstabelecimento) => void;
   aoEditar: (estabelecimento: FeatureEstabelecimento) => void;
+  /**
+   * Depois da exclusão, com as áreas que mudaram de classe ("Vila residencial passou de escolar
+   * para residencial"): a página mostra a faixa de "Desfazer exclusão".
+   */
+  aoExcluido?: (estabelecimento: FeatureEstabelecimento, mudancas: string[]) => void;
 }
 
 /** Busca de estabelecimentos: o caminho do teclado até o que está no mapa. */
@@ -37,13 +41,13 @@ export function ListaEstabelecimentos({
   destacado,
   aoMostrar,
   aoEditar,
+  aoExcluido,
 }: ListaEstabelecimentosProps) {
   const idBusca = useId();
   const [busca, setBusca] = useState('');
   const [excluindo, setExcluindo] = useState<FeatureEstabelecimento | null>(null);
   const excluir = useExcluirEstabelecimento();
   const cliente = useQueryClient();
-  const avisar = useAvisar();
 
   const termo = normalizar(busca.trim());
   const encontrados = estabelecimentos.filter(
@@ -60,12 +64,8 @@ export function ListaEstabelecimentos({
       await excluir.mutateAsync(excluindo.properties.id);
       const depois =
         cliente.getQueryData<z.output<typeof ColecaoAreasSchema>>(chaves.areas)?.features ?? [];
-      const mudancas = mudancasDeClasse(antes, depois);
-      avisar(
-        `${ROTULO_TIPO[excluindo.properties.tipo]} excluída: “${excluindo.properties.nome}”.` +
-          (mudancas.length ? ` ${mudancas.join('; ')}.` : ''),
-      );
       setExcluindo(null);
+      aoExcluido?.(excluindo, mudancasDeClasse(antes, depois));
     } catch {
       /* o erro aparece dentro do diálogo */
     }
@@ -120,6 +120,7 @@ export function ListaEstabelecimentos({
                 icone={LocateFixed}
                 rotulo={`Mostrar ${p.nome} no mapa`}
                 onClick={() => aoMostrar(e)}
+                data-local-id={p.id}
               />
               <BotaoIcone icone={Pencil} rotulo={`Editar ${p.nome}`} onClick={() => aoEditar(e)} />
               <BotaoIcone
@@ -136,7 +137,7 @@ export function ListaEstabelecimentos({
         aoFechar={fecharDialogo}
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir “${excluindo?.properties.nome ?? ''}”?`}
-        descricao="As áreas que o contêm são reclassificadas sem ele. A exclusão não pode ser desfeita."
+        descricao="As áreas que o contêm são reclassificadas sem ele. Logo depois, “Desfazer exclusão” o traz de volta."
         rotuloConfirmar="Excluir local"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}

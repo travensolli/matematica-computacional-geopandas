@@ -106,6 +106,8 @@ export interface DialogoConfirmacaoProps {
   titulo: string;
   descricao?: ReactNode;
   rotuloConfirmar: string;
+  /** O botão de voltar diz para onde volta ("Continuar desenhando"); sem ele, "Cancelar". */
+  rotuloCancelar?: string;
   varianteConfirmar?: VarianteBotao;
   carregando?: boolean;
   /** Falha da ação confirmada: aparece aqui dentro, onde está o foco, e não atrás do diálogo. */
@@ -115,6 +117,7 @@ export interface DialogoConfirmacaoProps {
 /** Duas saídas claras: confirmar a ação, com o nome dela, ou voltar. */
 export function DialogoConfirmacao({
   rotuloConfirmar,
+  rotuloCancelar = 'Cancelar',
   varianteConfirmar = 'primaria',
   carregando = false,
   erro,
@@ -127,7 +130,7 @@ export function DialogoConfirmacao({
       acoes={
         <>
           <Botao variante="neutra" onClick={dialogo.aoFechar} disabled={carregando}>
-            Cancelar
+            {rotuloCancelar}
           </Botao>
           <Botao variante={varianteConfirmar} onClick={aoConfirmar} carregando={carregando}>
             {rotuloConfirmar}

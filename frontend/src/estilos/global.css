@@ -520,8 +520,10 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   }
 }
 
-/* No toque, as coordenadas são as do centro: uma cruz fina marca esse centro. */
-.leaflet-container.com-mira-central::after {
+/* No toque, as coordenadas são as do centro: uma cruz fina marca esse centro. Ao desenhar, marcar
+   um local ou redesenhar, a mesma cruz é a mira dos comandos "no centro" (mapa/Desenho.tsx). */
+.leaflet-container.com-mira-central::after,
+.leaflet-container.com-mira-de-desenho::after {
   content: '';
   position: absolute;
   z-index: var(--z-mira-do-mapa);
@@ -535,6 +537,11 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
     linear-gradient(var(--mapa-tinta), var(--mapa-tinta)) center / 100% 2px no-repeat;
   filter: drop-shadow(0 0 1px var(--mapa-halo)) drop-shadow(0 0 1px var(--mapa-halo));
   pointer-events: none;
+}
+/* A mira dos comandos é maior que a das coordenadas: é onde o vértice ou o local vai cair. */
+.leaflet-container.com-mira-de-desenho::after {
+  width: 28px;
+  height: 28px;
 }
 
 /* Legenda junto do mapa (mapa/LegendaDoMapa.tsx): quadro no canto de cima à direita, que também é

@@ -26,8 +26,10 @@ vi.mock('../mapa/MapaZoneamento', () => ({
   ),
 }));
 vi.mock('../mapa/Desenho', () => ({
-  DesenhoPoligono: () => null,
+  DesenhoArea: () => null,
   EdicaoPoligono: () => null,
+  VerticeAtual: () => null,
+  MiraDoCentro: () => null,
   MarcadorNovo: ({ posicao }: { posicao: { lat: number; lng: number } }) => (
     <p>
       Marcador em {posicao.lat}; {posicao.lng}
@@ -67,9 +69,10 @@ describe('PaginaMapa, na edição de um local', () => {
     );
 
     await editarAFatec();
-    expect(screen.getByText(/^Localização: -23,29521/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Latitude')).toHaveValue('-23,29521');
     await userEvent.click(screen.getByRole('button', { name: 'Clique no mapa' }));
-    expect(screen.getByText(/^Localização: -23,30000; -45,95000/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Latitude')).toHaveValue('-23,30000');
+    expect(screen.getByLabelText('Longitude')).toHaveValue('-45,95000');
     expect(screen.getByText('Marcador em -23.3; -45.95')).toBeInTheDocument();
 
     // Cancelada a edição, o painel volta a Consultar sem ter consultado o ponto clicado.

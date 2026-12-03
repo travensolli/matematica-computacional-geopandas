@@ -3,22 +3,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { juntarClasses } from '../utilitarios/classes';
 
-import { type Avisar, ContextoAvisos, type TipoAviso } from './avisos-contexto';
+import { type Avisar, ContextoAvisos, duracaoDoAviso, type TipoAviso } from './avisos-contexto';
 
 interface Aviso {
   id: number;
   mensagem: string;
   tipo: TipoAviso;
-}
-
-const DURACAO_MINIMA_MS = 4000;
-const DURACAO_MAXIMA_MS = 15_000;
-/* Uns 17 caracteres por segundo, ritmo de leitura confortável de um texto curto. */
-const MS_POR_CARACTERE = 60;
-
-/** Quanto um aviso de sucesso fica na tela: o tempo de lê-lo, com piso e teto. */
-export function duracaoDoAviso(mensagem: string): number {
-  return Math.min(DURACAO_MAXIMA_MS, DURACAO_MINIMA_MS + mensagem.length * MS_POR_CARACTERE);
 }
 
 function ItemAviso({ aviso, aoFechar }: { aviso: Aviso; aoFechar: (id: number) => void }) {

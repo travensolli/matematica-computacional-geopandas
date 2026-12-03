@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { duracaoDoAviso, ProvedorAvisos } from './Avisos';
+import { ProvedorAvisos } from './Avisos';
+import { duracaoDoAviso } from './avisos-contexto';
 import { type TipoAviso, useAvisar } from './avisos-contexto';
 
 function Gatilho({ mensagem, tipo }: { mensagem: string; tipo?: TipoAviso }) {

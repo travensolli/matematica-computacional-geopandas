@@ -119,7 +119,18 @@ def test_area_excluida_antes_da_resposta(cliente, monkeypatch):
     monkeypatch.setattr(cadastro, "editar_area", editar_e_perder)
     r = cliente.patch(f"/api/areas/{A}", json={"nome": "Centro"})
     assert r.status_code == 404
-    assert r.get_json()["erro"] == f"Registro {A} não encontrado."
+    assert r.get_json()["erro"] == f"Área {A} não encontrada."
+
+
+def test_local_excluido_antes_da_resposta(cliente, monkeypatch):
+    # O mesmo com um local: a mensagem usa o nome da interface, não o da camada.
+    def editar_e_perder(repo, estabelecimento_id, *_):
+        repo.remover("estabelecimentos", estabelecimento_id)
+
+    monkeypatch.setattr(cadastro, "editar_estabelecimento", editar_e_perder)
+    r = cliente.patch("/api/estabelecimentos/1", json={"nome": "Outro"})
+    assert r.status_code == 404
+    assert r.get_json()["erro"] == "Local 1 não encontrado."
 
 
 def test_escola_reclassifica_area_residencial(cliente):

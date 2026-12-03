@@ -21,7 +21,7 @@ def criar():
     """POST /api/areas: cadastra e devolve a área já classificada (201)."""
     dados = corpo(NovaArea)
     registro = cadastro.cadastrar_area(repositorio(), dados.nome, dados.geometry)
-    return linha_como_feature(areas_classificadas(), registro["id"]), 201
+    return linha_como_feature(areas_classificadas(), "areas", registro["id"]), 201
 
 
 @bp.patch("/<int:area_id>")
@@ -29,7 +29,7 @@ def editar(area_id: int):
     """PATCH /api/areas/<id>: renomeia ou redesenha a área."""
     dados = corpo(EdicaoArea)
     cadastro.editar_area(repositorio(), area_id, dados.nome, dados.geometry)
-    return linha_como_feature(areas_classificadas(), area_id)
+    return linha_como_feature(areas_classificadas(), "areas", area_id)
 
 
 @bp.delete("/<int:area_id>")

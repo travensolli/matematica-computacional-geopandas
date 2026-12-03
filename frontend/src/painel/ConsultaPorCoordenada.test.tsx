@@ -33,6 +33,8 @@ describe('ConsultaPorCoordenada', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Usar o centro do mapa' }));
     expect(aoConsultar).toHaveBeenCalledWith(-23.3, -45.966);
-    expect(screen.getByLabelText('Latitude')).toHaveValue('-23.30000');
+    // No mesmo formato que o campo pede ao digitar: vírgula decimal.
+    expect(screen.getByLabelText('Latitude')).toHaveValue('-23,30000');
+    expect(screen.getByLabelText('Longitude')).toHaveValue('-45,96600');
   });
 });

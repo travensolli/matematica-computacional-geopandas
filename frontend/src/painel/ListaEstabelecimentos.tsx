@@ -10,7 +10,9 @@ import { DialogoConfirmacao } from '../componentes/Dialogo';
 import { ROTULO_TIPO } from '../dominio/classes';
 import { mudancasDeClasse } from '../dominio/reclassificacao';
 import { COR_TIPO } from '../mapa/estilos';
+import { juntarClasses } from '../utilitarios/classes';
 import { contar } from '../utilitarios/formatar';
+import { erroGeral } from './erros';
 
 const LIMITE = 25;
 
@@ -63,9 +65,14 @@ export function ListaEstabelecimentos({
           (mudancas.length ? ` ${mudancas.join('; ')}.` : ''),
       );
       setExcluindo(null);
-    } catch (erro) {
-      avisar(erro instanceof Error ? erro.message : 'Não foi possível excluir.', 'erro');
+    } catch {
+      /* o erro aparece dentro do diálogo */
     }
+  }
+
+  function fecharDialogo() {
+    setExcluindo(null);
+    excluir.reset();
   }
 
   return (
@@ -90,8 +97,16 @@ export function ListaEstabelecimentos({
       <ul className="divide-y divide-linha">
         {exibidos.map((e) => {
           const p = e.properties;
+          const ativo = p.id === destacado;
           return (
-            <li key={p.id} className="flex items-center gap-2 py-1.5">
+            <li
+              key={p.id}
+              aria-current={ativo || undefined}
+              className={juntarClasses(
+                'flex items-center gap-2 py-1.5',
+                ativo && '-mx-1.5 rounded-controle bg-superficie-suave px-1.5',
+              )}
+            >
               <span
                 aria-hidden="true"
                 className="size-3 shrink-0 rounded-full"
@@ -118,13 +133,14 @@ export function ListaEstabelecimentos({
       </ul>
       <DialogoConfirmacao
         aberto={excluindo !== null}
-        aoFechar={() => setExcluindo(null)}
+        aoFechar={fecharDialogo}
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir “${excluindo?.properties.nome ?? ''}”?`}
         descricao="As áreas que o contêm são reclassificadas sem ele. A exclusão não pode ser desfeita."
         rotuloConfirmar="Excluir estabelecimento"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}
+        erro={erroGeral(excluir.error, [])}
       />
     </div>
   );

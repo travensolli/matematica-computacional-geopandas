@@ -1,5 +1,4 @@
 import L, { type Map as MapaLeaflet, type PathOptions } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import { GeoJSON, MapContainer, TileLayer } from 'react-leaflet';
 import type {
@@ -19,6 +18,7 @@ import {
   ZOOM_INICIAL,
 } from '../mapa/estilos';
 import { limitesDasAreas } from '../mapa/geometria';
+import { ControlesDoMapa } from '../mapa/ControlesDoMapa';
 import { escaparHtml } from '../utilitarios/html';
 
 const ESTILO_A: PathOptions = {
@@ -95,6 +95,7 @@ export function MapaOperacao({
       center={CENTRO_JACAREI}
       zoom={ZOOM_INICIAL}
       className="h-full w-full"
+      zoomControl={false}
     >
       <TileLayer url={FUNDO} attribution={ATRIBUICAO} maxZoom={19} />
       {municipio ? <GeoJSON data={municipio} style={ESTILO_MUNICIPIO} /> : null}
@@ -143,6 +144,7 @@ export function MapaOperacao({
           });
         }}
       />
+      <ControlesDoMapa />
     </MapContainer>
   );
 }

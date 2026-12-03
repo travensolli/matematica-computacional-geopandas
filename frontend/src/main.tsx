@@ -5,12 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { deveRepetir } from './api/cliente';
 import { App } from './App';
 import { ProvedorAvisos } from './componentes/Avisos';
 import { DefinicoesHachuras } from './componentes/Hachuras';
 
 const clienteConsultas = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: { retry: deveRepetir, staleTime: 30_000, refetchOnWindowFocus: false },
+  },
 });
 
 const raiz = document.getElementById('raiz');

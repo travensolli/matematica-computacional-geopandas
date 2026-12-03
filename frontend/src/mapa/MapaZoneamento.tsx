@@ -1,6 +1,5 @@
 import L, { type Map as MapaLeaflet } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GeoJSON, MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import type {
   ColecaoSobreposicoes,
@@ -8,6 +7,7 @@ import type {
   FeatureEstabelecimento,
   Municipio,
 } from '../api/esquemas';
+import { ControlesDoMapa } from './ControlesDoMapa';
 import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
 import { formatarNumero } from '../utilitarios/formatar';
 import { escaparHtml } from '../utilitarios/html';
@@ -36,12 +36,17 @@ export interface MapaZoneamentoProps {
   estabelecimentos?: FeatureEstabelecimento[];
   versaoEstabelecimentos?: number;
   sobreposicoes?: ColecaoSobreposicoes;
+  /** Versão da própria consulta das sobreposições, que pode chegar antes ou depois das áreas. */
+  versaoSobreposicoes?: number;
   municipio?: Municipio;
   camadas: CamadasVisiveis;
   destacadas?: readonly number[];
   pontoConsulta?: { lat: number; lng: number } | null;
   aoClicar?: (lat: number, lng: number) => void;
+  /** O clique no marcador chama esta função e segue para o mapa, que recebe a posição exata. */
   aoClicarEstabelecimento?: (id: number) => void;
+  /** Marcador realçado, o mesmo item destacado na lista do painel. */
+  estabelecimentoDestacado?: number | null;
   aoCriar?: (mapa: MapaLeaflet) => void;
   /** Cursor em cruz quando o clique no mapa marca algo. */
   cursorDeMira?: boolean;
@@ -65,6 +70,18 @@ function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) =
   return null;
 }
 
+/* Constante, e não `[]` no padrão do parâmetro: uma lista nova a cada renderização recriaria a
+   função de estilo, e o react-leaflet reaplicaria o estilo de todas as áreas. */
+const SEM_DESTAQUE: readonly number[] = [];
+
+function realcar(marcador: L.Marker, destacado: boolean) {
+  marcador
+    .getElement()
+    ?.querySelector('.marcador-estabelecimento')
+    ?.classList.toggle('destacado', destacado);
+  marcador.setZIndexOffset(destacado ? 1000 : 0);
+}
+
 function rotuloArea(feature: FeatureArea): string {
   const p = feature.properties;
   return `<strong>${escaparHtml(p.nome)}</strong><br>${escaparHtml(descreverClasses(p.classes))}`;
@@ -77,36 +94,54 @@ export function MapaZoneamento({
   estabelecimentos = [],
   versaoEstabelecimentos = 0,
   sobreposicoes,
+  versaoSobreposicoes = 0,
   municipio,
   camadas,
-  destacadas = [],
+  destacadas = SEM_DESTAQUE,
   pontoConsulta,
   aoClicar,
   aoClicarEstabelecimento,
+  estabelecimentoDestacado = null,
   aoCriar,
   cursorDeMira = false,
   rotulo,
   children,
 }: MapaZoneamentoProps) {
   const mapa = useRef<MapaLeaflet | null>(null);
+  const [instancia, setInstancia] = useState<MapaLeaflet | null>(null);
+  /* Os marcadores são criados pelo Leaflet, fora do React: as funções e o destaque atuais ficam
+     em refs, lidos no momento do clique ou da criação. */
   const clicarEstabelecimento = useRef(aoClicarEstabelecimento);
+  const destacado = useRef(estabelecimentoDestacado);
+  const marcadores = useRef(new Map<number, L.Marker>());
   useEffect(() => {
     clicarEstabelecimento.current = aoClicarEstabelecimento;
-  }, [aoClicarEstabelecimento]);
+    destacado.current = estabelecimentoDestacado;
+  }, [aoClicarEstabelecimento, estabelecimentoDestacado]);
 
   const registrar = useCallback(
-    (instancia: MapaLeaflet | null) => {
-      if (!instancia || mapa.current === instancia) return;
-      mapa.current = instancia;
-      instancia.getContainer().setAttribute('aria-label', rotulo);
-      aoCriar?.(instancia);
+    (novo: MapaLeaflet | null) => {
+      if (!novo || mapa.current === novo) return;
+      mapa.current = novo;
+      novo.getContainer().setAttribute('aria-label', rotulo);
+      setInstancia(novo);
+      aoCriar?.(novo);
     },
     [aoCriar, rotulo],
   );
 
+  /* A classe é a do próprio Leaflet: a regra dele vem depois da do cursor de arrastar e a vence.
+     Uma classe utilitária do Tailwind, numa camada de menor prioridade, perderia. O efeito depende
+     da instância porque o mapa só existe depois da primeira renderização. */
   useEffect(() => {
-    mapa.current?.getContainer().classList.toggle('cursor-crosshair', cursorDeMira);
-  }, [cursorDeMira]);
+    instancia?.getContainer().classList.toggle('leaflet-crosshair', cursorDeMira);
+  }, [instancia, cursorDeMira]);
+
+  useEffect(() => {
+    for (const [id, marcador] of marcadores.current) {
+      realcar(marcador, id === estabelecimentoDestacado);
+    }
+  }, [estabelecimentoDestacado]);
 
   const estilo = useCallback(
     (feature?: GeoJSON.Feature) => {
@@ -122,7 +157,7 @@ export function MapaZoneamento({
       center={CENTRO_JACAREI}
       zoom={ZOOM_INICIAL}
       className="h-full w-full"
-      zoomControl
+      zoomControl={false}
     >
       <TileLayer url={FUNDO} attribution={ATRIBUICAO} maxZoom={19} />
       {camadas.municipio && municipio ? (
@@ -143,7 +178,7 @@ export function MapaZoneamento({
       ) : null}
       {camadas.sobreposicoes && sobreposicoes ? (
         <GeoJSON
-          key={`sobreposicoes-${sobreposicoes.features.length}-${versaoAreas}`}
+          key={`sobreposicoes-${versaoSobreposicoes}`}
           data={sobreposicoes as GeoJSON.FeatureCollection}
           style={ESTILO_SOBREPOSICAO}
           onEachFeature={(feature, camada) => {
@@ -162,14 +197,21 @@ export function MapaZoneamento({
             { type: 'FeatureCollection', features: estabelecimentos } as GeoJSON.FeatureCollection
           }
           pointToLayer={(feature, posicao) => {
-            const tipo = (feature as FeatureEstabelecimento).properties.tipo;
-            return L.marker(posicao, {
+            const { id, tipo } = (feature as FeatureEstabelecimento).properties;
+            const marcador = L.marker(posicao, {
               keyboard: false,
+              /* O clique segue para o mapa, com a posição do marcador: consulta o ponto, marca o
+                 vértice do desenho ou posiciona o estabelecimento novo. */
+              bubblingMouseEvents: true,
               icon: L.divIcon({ className: '', html: htmlMarcador(tipo), iconSize: [22, 22] }),
             });
+            marcador.on('add', () => realcar(marcador, id === destacado.current));
+            marcadores.current.set(id, marcador);
+            return marcador;
           }}
           onEachFeature={(feature, camada) => {
             const p = (feature as FeatureEstabelecimento).properties;
+            camada.on('click', () => clicarEstabelecimento.current?.(p.id));
             camada.bindTooltip(
               `<strong>${escaparHtml(p.nome)}</strong><br>${ROTULO_TIPO[p.tipo]}`,
               {
@@ -190,6 +232,7 @@ export function MapaZoneamento({
         />
       ) : null}
       <OuvinteDeClique aoClicar={aoClicar} />
+      <ControlesDoMapa />
       {children}
     </MapContainer>
   );

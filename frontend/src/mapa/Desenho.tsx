@@ -73,11 +73,15 @@ export function DesenhoPoligono({
     };
     mapa.on('pm:drawstart', aoComecar);
     mapa.on('pm:create', aoCriar);
-    document.addEventListener('keydown', aoTeclar);
+    /* Só o Esc dado no mapa recomeça o desenho. Ouvido no documento inteiro, ele apagava os
+       vértices de quem estava com o foco no painel. Clicar no mapa já põe o foco nele: o Leaflet
+       foca o contêiner a cada clique. */
+    const conteiner = mapa.getContainer();
+    conteiner.addEventListener('keydown', aoTeclar);
     contar.current(0);
     iniciar();
     return () => {
-      document.removeEventListener('keydown', aoTeclar);
+      conteiner.removeEventListener('keydown', aoTeclar);
       mapa.off('pm:drawstart', aoComecar as unknown as L.LeafletEventHandlerFn);
       mapa.off('pm:create', aoCriar as unknown as L.LeafletEventHandlerFn);
       mapa.pm.disableDraw();

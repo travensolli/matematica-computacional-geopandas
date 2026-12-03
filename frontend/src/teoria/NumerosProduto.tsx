@@ -1,4 +1,5 @@
 import { useProduto } from '../api/consultas';
+import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { formatarInteiro } from '../utilitarios/formatar';
 
 function foraDeTodas(quantidade: number): string {
@@ -10,7 +11,16 @@ function foraDeTodas(quantidade: number): string {
 /** Os números do produto cartesiano com o cadastro atual. */
 export function NumerosProduto() {
   const produto = useProduto();
-  if (!produto.data) return null;
+  if (produto.isError) {
+    return (
+      <EstadoErro
+        titulo="Os números do cadastro atual não chegaram."
+        erro={produto.error}
+        aoTentarDeNovo={() => void produto.refetch()}
+      />
+    );
+  }
+  if (produto.isPending) return <Esqueleto rotulo="Contando os pares" linhas={2} />;
   const p = produto.data;
   return (
     <p className="prosa rounded-painel bg-superficie-suave p-3 text-sm">

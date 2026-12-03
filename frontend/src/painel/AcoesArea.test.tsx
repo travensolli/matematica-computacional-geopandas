@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,25 @@ describe('AcoesArea', () => {
     );
     expect(excluir).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('mostra o erro da exclusão dentro do diálogo, que continua aberto', async () => {
+    servidorMock.use(
+      http.delete('/api/areas/1', () =>
+        HttpResponse.json(
+          { erro: 'Registro 1 não encontrado.', campo: null, detalhes: [] },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderizar(<AcoesArea area={area} aoRedesenhar={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir Jardim Santa Maria' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir a área “Jardim Santa Maria”?' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir área' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent(
+      'Registro 1 não encontrado.',
+    );
+    expect(dialogo).toBeInTheDocument();
   });
 
   it('renomeia pelo diálogo', async () => {

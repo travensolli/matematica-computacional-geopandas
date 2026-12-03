@@ -18,6 +18,11 @@ function lerNumero(texto: string): number | null {
   return Number.isFinite(valor) ? valor : null;
 }
 
+/* No formato que o campo pede ao digitar, com vírgula decimal, e sem separador de milhar. */
+function paraCampo(grau: number): string {
+  return grau.toFixed(5).replace('.', ',');
+}
+
 /** Consulta sem clicar no mapa: digitando as coordenadas ou usando o centro do mapa. */
 export function ConsultaPorCoordenada({ aoConsultar, centroDoMapa }: ConsultaPorCoordenadaProps) {
   const id = useId();
@@ -39,8 +44,8 @@ export function ConsultaPorCoordenada({ aoConsultar, centroDoMapa }: ConsultaPor
   function usarCentro() {
     const centro = centroDoMapa();
     if (!centro) return;
-    setLat(centro.lat.toFixed(5));
-    setLng(centro.lng.toFixed(5));
+    setLat(paraCampo(centro.lat));
+    setLng(paraCampo(centro.lng));
     setErro(null);
     aoConsultar(centro.lat, centro.lng);
   }

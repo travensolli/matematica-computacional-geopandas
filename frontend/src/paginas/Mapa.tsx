@@ -2,7 +2,6 @@ import type { Map as MapaLeaflet } from 'leaflet';
 import { ChevronRight, Crosshair, MapPinPlus, Pentagon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GeoJSON } from 'react-leaflet';
-import { useSearchParams } from 'react-router';
 import {
   useAreas,
   useConsultaPonto,
@@ -16,11 +15,15 @@ import type {
   Poligono,
   TipoEstabelecimento,
 } from '../api/esquemas';
+import { Anuncio } from '../componentes/Anuncio';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
+import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { aparencia } from '../dominio/classes';
+import { useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
+import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
 import { type CamadasVisiveis, MapaZoneamento } from '../mapa/MapaZoneamento';
@@ -38,6 +41,7 @@ type Modo = 'consultar' | 'area' | 'estabelecimento';
 type Posicao = { lat: number; lng: number };
 
 const CASAS_URL = 6;
+const SEM_DESTAQUE: readonly number[] = [];
 
 const MODOS = [
   { valor: 'consultar' as const, rotulo: 'Consultar', icone: Crosshair },
@@ -78,7 +82,7 @@ function SecaoRecolhivel({ titulo, children }: { titulo: string; children: React
 
 export default function PaginaMapa() {
   useTituloPagina('Mapa');
-  const [parametros, setParametros] = useSearchParams();
+  const [parametros, mudarParametros] = useParametrosUrl();
   const ponto = useMemo(() => lerPonto(parametros), [parametros]);
 
   const areas = useAreas();
@@ -147,10 +151,10 @@ export default function PaginaMapa() {
   const consultar = useCallback(
     (lat: number, lng: number) => {
       setSelecionada(null);
-      setParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
+      mudarParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
       mapa.current?.panTo([lat, lng]);
     },
-    [setParametros],
+    [mudarParametros],
   );
 
   function selecionarArea(area: FeatureArea) {
@@ -183,15 +187,32 @@ export default function PaginaMapa() {
         ? (lat: number, lng: number) => setPosicaoNova({ lat, lng })
         : consultar;
 
-  const destacadas =
-    modo === 'consultar' && consulta.data
-      ? consulta.data.areas.map((a) => a.id)
-      : selecionada !== null
-        ? [selecionada]
-        : [];
+  /* Memorizada: uma lista nova a cada renderização faria o mapa reaplicar o estilo de todas as
+     áreas a cada tecla digitada no painel. */
+  const areasDaConsulta = consulta.data?.areas;
+  const destacadas = useMemo(
+    () =>
+      modo === 'consultar' && areasDaConsulta
+        ? areasDaConsulta.map((a) => a.id)
+        : selecionada !== null
+          ? [selecionada]
+          : SEM_DESTAQUE,
+    [modo, areasDaConsulta, selecionada],
+  );
+
+  /* O resumo da consulta para o leitor de tela. Com o ponto no texto, duas consultas seguidas de
+     mesmo resultado também são anunciadas. */
+  const anuncio =
+    modo === 'consultar' && !emRedesenho && consulta.data
+      ? `Ponto ${formatarCoordenada(consulta.data.ponto.lat)}; ${formatarCoordenada(consulta.data.ponto.lng)}: ${consulta.data.resumo}`
+      : '';
 
   return (
-    <div className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[minmax(21rem,25rem)_1fr] md:grid-rows-[minmax(0,1fr)]">
+    <div
+      data-painel-lateral
+      className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
+    >
+      <Anuncio texto={anuncio} />
       <aside
         aria-label="Painel do mapa"
         className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"
@@ -230,7 +251,7 @@ export default function PaginaMapa() {
                       carregando={consulta.isPending}
                       erro={consulta.error}
                       aoTentarDeNovo={() => void consulta.refetch()}
-                      aoLimpar={() => setParametros({})}
+                      aoLimpar={() => mudarParametros({ lat: null, lng: null })}
                     />
                   ) : (
                     <div className="rounded-painel border border-dashed border-linha-forte p-4">
@@ -294,6 +315,23 @@ export default function PaginaMapa() {
                 setCamadas((atual) => ({ ...atual, [chave]: visivel }))
               }
             />
+            {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
+            {sobreposicoes.isError ? (
+              <EstadoErro
+                titulo="As sobreposições não carregaram."
+                erro={sobreposicoes.error}
+                aoTentarDeNovo={() => void sobreposicoes.refetch()}
+                className="mt-3"
+              />
+            ) : null}
+            {municipio.isError ? (
+              <EstadoErro
+                titulo="O limite do município não carregou."
+                erro={municipio.error}
+                aoTentarDeNovo={() => void municipio.refetch()}
+                className="mt-3"
+              />
+            ) : null}
           </section>
 
           <section aria-labelledby="titulo-areas">
@@ -356,44 +394,50 @@ export default function PaginaMapa() {
             <span className="text-sm font-semibold text-link">Detalhes</span>
           </a>
         ) : null}
-        <MapaZoneamento
-          rotulo="Mapa de Jacareí com as áreas cadastradas"
-          areas={listaAreas}
-          versaoAreas={areas.dataUpdatedAt}
-          estabelecimentos={estabelecimentos.data?.features}
-          versaoEstabelecimentos={estabelecimentos.dataUpdatedAt}
-          sobreposicoes={sobreposicoes.data}
-          municipio={municipio.data}
-          camadas={camadas}
-          destacadas={destacadas}
-          pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
-          aoClicar={aoClicarMapa}
-          aoClicarEstabelecimento={setEstabelecimentoDestacado}
-          cursorDeMira={!emRedesenho}
-          aoCriar={(instancia) => {
-            mapa.current = instancia;
-            if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
-            enquadrar(instancia, listaAreas);
-          }}
-        >
-          {modo === 'area' && !emRedesenho && !rascunho ? (
-            <DesenhoPoligono
-              rodada={rodada}
-              pedidosDesfazer={pedidosDesfazer}
-              aoFechar={setRascunho}
-              aoMudarVertices={setVertices}
-            />
-          ) : null}
-          {modo === 'area' && rascunho ? (
-            <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
-          ) : null}
-          {emRedesenho ? (
-            <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
-          ) : null}
-          {modo === 'estabelecimento' && posicaoNova ? (
-            <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
-          ) : null}
-        </MapaZoneamento>
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+          <MapaZoneamento
+            rotulo="Mapa de Jacareí com as áreas cadastradas"
+            areas={listaAreas}
+            versaoAreas={areas.dataUpdatedAt}
+            estabelecimentos={estabelecimentos.data?.features}
+            versaoEstabelecimentos={estabelecimentos.dataUpdatedAt}
+            sobreposicoes={sobreposicoes.data}
+            versaoSobreposicoes={sobreposicoes.dataUpdatedAt}
+            municipio={municipio.data}
+            camadas={camadas}
+            destacadas={destacadas}
+            pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
+            aoClicar={aoClicarMapa}
+            aoClicarEstabelecimento={
+              modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
+            }
+            estabelecimentoDestacado={estabelecimentoDestacado}
+            cursorDeMira={!emRedesenho}
+            aoCriar={(instancia) => {
+              mapa.current = instancia;
+              if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
+              enquadrar(instancia, listaAreas);
+            }}
+          >
+            {modo === 'area' && !emRedesenho && !rascunho ? (
+              <DesenhoPoligono
+                rodada={rodada}
+                pedidosDesfazer={pedidosDesfazer}
+                aoFechar={setRascunho}
+                aoMudarVertices={setVertices}
+              />
+            ) : null}
+            {modo === 'area' && rascunho ? (
+              <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
+            ) : null}
+            {emRedesenho ? (
+              <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
+            ) : null}
+            {modo === 'estabelecimento' && posicaoNova ? (
+              <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
+            ) : null}
+          </MapaZoneamento>
+        </LimiteDeErro>
       </div>
     </div>
   );

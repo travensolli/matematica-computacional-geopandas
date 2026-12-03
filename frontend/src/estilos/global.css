@@ -1,4 +1,10 @@
+/* O CSS do Leaflet fica numa camada própria, entre a base e os componentes. Solto, ele chegava
+   depois deste arquivo, junto com o código do mapa, e vencia as regras de mesma especificidade:
+   o mapa ficava com a fonte e as cores do Leaflet. Na camada, as regras deste arquivo e as
+   utilidades do Tailwind vencem as dele, e o preflight continua abaixo, como antes. */
+@layer theme, base, leaflet, components, utilities;
 @import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css' layer(leaflet);
 @import './tokens.css';
 
 @custom-variant dark (&:where(.tema-escuro, .tema-escuro *));
@@ -108,6 +114,14 @@
   animation: surgir-fundo 150ms var(--ease-suave) both;
 }
 
+/* Avisos embaixo e ao centro. Nas telas com painel ao lado do mapa, o centro é o do mapa, para o
+   aviso não cobrir a lista do painel. */
+@media (width >= 48rem) {
+  body:has([data-painel-lateral]) .regiao-avisos {
+    left: var(--largura-painel);
+  }
+}
+
 /* Leaflet: controles e textos com a mesma tipografia e o mesmo foco do resto da interface. */
 .leaflet-container {
   font-family: var(--font-sans);
@@ -147,6 +161,69 @@
   box-shadow: none;
 }
 
+/* Zoom com as cores dos tokens, nos dois temas, e com o piso de alvo dos outros controles: 32 px
+   com mouse e 44 px no toque. A classe .leaflet-touch do Leaflet não serve para isso: ela aparece
+   em qualquer navegador com Pointer Events, mouse incluído. */
+.leaflet-bar {
+  border: 1px solid var(--color-linha-forte);
+  border-radius: var(--radius-controle);
+  box-shadow: var(--shadow-flutuante);
+  background-clip: padding-box;
+}
+.leaflet-bar a {
+  width: var(--alvo);
+  height: var(--alvo);
+  border-bottom-color: var(--color-linha);
+  background-color: var(--color-superficie);
+  color: var(--color-tinta);
+  font: 600 1.25rem / var(--alvo) var(--font-sans);
+  text-indent: 0;
+}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus-visible {
+  background-color: var(--color-superficie-suave);
+  color: var(--color-tinta);
+}
+.leaflet-bar a:first-child {
+  border-top-left-radius: var(--radius-controle);
+  border-top-right-radius: var(--radius-controle);
+}
+.leaflet-bar a:last-child {
+  border-bottom-left-radius: var(--radius-controle);
+  border-bottom-right-radius: var(--radius-controle);
+}
+.leaflet-bar a.leaflet-disabled {
+  background-color: var(--color-superficie);
+  color: var(--color-tinta-suave);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Popup como os outros painéis flutuantes, com o botão de fechar no piso de alvo. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-superficie);
+  color: var(--color-tinta);
+  box-shadow: var(--shadow-flutuante);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius-painel);
+}
+.leaflet-popup-content {
+  margin: 0.75rem calc(var(--alvo) + 0.25rem) 0.75rem 0.875rem;
+  font-size: 0.9rem;
+  line-height: var(--leading-interface);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  width: var(--alvo);
+  height: var(--alvo);
+  color: var(--color-tinta-suave);
+  font: 1.25rem / var(--alvo) var(--font-sans);
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: var(--color-tinta);
+}
+
 /* Marcador de estabelecimento: círculo na cor do tipo com o ícone do tipo. */
 .marcador-estabelecimento {
   display: grid;
@@ -157,6 +234,13 @@
   background: var(--cor);
   border: 2px solid var(--superficie);
   box-shadow: 0 1px 3px rgb(16 25 35 / 0.35);
+}
+/* O mesmo estabelecimento destacado na lista do painel: maior e com anel duplo. */
+.marcador-estabelecimento.destacado {
+  transform: scale(1.35);
+  box-shadow:
+    0 0 0 2px var(--superficie),
+    0 0 0 4px var(--tinta);
 }
 .marcador-estabelecimento.novo {
   width: 28px;

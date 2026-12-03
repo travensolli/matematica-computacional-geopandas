@@ -1,6 +1,7 @@
 import { ChevronRight, Code2 } from 'lucide-react';
 import type { Trecho } from '../api/esquemas';
 import { BlocoRolavel } from '../componentes/BlocoRolavel';
+import { dicaDeDesenvolvimento } from '../utilitarios/desenvolvimento';
 
 export interface TrechoCodigoProps {
   nomes: string[];
@@ -29,7 +30,8 @@ export function TrechoCodigo({ nomes, trechos, carregando, erro }: TrechoCodigoP
       <div className="space-y-3 border-t border-linha p-3">
         {erro ? (
           <p className="text-sm text-tinta-suave">
-            O código é lido do servidor, que não respondeu. Rode o backend para ver os trechos.
+            O código é lido do servidor, que não respondeu agora. Recarregue a página para tentar de
+            novo.{dicaDeDesenvolvimento('Rode o backend para ver os trechos.')}
           </p>
         ) : carregando ? (
           <p className="text-sm text-tinta-suave">Carregando o código do servidor…</p>

@@ -1,6 +1,6 @@
 import { ArrowLeftRight } from 'lucide-react';
 import { useEffect, useId } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation } from 'react-router';
 import {
   useAreas,
   useEstabelecimentos,
@@ -10,14 +10,18 @@ import {
 } from '../api/consultas';
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
 import { Botao } from '../componentes/Botao';
+import { Anuncio } from '../componentes/Anuncio';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
+import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
+import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { MapaOperacao } from '../operacoes/MapaOperacao';
 import { OPERACOES, ORDEM_OPERACOES } from '../operacoes/operacoes';
 import { ProdutoCartesiano } from '../operacoes/ProdutoCartesiano';
 import { RelacoesAreas } from '../operacoes/RelacoesAreas';
 import { ResultadoOperacaoCartao } from '../operacoes/ResultadoOperacao';
+import { contar, formatarNumero } from '../utilitarios/formatar';
 
 const OPCOES = ORDEM_OPERACOES.map((op) => ({
   valor: op,
@@ -28,16 +32,11 @@ const OPCOES = ORDEM_OPERACOES.map((op) => ({
 const CAMPO =
   'mt-1 min-h-toque w-full rounded-controle border border-linha-forte bg-superficie px-2 text-sm';
 
-function lerId(valor: string | null): number | null {
-  const numero = Number(valor);
-  return valor !== null && Number.isInteger(numero) ? numero : null;
-}
-
 export default function PaginaOperacoes() {
   useTituloPagina('Operações');
   const idCampoA = useId();
   const idCampoB = useId();
-  const [parametros, setParametros] = useSearchParams();
+  const [parametros, mudarParametros] = useParametrosUrl();
   const { hash } = useLocation();
 
   const areas = useAreas();
@@ -59,24 +58,26 @@ export default function PaginaOperacoes() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, areas.isSuccess]);
 
-  function mudar(valores: Record<string, string | number | null>) {
-    setParametros(
-      (atual) => {
-        const novos = new URLSearchParams(atual);
-        if (idA !== null && !novos.has('a')) novos.set('a', String(idA));
-        if (idB !== null && !novos.has('b')) novos.set('b', String(idB));
-        for (const [chave, valor] of Object.entries(valores)) {
-          if (valor === null) novos.delete(chave);
-          else novos.set(chave, String(valor));
-        }
-        return novos;
-      },
-      { replace: true },
-    );
+  /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. */
+  function mudar(valores: MudancaParametros) {
+    mudarParametros({
+      a: parametros.has('a') ? undefined : idA,
+      b: parametros.has('b') ? undefined : idB,
+      ...valores,
+    });
   }
 
+  const r = resultado.data;
+  const anuncio = r
+    ? `${OPERACOES[r.operacao].nome}: ${r.vazio ? 'conjunto vazio' : `${formatarNumero(r.area_km2)} km²`}, ${contar(r.estabelecimentos.length, 'local dentro', 'locais dentro')}.`
+    : '';
+
   return (
-    <div className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[minmax(22rem,27rem)_1fr] md:grid-rows-[minmax(0,1fr)]">
+    <div
+      data-painel-lateral
+      className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
+    >
+      <Anuncio texto={anuncio} />
       <aside
         aria-label="Painel de operações"
         className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"
@@ -164,7 +165,12 @@ export default function PaginaOperacoes() {
                 aoTentarDeNovo={() => void resultado.refetch()}
                 estabelecimentos={estabelecimentos.data?.features}
               />
-              <RelacoesAreas relacoes={relacoes.data} />
+              <RelacoesAreas
+                relacoes={relacoes.data}
+                carregando={relacoes.isPending}
+                erro={relacoes.error}
+                aoTentarDeNovo={() => void relacoes.refetch()}
+              />
             </>
           ) : lista.length >= 2 ? (
             <EstadoVazio titulo="Escolha duas áreas que existam.">
@@ -177,13 +183,15 @@ export default function PaginaOperacoes() {
       </aside>
 
       <div className="relative order-1 h-[50dvh] md:order-2 md:h-auto">
-        <MapaOperacao
-          areaA={areaA}
-          areaB={areaB}
-          resultado={resultado.data}
-          estabelecimentos={estabelecimentos.data?.features}
-          municipio={municipio.data}
-        />
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+          <MapaOperacao
+            areaA={areaA}
+            areaB={areaB}
+            resultado={resultado.data}
+            estabelecimentos={estabelecimentos.data?.features}
+            municipio={municipio.data}
+          />
+        </LimiteDeErro>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 """Onde pôr o nome de cada área no mapa.
 
-O mapa desenha as áreas da maior para a menor (empate pelo id), e cada uma cobre as que vieram
-antes. O rótulo de uma área vai para a parte dela que fica à vista,
+O cálculo supõe que o mapa desenhe as áreas da maior para a menor (empate pelo id), cada uma
+cobrindo as que vieram antes; o mapa precisa seguir essa ordem. O rótulo de uma área vai para a
+parte dela que fica à vista,
 
     visível(a) = a − ⋃ {b ∈ A | b é desenhada depois de a e b ∩ a ≠ ∅},
 

@@ -88,13 +88,15 @@ geodésica fica cerca de 0,056% acima da medida em SIRGAS 2000 / UTM 23S, e a do
 (`area_m2`, `area_km2` com uma casa) são medidos da mesma forma. O UTM 23S ficou só para construir
 geometrias com distâncias em metros, como o buffer de 1 km da semente.
 
-**Ponto do rótulo.** O mapa desenha as áreas da maior para a menor (`area_m2` decrescente, `id`
-crescente no empate), e cada uma cobre as anteriores. O rótulo de uma área vai para o ponto mais
+**Ponto do rótulo.** O cálculo supõe que o mapa desenhe as áreas da maior para a menor
+(`area_m2` decrescente, `id` crescente no empate), cada uma cobrindo as anteriores; o mapa precisa
+seguir essa ordem para o rótulo cair na parte que se vê. O rótulo de uma área vai para o ponto mais
 afastado das bordas (`shapely.ops.polylabel`) da parte dela que fica à vista: a área menos a união
 das que são desenhadas por cima e a cruzam. Se essa parte se divide, vale a maior; se some, vale
 a área inteira. A longitude é escalada por cos φ antes do cálculo, para o "mais afastado" valer
-em metros. Na semente, os rótulos do Raio de 1 km, do Entorno da Fatec e do Parque da Cidade, que
-são aninhados, ficam a mais de 600 m um do outro.
+em metros. O ponto só é calculado nas rotas de `/api/areas`; a consulta de ponto não o usa. Na
+semente, os rótulos do Raio de 1 km, do Entorno da Fatec e do Parque da Cidade, que são
+aninhados, ficam a mais de 600 m um do outro.
 
 **Metadados.** `GET /api/metadados` devolve `dados/semente/metadados.json`, lido e validado uma
 vez, quando a aplicação é criada, sempre da pasta da semente (`ZONEAMENTO_SEMENTE`) e nunca do
@@ -261,8 +263,10 @@ uv run python scripts/montar_semente.py        # remonta dados/semente/
 O `baixar_fontes.py` pede ao IBGE a malha municipal de 2022 com o período explícito, para o limite
 não mudar sozinho quando sair uma malha nova, e guarda os metadados dela. O `montar_semente.py`
 grava também `metadados.json`, com o `timestamp_osm_base` das respostas da Overpass como data da
-extração. O `municipio.geojson` é copiado para o cadastro em uso junto com as outras camadas:
-quem já tem o volume do Docker continua com o limite antigo depois de uma semente nova, até rodar
+extração. A data da montagem é a constante `MONTADA_EM` do script, atualizada à mão a cada
+remontagem com dados novos: o script para se a Overpass trouxer uma data posterior a ela. O
+`municipio.geojson` é copiado para o cadastro em uso junto com as outras camadas: quem já tem o
+volume do Docker continua com o limite antigo depois de uma semente nova, até rodar
 `semear --reset`.
 
 ## Testes e qualidade

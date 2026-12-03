@@ -69,8 +69,17 @@ const NUMERO_CSV = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 3,
 });
 
+/**
+ * Um texto que começa com =, +, -, @, tabulação ou retorno a planilha lê como fórmula. Os nomes
+ * são digitados por qualquer pessoa, então ganham um apóstrofo na frente, como recomenda a OWASP
+ * (CSV injection): a planilha mostra o texto, e não o resultado da fórmula. Números ficam fora:
+ * -2,5 é um número negativo, não uma fórmula.
+ */
+const INICIO_DE_FORMULA = /^[=+\-@\t\r]/;
+
 function celula(valor: unknown): string {
-  const texto =
+  const ehTexto = typeof valor === 'string' || Array.isArray(valor);
+  const bruto =
     valor === null || valor === undefined
       ? ''
       : typeof valor === 'number'
@@ -82,6 +91,7 @@ function celula(valor: unknown): string {
           : Array.isArray(valor)
             ? valor.join(', ')
             : String(valor);
+  const texto = ehTexto && INICIO_DE_FORMULA.test(bruto) ? `'${bruto}` : bruto;
   return /[;"\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 

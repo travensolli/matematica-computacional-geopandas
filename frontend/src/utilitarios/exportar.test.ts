@@ -53,6 +53,24 @@ describe('exportar as áreas (5.7)', () => {
     expect(linha).toContain(';sim;');
   });
 
+  it('CSV: um texto que a planilha leria como fórmula vai como texto (OWASP)', () => {
+    const comNome = (nome: string, area_m2 = 10) =>
+      areasEmCsv([{ ...areas[0]!, properties: { ...areas[0]!.properties, nome, area_m2 } }]).split(
+        '\r\n',
+      )[1]!;
+    expect(comNome('=1+1')).toContain(";'=1+1;");
+    expect(comNome('+5')).toContain(";'+5;");
+    expect(comNome('-5')).toContain(";'-5;");
+    expect(comNome('@SOMA(A1)')).toContain(";'@SOMA(A1);");
+    expect(comNome('\tx')).toContain(";'\tx;");
+    expect(comNome('=HYPERLINK("http://exemplo.invalido";"clique")')).toContain(
+      `;"'=HYPERLINK(""http://exemplo.invalido"";""clique"")";`,
+    );
+    // Números negativos são números, não fórmulas: ficam como estão.
+    expect(comNome('Centro', -2.5)).toContain(';Centro;');
+    expect(comNome('Centro', -2.5)).toContain(';-2,5;');
+  });
+
   it('WKT de multipolígono', () => {
     expect(
       emWkt({

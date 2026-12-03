@@ -15,6 +15,7 @@ import type {
   Poligono,
   TipoEstabelecimento,
 } from '../api/esquemas';
+import { ImprimirCarta } from '../carta/ImprimirCarta';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
@@ -27,7 +28,7 @@ import { usePainelComMapa } from '../layout/painel-com-mapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
-import { CAMADAS_INICIAIS, type CamadasVisiveis } from '../mapa/camadas';
+import { CAMADAS_INICIAIS, type CamadasVisiveis, todosIguais } from '../mapa/camadas';
 import { centrar, enquadrar } from '../mapa/enquadramento';
 import { LegendaZoneamento } from '../mapa/LegendaZoneamento';
 import { MapaZoneamento } from '../mapa/MapaZoneamento';
@@ -256,7 +257,13 @@ export default function PaginaMapa() {
             camadas={camadas}
             destacadas={destacadas}
             selecionada={selecionada}
-            legenda={<LegendaZoneamento camadas={camadas} aoMudar={setCamadas} />}
+            legenda={
+              <LegendaZoneamento
+                camadas={camadas}
+                aoMudar={setCamadas}
+                rodape={<ImprimirCarta />}
+              />
+            }
             pontoConsulta={modoAtivo === 'consultar' && !emRedesenho ? ponto : null}
             aoClicar={aoClicarMapa}
             aoClicarEstabelecimento={
@@ -416,6 +423,13 @@ export default function PaginaMapa() {
               areas={areas.data.features}
               selecionada={selecionada}
               aoSelecionar={selecionarArea}
+              aparencias={camadas.aparencias}
+              aoMostrarTodas={() =>
+                setCamadas((atuais) => ({
+                  ...atuais,
+                  aparencias: todosIguais(atuais.aparencias, true),
+                }))
+              }
               acoes={(area) => (
                 <AcoesArea
                   area={area}

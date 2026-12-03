@@ -19,12 +19,38 @@ describe('ListaAreas', () => {
     );
   });
 
-  it('filtra por classe e avisa quantas restaram', async () => {
-    renderizar(<ListaAreas areas={areas} selecionada={null} aoSelecionar={() => {}} />);
-    await userEvent.selectOptions(screen.getByLabelText('Filtrar áreas por classe'), 'misto');
+  it('segue as classes ligadas na legenda do mapa e oferece mostrar todas', async () => {
+    const aoMostrarTodas = vi.fn();
+    const soMisto = {
+      escolar: false,
+      industrial: false,
+      residencial: false,
+      misto: true,
+      nenhuma: false,
+    };
+    renderizar(
+      <ListaAreas
+        areas={areas}
+        selecionada={null}
+        aoSelecionar={() => {}}
+        aparencias={soMisto}
+        aoMostrarTodas={aoMostrarTodas}
+      />,
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     const lista = screen.getByRole('list');
     expect(within(lista).getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByText('1 área exibida de 5')).toBeInTheDocument();
+    expect(
+      screen.getByText('1 área à vista de 5: as outras classes estão desligadas na legenda.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar todas' }));
+    expect(aoMostrarTodas).toHaveBeenCalledOnce();
+  });
+
+  it('com todas as classes ligadas, só conta as áreas', () => {
+    renderizar(<ListaAreas areas={areas} selecionada={null} aoSelecionar={() => {}} />);
+    expect(screen.getByText('5 áreas')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mostrar todas' })).not.toBeInTheDocument();
   });
 
   it('escolhe uma área e marca a selecionada', async () => {

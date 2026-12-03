@@ -4,6 +4,7 @@ import { useMap } from 'react-leaflet';
 import { juntarClasses } from '../utilitarios/classes';
 import { ControleReact } from './ControleReact';
 import { FUNDOS, useFundoDoMapa } from './fundos';
+import { SobreOMapa } from './SobreOMapa';
 
 const CHAVE = 'legenda-do-mapa';
 /** Abaixo dessa largura de mapa, a legenda começa recolhida num botão (a folha do celular). */
@@ -133,7 +134,7 @@ function SeletorDeFundo() {
 
 export interface LegendaDoMapaProps {
   children: ReactNode;
-  /** Abaixo dos grupos e do mapa base: "Sobre o mapa". */
+  /** Ações ao lado de "Sobre o mapa", no pé do quadro: na tela Mapa, "Imprimir carta". */
   rodape?: ReactNode;
 }
 
@@ -198,7 +199,10 @@ export function LegendaDoMapa({ children, rodape }: LegendaDoMapaProps) {
         >
           {children}
           <SeletorDeFundo />
-          {rodape}
+          <div className="legenda-rodape">
+            <SobreOMapa />
+            {rodape}
+          </div>
         </div>
       </div>
     </ControleReact>

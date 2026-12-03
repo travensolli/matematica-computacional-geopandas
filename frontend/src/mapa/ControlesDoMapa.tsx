@@ -1,6 +1,6 @@
 import type L from 'leaflet';
 import { Maximize, Shapes } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ScaleControl, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
 import { ControleReact } from './ControleReact';
 import { Coordenadas } from './Coordenadas';
@@ -88,6 +88,24 @@ function PosicaoDasFontes() {
 }
 
 /**
+ * O tipo de mapa, à vista e fora da legenda: embaixo à direita, acima das fontes. No mapa estreito
+ * as fontes descem para o canto esquerdo e ocupam a largura toda do pé (PosicaoDasFontes): o
+ * seletor sobe então para o canto de cima à direita, abaixo do botão da legenda, e abre para baixo.
+ */
+function TipoDeMapa() {
+  const mapa = useMap();
+  const [estreito, setEstreito] = useState(() => mapa.getSize().x < LARGURA_FONTES_NO_CANTO);
+  useMapEvents({
+    resize: () => setEstreito(mapa.getSize().x < LARGURA_FONTES_NO_CANTO),
+  });
+  return (
+    <ControleReact posicao={estreito ? 'topright' : 'bottomright'} classe="controle-tipo-de-mapa">
+      <MenuTipoDeMapa />
+    </ControleReact>
+  );
+}
+
+/**
  * Os elementos do mapa, cada canto com uma função, igual nas duas telas (3.4.1): em cima à
  * esquerda, a navegação (zoom, enquadrar) e o norte; em cima à direita, a legenda; embaixo à
  * esquerda, a escala e as coordenadas; embaixo à direita, o tipo de mapa e as fontes. Os títulos do zoom viram o
@@ -111,10 +129,7 @@ export function ControlesDoMapa(props: ControlesDoMapaProps) {
           figura redimensionada. A coordenada, montada depois, fica acima dela no canto. */}
       <ScaleControl position="bottomleft" imperial={false} maxWidth={120} />
       <Coordenadas />
-      {/* O tipo de mapa, à vista e fora da legenda: embaixo à direita, acima das fontes. */}
-      <ControleReact posicao="bottomright" classe="controle-tipo-de-mapa">
-        <MenuTipoDeMapa />
-      </ControleReact>
+      <TipoDeMapa />
       <PosicaoDasFontes />
     </>
   );

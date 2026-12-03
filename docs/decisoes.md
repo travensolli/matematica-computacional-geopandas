@@ -596,3 +596,29 @@ sempre a opção mais fiel ao texto original.
   fórmulas que mais importam.
 - **Consequência:** cada fórmula vira uma parada de Tab na Teoria. As notações do painel do mapa
   (o resultado da consulta) ganham a dica depois da fase 5, que mexe nesses arquivos.
+
+## 2026-12-03: revisão do seletor de tipo de mapa e da dica "Como se lê"
+
+- **Contexto:** a revisão das duas entregas anteriores achou falhas reais: no mapa estreito, o
+  seletor aberto cobria as fontes do mapa; o Tab do botão aberto não chegava às opções, que
+  vinham antes dele no DOM; a faixa de falha do mapa base ficava por cima das opções. Na dica, o
+  leitor automático lia `∀x (…)` como função ("para todo x de x…"), perdia o agrupamento dos
+  parênteses e não fazia as contrações; a dica subia por cima do cabeçalho fixo, ficava no ar
+  quando a fórmula rolava para fora do painel e fechava ao perder o foco com o ponteiro em cima.
+- **Decisão:**
+  - O seletor de tipo de mapa vai para o canto de cima, à direita, quando o mapa é estreito (a
+    mesma largura em que as fontes vão para a esquerda), e no DOM o botão vem antes das opções;
+    só a ordem visual muda. Aberto, ele fica acima da legenda e da faixa de falha.
+  - O leitor automático divide a fórmula pela precedência (↔, →, ∨, ∧, relações, operações) e lê
+    as operações como frase ("a união de A e B"); lê os quantificadores ("para todo a de A, …",
+    "existe x tal que …"); contrai a preposição só com o artigo que ele mesmo gerou ("pertence à
+    união"), nunca com a variável a; e começa com maiúscula quando a frase começa com uma
+    palavra.
+  - A dica não sobe por cima do cabeçalho, some quando o gatilho sai de vista e não fecha ao
+    perder o foco com o ponteiro sobre ela. O anel de foco do gatilho é desenhado por dentro,
+    porque o bloco com rolagem da fórmula cortaria o de fora. A descrição acessível fica num
+    portal em `body`, fora do conteúdo de quem contém a notação.
+  - As relações de Operações (A = B, A ⊆ B, A ⊂ B, A ∩ B = ∅) e os elementos de P(T) na tabela
+    das partes ganham a dica. Letras soltas (A, B, U) não ganham: a leitura seria a própria letra.
+- **Consequência:** a leitura de "A Δ B" passa a ser "diferença simétrica entre A e B", e as
+  fórmulas novas que alguém escrever sem leitura à mão já saem em português corrido.

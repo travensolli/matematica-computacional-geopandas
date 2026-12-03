@@ -24,6 +24,8 @@ describe('como se lê uma fórmula', () => {
     const formulas = [
       ...CONCEITOS.flatMap((c) => c.formulas),
       ...Object.values(OPERACOES).flatMap((o) => [o.formula, o.simbolo]),
+      // As relações de RelacoesAreas.tsx
+      ...['A = B', 'A ⊆ B', 'B ⊆ A', 'A ⊂ B', 'B ⊂ A', 'A ∩ B = ∅'],
     ];
     expect(formulas.filter((f) => !fixas.has(f))).toEqual([]);
   });
@@ -48,7 +50,31 @@ describe('como se lê uma fórmula', () => {
     expect(lerAutomaticamente('{ 1 , 2 , 3 }')).toBe('o conjunto formado por 1, 2 e 3');
     expect(lerAutomaticamente('y ∈ [ −90 , 90 ]')).toBe('y pertence ao intervalo de menos 90 a 90');
     expect(lerAutomaticamente('#A ∪ B# = 2^3')).toBe(
-      'a cardinalidade de A união B é igual a 2 elevado a 3',
+      'a cardinalidade da união de A e B é igual a 2 elevado a 3',
     );
+  });
+});
+
+it('lê os elementos de P(T) da tabela das partes', () => {
+  expect(lerFormula('{escola, residência}')).toBe('O conjunto formado por escola e residência.');
+  expect(lerFormula('∅')).toBe('O conjunto vazio.');
+});
+
+describe('o leitor automático, em frases inteiras', () => {
+  it.each([
+    ['∀ a ∈ A : a ⊆ U', 'Para todo a de A, a é subconjunto de U.'],
+    ['∃x ( x ∈ A ∧ x ∉ B )', 'Existe x tal que x pertence a A e x não pertence a B.'],
+    ['∃ e ∈ E : e ∈ a', 'Existe e em E tal que e pertence a a.'],
+    ['( A ∪ B ) ∩ C = ∅', 'A intersecção da união de A e B com C é igual ao conjunto vazio.'],
+    ['x ∈ A ∪ B ∪ C', 'x pertence à união de A, B e C.'],
+    ['x ∈ A − B', 'x pertence a A menos B.'],
+    ['A Δ ( B ∪ C )', 'A diferença simétrica entre A e a união de B e C.'],
+    ['A ⊆ B → A ∩ B = A', 'Se A é subconjunto de B, então a intersecção de A e B é igual a A.'],
+    ['#A# + #B#', 'A cardinalidade de A mais a cardinalidade de B.'],
+    ['∅ ⊆ A', 'O conjunto vazio é subconjunto de A.'],
+    ['classes(p) ⊆ T', 'Classes de p é subconjunto de T.'],
+    ['T(a) = ∅', 'T de a é igual ao conjunto vazio.'],
+  ])('%s', (formula, leitura) => {
+    expect(lerFormula(formula)).toBe(leitura);
   });
 });

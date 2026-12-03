@@ -15,11 +15,11 @@ function montar() {
   return screen.getByText('p ∈ A');
 }
 
-describe('Dica', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
+describe('Dica', () => {
   it('a leitura é a descrição acessível do gatilho, mesmo fechada', () => {
     const gatilho = montar();
     expect(gatilho).toHaveAccessibleDescription('p pertence a A.');
@@ -80,6 +80,24 @@ describe('Dica', () => {
   });
 });
 
+describe('Dica e o ponteiro', () => {
+  it('perder o foco com o ponteiro sobre a dica não a fecha; sair com o ponteiro fecha', async () => {
+    const usuario = userEvent.setup();
+    const gatilho = montar();
+    await usuario.tab();
+    expect(gatilho).toHaveFocus();
+    const dica = screen.getByRole('tooltip');
+    fireEvent.pointerEnter(dica, { pointerType: 'mouse' });
+    act(() => gatilho.blur());
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+    vi.useFakeTimers();
+    fireEvent.pointerLeave(dica, { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+});
+
 describe('Dica na rolagem', () => {
   it('continua aberta quando a página rola, como faz o foco do teclado', async () => {
     const usuario = userEvent.setup();
@@ -87,5 +105,32 @@ describe('Dica na rolagem', () => {
     await usuario.tab();
     fireEvent.scroll(window);
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  });
+
+  it('se esconde quando o gatilho rola para baixo do cabeçalho fixo, e volta depois', async () => {
+    const usuario = userEvent.setup();
+    const cabecalho = document.createElement('header');
+    cabecalho.style.position = 'sticky';
+    cabecalho.getBoundingClientRect = () => new DOMRect(0, 0, 800, 64);
+    document.body.prepend(cabecalho);
+    try {
+      const gatilho = montar();
+      let topo = 200;
+      gatilho.getBoundingClientRect = () => new DOMRect(100, topo, 60, 20);
+      await usuario.tab();
+      const dica = screen.getByRole('tooltip');
+      expect(dica.style.visibility).toBe('visible');
+
+      topo = 30; // por baixo do cabeçalho
+      fireEvent.scroll(window);
+      expect(dica.style.visibility).toBe('hidden');
+
+      topo = 300;
+      fireEvent.scroll(window);
+      expect(dica.style.visibility).toBe('visible');
+      expect(Number.parseFloat(dica.style.top)).toBeGreaterThanOrEqual(64);
+    } finally {
+      cabecalho.remove();
+    }
   });
 });

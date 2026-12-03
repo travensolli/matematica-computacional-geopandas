@@ -309,3 +309,34 @@ describe('PainelMapa: redesenho sem mouse (4.3.4)', () => {
     );
   });
 });
+
+describe('PainelMapa: sobreposições em texto (5.2)', () => {
+  it('lista A ∩ B com a área e leva ao mapa, ligando a camada', async () => {
+    const controle = controleFalso();
+    renderizar(<Banca controle={controle} />, { rota: '/mapa' });
+    const lista = await screen.findByRole('list', { name: 'Sobreposições entre áreas' });
+    const item = within(lista).getByRole('listitem');
+    expect(item).toHaveTextContent('Jardim Santa Maria ∩ Corredor misto');
+    expect(item).toHaveTextContent('5.400 m²');
+    await userEvent.click(
+      within(item).getByRole('button', {
+        name: 'Mostrar a sobreposição de Jardim Santa Maria e Corredor misto no mapa',
+      }),
+    );
+    const [limites, opcoes] = vi.mocked(controle.enquadrar).mock.calls[0]!;
+    expect(opcoes).toEqual({ margem: 40, maxZoom: 18 });
+    expect(limites?.flat().map((grau) => Math.round(grau * 1000) / 1000)).toEqual([
+      -23.31, -45.965, -23.305, -45.96,
+    ]);
+  });
+
+  it('diz quando nenhuma área se sobrepõe', async () => {
+    servidorMock.use(
+      http.get('/api/sobreposicoes', () =>
+        HttpResponse.json({ type: 'FeatureCollection', features: [] }),
+      ),
+    );
+    renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    expect(await screen.findByText('Nenhuma área se sobrepõe a outra.')).toBeInTheDocument();
+  });
+});

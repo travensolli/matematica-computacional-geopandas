@@ -3,6 +3,7 @@ import { useTrechos } from '../api/consultas';
 import { BotaoLink } from '../componentes/Botao';
 import { Amostra } from '../componentes/MarcaClasse';
 import type { Aparencia } from '../dominio/classes';
+import { useRolarAteAncora } from '../hooks/ancora';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { CONCEITOS } from '../teoria/conceitos';
 import { FiguraAbertura } from '../teoria/FiguraAbertura';
@@ -37,6 +38,9 @@ const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string
 export function PaginaTeoria() {
   useTituloPagina('Teoria');
   const trechos = useTrechos();
+  /* Os links de ajuda do mapa levam a um conceito (/#interseccao); o código dos conceitos chega
+     depois e empurra a página, e a rolagem é refeita. */
+  useRolarAteAncora(trechos.isPending);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16">
@@ -68,7 +72,7 @@ export function PaginaTeoria() {
       </section>
 
       <section aria-labelledby="titulo-regra" className="border-t-2 border-tinta py-10">
-        <h2 id="titulo-regra" className="text-secao font-bold">
+        <h2 id="titulo-regra" className="scroll-mt-20 text-secao font-bold">
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">

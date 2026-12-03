@@ -11,9 +11,9 @@ test('no mapa, a falha das sobreposições aparece no painel', async ({ page }) 
     rota.fulfill({ status: 500, json: { ...ERRO, detalhes: [] } }),
   );
   await abrirMapa(page);
-  const camadas = page.getByRole('region', { name: 'Camadas do mapa' });
-  await expect(camadas.getByRole('alert')).toContainText('As sobreposições não carregaram.');
-  await expect(camadas.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  const secao = page.getByRole('region', { name: 'Sobreposições' });
+  await expect(secao.getByRole('alert')).toContainText('As sobreposições não carregaram.');
+  await expect(secao.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 });
 
 test('em Operações, a falha das relações entre A e B não fica carregando para sempre', async ({

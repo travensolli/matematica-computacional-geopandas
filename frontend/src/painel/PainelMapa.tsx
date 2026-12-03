@@ -45,6 +45,7 @@ import { FormEstabelecimento } from './FormEstabelecimento';
 import { FormRedesenho } from './FormRedesenho';
 import { ListaAreas } from './ListaAreas';
 import { ListaEstabelecimentos } from './ListaEstabelecimentos';
+import { ListaSobreposicoes, type Sobreposicao } from './ListaSobreposicoes';
 import { ResultadoConsulta } from './ResultadoConsulta';
 
 type Colecao = z.output<typeof ColecaoAreasSchema>;
@@ -178,6 +179,15 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
   function selecionarArea(area: FeatureArea) {
     selecionar(area.properties.id);
     controle.enquadrar(limitesDasGeometrias([area.geometry]), { margem: 40, maxZoom: 17 });
+    mostrarMapa();
+  }
+
+  /** A sobreposição enquadrada, com a camada ligada: desligada na legenda, nada se veria. */
+  function mostrarSobreposicao(sobreposicao: Sobreposicao) {
+    if (!estado.camadas.sobreposicoes) {
+      despachar({ tipo: 'mudar-camadas', camadas: { ...estado.camadas, sobreposicoes: true } });
+    }
+    controle.enquadrar(limitesDasGeometrias([sobreposicao.geometry]), { margem: 40, maxZoom: 18 });
     mostrarMapa();
   }
 
@@ -457,22 +467,13 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
       )}
 
       {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
-      {sobreposicoes.isError || municipio.isError ? (
+      {municipio.isError ? (
         <section aria-label="Camadas do mapa" className="space-y-3">
-          {sobreposicoes.isError ? (
-            <EstadoErro
-              titulo="As sobreposições não carregaram."
-              erro={sobreposicoes.error}
-              aoTentarDeNovo={() => void sobreposicoes.refetch()}
-            />
-          ) : null}
-          {municipio.isError ? (
-            <EstadoErro
-              titulo="O limite do município não carregou."
-              erro={municipio.error}
-              aoTentarDeNovo={() => void municipio.refetch()}
-            />
-          ) : null}
+          <EstadoErro
+            titulo="O limite do município não carregou."
+            erro={municipio.error}
+            aoTentarDeNovo={() => void municipio.refetch()}
+          />
         </section>
       ) : null}
 
@@ -499,6 +500,26 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
                 aoExcluida={excluiuArea}
               />
             )}
+          />
+        )}
+      </section>
+
+      <section aria-labelledby="titulo-sobreposicoes" className="space-y-2">
+        <h2 id="titulo-sobreposicoes" className="font-bold">
+          Sobreposições
+        </h2>
+        {sobreposicoes.isError ? (
+          <EstadoErro
+            titulo="As sobreposições não carregaram."
+            erro={sobreposicoes.error}
+            aoTentarDeNovo={() => void sobreposicoes.refetch()}
+          />
+        ) : sobreposicoes.isPending ? (
+          <Esqueleto rotulo="Carregando as sobreposições" linhas={2} />
+        ) : (
+          <ListaSobreposicoes
+            sobreposicoes={sobreposicoes.data.features}
+            aoMostrar={mostrarSobreposicao}
           />
         )}
       </section>

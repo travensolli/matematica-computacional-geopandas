@@ -1,6 +1,5 @@
 import { ArrowLeftRight } from 'lucide-react';
-import { useEffect, useId } from 'react';
-import { useLocation } from 'react-router';
+import { useId } from 'react';
 import {
   useAreas,
   useEstabelecimentos,
@@ -14,6 +13,7 @@ import { Selecao } from '../componentes/Campo';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
+import { useRolarAteAncora } from '../hooks/ancora';
 import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { PainelComMapa } from '../layout/PainelComMapa';
@@ -44,7 +44,6 @@ export default function PaginaOperacoes() {
   const idCampoB = useId();
   const [parametros, mudarParametros] = useParametrosUrl();
   const painel = usePainelComMapa();
-  const { hash } = useLocation();
 
   const areas = useAreas();
   const estabelecimentos = useEstabelecimentos();
@@ -61,9 +60,7 @@ export default function PaginaOperacoes() {
   const resultado = useOperacao(escolhidas ? idA : null, escolhidas ? idB : null, operacao);
   const relacoes = useRelacoes(escolhidas ? idA : null, escolhidas ? idB : null);
 
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, areas.isSuccess]);
+  useRolarAteAncora(areas.isSuccess);
 
   /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. O
      resultado muda no mapa: com o painel em tela cheia, ele volta para a metade. */

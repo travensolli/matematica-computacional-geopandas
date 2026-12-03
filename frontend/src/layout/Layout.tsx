@@ -44,7 +44,7 @@ export function Layout() {
         Ir para o conteúdo
       </a>
       <header className="sticky top-0 z-[1200] h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-full max-w-[90rem] items-center gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
+        <div className="mx-auto flex h-full max-w-[90rem] items-center gap-2 sm:gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
           <Link
             to="/"
             className="flex min-h-toque items-center gap-2 rounded-controle font-bold text-tinta no-underline"
@@ -53,7 +53,7 @@ export function Layout() {
             <span className="sr-only sm:not-sr-only">Conjuntos no mapa</span>
           </Link>
           <nav aria-label="Principal" className="ml-auto">
-            <ul className="flex items-center gap-1">
+            <ul className="flex items-center gap-0.5 sm:gap-1">
               {ITENS.map(({ para, rotulo, icone: Icone }) => (
                 <li key={para}>
                   <NavLink
@@ -61,14 +61,15 @@ export function Layout() {
                     end={para === '/'}
                     className={({ isActive }) =>
                       juntarClasses(
-                        'relative flex min-h-toque items-center gap-1.5 rounded-controle px-2.5 text-sm no-underline transition-colors duration-150 ease-suave',
+                        'relative flex min-h-toque items-center gap-1.5 rounded-controle px-2 text-sm sm:px-2.5 no-underline transition-colors duration-150 ease-suave',
                         isActive
                           ? 'font-bold text-tinta after:absolute after:inset-x-2 after:-bottom-[0.7rem] after:h-[3px] after:rounded-full after:bg-tinta'
                           : 'text-tinta-suave hover:bg-superficie-suave hover:text-tinta',
                       )
                     }
                   >
-                    <Icone aria-hidden="true" className="size-4.5" />
+                    {/* Abaixo de 24rem, só o texto: os três itens e o tema cabem em 320 px. */}
+                    <Icone aria-hidden="true" className="size-4.5 max-[24rem]:hidden" />
                     {rotulo}
                   </NavLink>
                 </li>

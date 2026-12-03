@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AREAS } from '../mocks/dados';
 import { servidorMock } from '../mocks/servidor';
 import { api, deveRepetir, ErroApi, ErroTempoEsgotado, TEMPO_LIMITE_MS } from './cliente';
 
@@ -8,6 +9,24 @@ describe('cliente da API', () => {
     const colecao = await api.areas();
     expect(colecao.features).toHaveLength(5);
     expect(colecao.features[2]?.properties.classes).toEqual(['escolar', 'industrial']);
+    const [lng, lat] = colecao.features[0]!.properties.ponto_do_rotulo;
+    expect(lng).toBeCloseTo(-45.965);
+    expect(lat).toBeCloseTo(-23.305);
+  });
+
+  it('recusa uma área sem o ponto do rótulo como par [lng, lat]', async () => {
+    const [primeira] = AREAS.features;
+    servidorMock.use(
+      http.get('/api/areas', () =>
+        HttpResponse.json({
+          ...AREAS,
+          features: [
+            { ...primeira, properties: { ...primeira?.properties, ponto_do_rotulo: [1] } },
+          ],
+        }),
+      ),
+    );
+    await expect(api.areas()).rejects.toBeInstanceOf(ErroApi);
   });
 
   it('traz a mensagem e o campo de uma recusa do servidor', async () => {

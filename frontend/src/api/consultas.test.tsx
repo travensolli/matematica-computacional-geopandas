@@ -3,10 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { CONSULTA_SOBREPOSICAO } from '../mocks/dados';
+import { CONSULTA_SOBREPOSICAO, METADADOS } from '../mocks/dados';
 import { servidorMock } from '../mocks/servidor';
 import { criarClienteTeste } from '../testes/renderizar';
-import { useConsultaPonto } from './consultas';
+import { useConsultaPonto, useMetadados } from './consultas';
 
 function envoltorio() {
   const cliente = criarClienteTeste();
@@ -40,5 +40,37 @@ describe('useConsultaPonto', () => {
   it('não pergunta nada ao servidor sem um ponto', () => {
     const { result } = renderHook(() => useConsultaPonto(null), { wrapper: envoltorio() });
     expect(result.current.fetchStatus).toBe('idle');
+  });
+});
+
+describe('useMetadados', () => {
+  it('lê os metadados das camadas uma vez e não os dá por velhos', async () => {
+    let pedidos = 0;
+    servidorMock.use(
+      http.get('/api/metadados', () => {
+        pedidos += 1;
+        return HttpResponse.json(METADADOS);
+      }),
+    );
+    const wrapper = envoltorio();
+    const { result } = renderHook(() => useMetadados(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.camadas[0]?.origens[0]?.escala).toBe('1:250.000');
+    expect(result.current.isStale).toBe(false);
+
+    const segundo = renderHook(() => useMetadados(), { wrapper });
+    await waitFor(() => expect(segundo.result.current.isSuccess).toBe(true));
+    expect(pedidos).toBe(1);
+  });
+
+  it('aceita a resposta de uma semente sem metadados', async () => {
+    servidorMock.use(
+      http.get('/api/metadados', () =>
+        HttpResponse.json({ semente: null, referencial: null, camadas: [] }),
+      ),
+    );
+    const { result } = renderHook(() => useMetadados(), { wrapper: envoltorio() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.camadas).toEqual([]);
   });
 });

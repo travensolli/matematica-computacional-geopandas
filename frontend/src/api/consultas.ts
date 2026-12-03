@@ -15,6 +15,7 @@ export const chaves = {
   produto: ['conjuntos', 'produto'] as const,
   partes: ['partes'] as const,
   trechos: ['trechos'] as const,
+  metadados: ['metadados'] as const,
 };
 
 const DEPENDENTES_DO_CADASTRO = [
@@ -86,6 +87,14 @@ export const useTrechos = () =>
   useQuery({
     queryKey: chaves.trechos,
     queryFn: ({ signal }) => api.trechos({ signal }),
+    staleTime: Infinity,
+  });
+
+/** Fonte, data, escala e licença das camadas: descrevem a semente e só mudam com uma versão nova. */
+export const useMetadados = () =>
+  useQuery({
+    queryKey: chaves.metadados,
+    queryFn: ({ signal }) => api.metadados({ signal }),
     staleTime: Infinity,
   });
 

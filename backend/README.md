@@ -32,11 +32,23 @@ Um diretório de antes desses arquivos (o volume do Docker de uma versão anteri
 cuidado nenhum: o contador de ids parte do maior id gravado e o `meta.json` é criado.
 
 O cadastro é aberto no primeiro uso, não quando a aplicação é criada, sob uma trava de arquivo:
-um segundo processo no mesmo diretório recebe 503 ("já está aberto por outro processo"). Por
-isso o `flask semear --reset` com o servidor no ar recusa, em vez de ter o reset desfeito pela
-próxima gravação do servidor. Cada gravação vai para um temporário com nome único, passa por
+um segundo processo no mesmo diretório responde 503, e o log diz "já está aberto por outro
+processo". Por isso o `flask semear --reset` com o servidor no ar recusa, em vez de ter o reset
+desfeito pela próxima gravação do servidor. Cada gravação vai para um temporário com nome único, passa por
 `fsync`, copia a versão anterior para o `.bak` e só então troca o arquivo (`os.replace`); se um
-arquivo não se lê na abertura, o cadastro abre pelo `.bak`, com uma linha de erro no log.
+arquivo não se lê na abertura, o cadastro abre pelo `.bak`, com uma linha de erro no log. Um
+arquivo de camada ausente é camada vazia, mesmo com o `.bak` ao lado.
+
+Se nem o `.bak` se lê, a API responde 503 com uma mensagem fixa ("O cadastro está indisponível
+no momento"), e o caminho do arquivo e o motivo vão só para o log. A saída é voltar à semente
+com o servidor parado, o que descarta o cadastro: o `semear --reset` não lê as camadas atuais
+antes de copiar a semente. No Docker:
+
+```bash
+docker compose stop api
+docker compose run --rm api flask --app zoneamento semear --reset
+docker compose up -d
+```
 
 ## Variáveis de ambiente
 
@@ -97,10 +109,10 @@ e o arquivo da camada mantêm o nome antigo até o PRJ.17.
 | GET                | `/api/metadados`                       | Fonte, data, escala e licença de cada camada, e o referencial dos cálculos      |
 
 Entrada recusada responde 422, registro inexistente 404, conflito com o estado do cadastro 409
-e cadastro aberto por outro processo 503, sempre como `{erro, campo, detalhes}`. O contrato de
-cada rota está em `openapi.json` (OpenAPI 3.1), gerado a partir dos modelos de
-`api/respostas.py` por `uv run flask --app zoneamento openapi`; um teste falha se ele ficar
-desatualizado.
+e cadastro indisponível (aberto por outro processo, ou ilegível) 503, sempre como
+`{erro, campo, detalhes}`. O contrato de cada rota está em `openapi.json` (OpenAPI 3.1), gerado a
+partir dos modelos de `api/respostas.py` por `uv run flask --app zoneamento openapi`; um teste
+falha se ele ficar desatualizado.
 
 **Desfazer exclusão.** O `DELETE` guarda o registro inteiro numa lixeira em memória (até 100 por
 camada). `POST .../<id>/restaurar` o devolve com o mesmo id e a mesma data de criação e responde

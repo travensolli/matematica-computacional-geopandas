@@ -324,7 +324,7 @@ ilustrativos, com a fonte "ilustrativa".
 
 ### 3.7 Qualidade e versionamento
 
-Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
+Os testes cobrem as três camadas: 245 testes do backend (pytest), 245 testes unitários do frontend
 (Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
 interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
 roda a cada envio a checagem das mensagens de commit, o ruff, o mypy e o pytest do backend, o lint, os
@@ -427,7 +427,8 @@ muda é onde elas rodam.
 - **Formas das áreas:** as áreas desenhadas e as envoltórias dos lotes ilustram o sistema e não
   representam o zoneamento oficial do município.
 - **Restaurar a semente:** `flask semear --reset` regrava os arquivos e só roda com o servidor
-  parado: o processo que abre o cadastro o trava, e o comando recusa com o servidor no ar.
+  parado: o processo que abre o cadastro o trava, e o comando recusa com o servidor no ar. É também
+  a saída para um cadastro que não se lê nem pela cópia `.bak`; descarta o que foi cadastrado.
 - **Lixeira em memória:** desfazer uma exclusão depende do processo que a fez; se o servidor
   reinicia, a lixeira some.
 
@@ -455,7 +456,14 @@ docker compose up --build
 ```
 
 A interface fica em <http://localhost:8080> (use `PORTA_WEB=8081 docker compose up` se a porta estiver
-ocupada). O cadastro fica no volume `dados` e começa pela semente de Jacareí.
+ocupada). O cadastro fica no volume `dados` e começa pela semente de Jacareí. Para voltar o volume
+à semente, descartando o que foi cadastrado, pare a API antes, porque ela trava o cadastro:
+
+```bash
+docker compose stop api
+docker compose run --rm api flask --app zoneamento semear --reset
+docker compose up -d
+```
 
 ### A.2 Sem Docker
 
@@ -551,6 +559,7 @@ interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/de
 | `docker compose up` falha porque a porta 8080 está ocupada       | Escolha outra porta: `PORTA_WEB=8081 docker compose up`.                                                                                                                        |
 | A interface mostra "Não foi possível falar com o servidor"       | O Flask não está rodando, ou está noutra porta. Suba com `pnpm dev:api` ou ajuste `VITE_PROXY_API`.                                                                             |
 | `semear --reset` recusa: o cadastro já está aberto pelo servidor | O servidor está no ar e guarda o cadastro em memória. Pare o Flask, rode o `semear --reset` e suba de novo.                                                                     |
+| A API responde 503, "O cadastro está indisponível no momento"    | O log da API diz o motivo. Se um arquivo do cadastro não se lê nem pela cópia `.bak`, pare a API e rode o `semear --reset` (no Docker, os comandos do A.1).                     |
 | O fundo do mapa não aparece                                      | Os blocos vêm do OpenStreetMap, do OpenTopoMap ou da Esri e precisam de internet. Uma faixa avisa; as áreas, a consulta e o cadastro funcionam sem eles.                        |
 | `baixar_fontes.py` demora ou falha                               | A Overpass API costuma ficar sobrecarregada; o script tenta de novo com espera crescente em cinco servidores. Rode outra vez mais tarde. A semente versionada não depende dele. |
 | `pip install` não acha o `geopandas` ou o `pyogrio`              | Use Python 3.12 ou mais novo, que têm pacotes prontos para Linux, macOS e Windows.                                                                                              |

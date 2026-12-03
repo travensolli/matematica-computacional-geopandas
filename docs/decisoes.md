@@ -678,3 +678,32 @@ sempre a opção mais fiel ao texto original.
   de sempre: mudaria o nome da verificação.
 - **Consequência:** o `conjunto_das_partes` passa a declarar elementos com nome (`T: str`), o que
   aparece no trecho exibido na Teoria.
+
+## 2026-12-03: Saída para o cadastro ilegível e 503 sem detalhes internos
+
+- **Contexto:** a revisão da fase 6 achou três defeitos de borda na recuperação do cadastro. O
+  `semear --reset` lia as camadas atuais antes de copiar a semente, e por isso falhava justamente
+  com uma camada ilegível e sem `.bak` (o volume do Docker de antes desta versão não tem `.bak`).
+  Um arquivo de camada ausente com o `.bak` ao lado era tratado como corrompido e voltava pela
+  cópia: a camada que a semente não tem, apagada pelo reset, ressuscitava em seguida, e quem
+  apagasse o arquivo à mão para zerar a camada recebia a penúltima versão. E o 503 levava ao
+  navegador o caminho do arquivo no servidor, o texto do leitor GDAL e o conselho de terminal
+  "Pare o servidor e tente de novo.".
+- **Decisão:**
+  - Com o repositório fechado, o `voltar_a_semente` só pega a trava, copia a semente e então lê.
+    Uma falha no meio solta a trava. A mensagem de arquivo ilegível ensina a saída: parar o
+    servidor e rodar `flask --app zoneamento semear --reset`. No Docker, os READMEs mandam parar
+    a API (`docker compose stop api`), rodar o comando num contêiner avulso
+    (`docker compose run --rm api flask --app zoneamento semear --reset`) e subir de novo.
+  - Arquivo de camada ausente é camada vazia, com ou sem `.bak`: a gravação troca o arquivo com
+    `os.replace` e nunca o deixa faltando, então a falta é de propósito. O `.bak` só socorre um
+    arquivo que existe e não se lê. O reset apaga, junto com a camada que a semente não tem, a
+    cópia dela.
+  - O 503 responde sempre "O cadastro está indisponível no momento. Tente de novo em
+    instantes."; o motivo, com o caminho e o texto do leitor, vai para o log, como já faz o 500.
+    O comando `semear` continua mostrando o motivo inteiro no terminal.
+- **Alternativas descartadas:** apagar o `.bak` órfão ao abrir uma camada ausente: apagaria a
+  única cópia de dados que alguém pode querer recuperar à mão.
+- **Consequência:** a entrada "Referencial, plano de cálculo e metadados das camadas", que manda
+  resolver o município antigo do volume com `flask semear --reset`, vale com a API parada; no
+  Docker, pelos comandos acima. O frontend mostra a mensagem fixa no lugar do texto interno.

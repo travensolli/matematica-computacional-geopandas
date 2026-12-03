@@ -38,6 +38,7 @@ type Modo = 'consultar' | 'area' | 'estabelecimento';
 type Posicao = { lat: number; lng: number };
 
 const CASAS_URL = 6;
+const SEM_DESTAQUE: readonly number[] = [];
 
 const MODOS = [
   { valor: 'consultar' as const, rotulo: 'Consultar', icone: Crosshair },
@@ -183,12 +184,18 @@ export default function PaginaMapa() {
         ? (lat: number, lng: number) => setPosicaoNova({ lat, lng })
         : consultar;
 
-  const destacadas =
-    modo === 'consultar' && consulta.data
-      ? consulta.data.areas.map((a) => a.id)
-      : selecionada !== null
-        ? [selecionada]
-        : [];
+  /* Memorizada: uma lista nova a cada renderização faria o mapa reaplicar o estilo de todas as
+     áreas a cada tecla digitada no painel. */
+  const areasDaConsulta = consulta.data?.areas;
+  const destacadas = useMemo(
+    () =>
+      modo === 'consultar' && areasDaConsulta
+        ? areasDaConsulta.map((a) => a.id)
+        : selecionada !== null
+          ? [selecionada]
+          : SEM_DESTAQUE,
+    [modo, areasDaConsulta, selecionada],
+  );
 
   return (
     <div

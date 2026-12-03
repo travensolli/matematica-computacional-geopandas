@@ -70,6 +70,10 @@ function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) =
   return null;
 }
 
+/* Constante, e não `[]` no padrão do parâmetro: uma lista nova a cada renderização recriaria a
+   função de estilo, e o react-leaflet reaplicaria o estilo de todas as áreas. */
+const SEM_DESTAQUE: readonly number[] = [];
+
 function realcar(marcador: L.Marker, destacado: boolean) {
   marcador
     .getElement()
@@ -93,7 +97,7 @@ export function MapaZoneamento({
   versaoSobreposicoes = 0,
   municipio,
   camadas,
-  destacadas = [],
+  destacadas = SEM_DESTAQUE,
   pontoConsulta,
   aoClicar,
   aoClicarEstabelecimento,

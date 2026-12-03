@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import type { Relacoes } from '../api/esquemas';
-import { Esqueleto } from '../componentes/Estados';
+import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { juntarClasses } from '../utilitarios/classes';
 
 function Linha({
@@ -30,9 +30,17 @@ function Linha({
   );
 }
 
+export interface RelacoesAreasProps {
+  relacoes?: Relacoes;
+  carregando: boolean;
+  erro: unknown;
+  aoTentarDeNovo: () => void;
+}
+
 /** Igualdade, inclusão e disjunção entre as duas áreas escolhidas. */
-export function RelacoesAreas({ relacoes }: { relacoes?: Relacoes }) {
-  if (!relacoes) return <Esqueleto rotulo="Comparando as áreas" linhas={4} />;
+export function RelacoesAreas({ relacoes, carregando, erro, aoTentarDeNovo }: RelacoesAreasProps) {
+  if (erro) return <EstadoErro erro={erro} aoTentarDeNovo={aoTentarDeNovo} />;
+  if (carregando || !relacoes) return <Esqueleto rotulo="Comparando as áreas" linhas={4} />;
   return (
     <section aria-labelledby="titulo-relacoes">
       <h2 id="titulo-relacoes" className="font-bold">

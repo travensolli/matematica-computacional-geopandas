@@ -168,7 +168,12 @@ export default function PaginaOperacoes() {
                 aoTentarDeNovo={() => void resultado.refetch()}
                 estabelecimentos={estabelecimentos.data?.features}
               />
-              <RelacoesAreas relacoes={relacoes.data} />
+              <RelacoesAreas
+                relacoes={relacoes.data}
+                carregando={relacoes.isPending}
+                erro={relacoes.error}
+                aoTentarDeNovo={() => void relacoes.refetch()}
+              />
             </>
           ) : lista.length >= 2 ? (
             <EstadoVazio titulo="Escolha duas áreas que existam.">

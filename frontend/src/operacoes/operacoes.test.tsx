@@ -49,7 +49,14 @@ describe('ResultadoOperacaoCartao', () => {
 
 describe('RelacoesAreas', () => {
   it('diz sim ou não por escrito, sem depender só da cor', () => {
-    renderizar(<RelacoesAreas relacoes={RELACOES} />);
+    renderizar(
+      <RelacoesAreas
+        relacoes={RELACOES}
+        carregando={false}
+        erro={null}
+        aoTentarDeNovo={() => {}}
+      />,
+    );
     const linhas = screen.getAllByRole('listitem');
     expect(linhas[0]).toHaveTextContent('A = Bnão');
     expect(linhas[1]).toHaveTextContent('A ⊆ Bsime próprio: A ⊂ B');

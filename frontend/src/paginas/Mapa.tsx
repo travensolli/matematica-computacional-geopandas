@@ -305,6 +305,23 @@ export default function PaginaMapa() {
                 setCamadas((atual) => ({ ...atual, [chave]: visivel }))
               }
             />
+            {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
+            {sobreposicoes.isError ? (
+              <EstadoErro
+                titulo="As sobreposições não carregaram."
+                erro={sobreposicoes.error}
+                aoTentarDeNovo={() => void sobreposicoes.refetch()}
+                className="mt-3"
+              />
+            ) : null}
+            {municipio.isError ? (
+              <EstadoErro
+                titulo="O limite do município não carregou."
+                erro={municipio.error}
+                aoTentarDeNovo={() => void municipio.refetch()}
+                className="mt-3"
+              />
+            ) : null}
           </section>
 
           <section aria-labelledby="titulo-areas">

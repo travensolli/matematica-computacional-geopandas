@@ -17,6 +17,7 @@ class Config:
 
     @classmethod
     def do_ambiente(cls) -> "Config":
+        """Lê ZONEAMENTO_DADOS e ZONEAMENTO_SEMENTE, com padrões em backend/dados/."""
         dados = os.getenv("ZONEAMENTO_DADOS") or RAIZ_BACKEND / "dados" / "execucao"
         semente = os.getenv("ZONEAMENTO_SEMENTE") or RAIZ_BACKEND / "dados" / "semente"
         return cls(Path(dados), Path(semente) if Path(semente).is_dir() else None)

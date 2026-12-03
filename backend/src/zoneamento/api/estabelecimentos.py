@@ -12,11 +12,13 @@ bp = Blueprint("estabelecimentos", __name__, url_prefix="/api/estabelecimentos")
 
 @bp.get("")
 def listar():
+    """GET /api/estabelecimentos: todos os estabelecimentos, em GeoJSON."""
     return colecao(repositorio().estabelecimentos())
 
 
 @bp.post("")
 def criar():
+    """POST /api/estabelecimentos: cadastra e devolve o estabelecimento (201)."""
     d = corpo(NovoEstabelecimento)
     registro = cadastro.cadastrar_estabelecimento(repositorio(), d.nome, d.tipo, d.lat, d.lng)
     return linha_como_feature(repositorio().estabelecimentos(), registro["id"]), 201
@@ -24,6 +26,7 @@ def criar():
 
 @bp.patch("/<int:estabelecimento_id>")
 def editar(estabelecimento_id: int):
+    """PATCH /api/estabelecimentos/<id>: altera nome, tipo ou posição."""
     d = corpo(EdicaoEstabelecimento)
     cadastro.editar_estabelecimento(repositorio(), estabelecimento_id, d.nome, d.tipo, d.lat, d.lng)
     return linha_como_feature(repositorio().estabelecimentos(), estabelecimento_id)
@@ -31,5 +34,6 @@ def editar(estabelecimento_id: int):
 
 @bp.delete("/<int:estabelecimento_id>")
 def excluir(estabelecimento_id: int):
+    """DELETE /api/estabelecimentos/<id>: exclui o estabelecimento (204)."""
     cadastro.excluir_estabelecimento(repositorio(), estabelecimento_id)
     return "", 204

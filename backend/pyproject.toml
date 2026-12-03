@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,7 @@ name = "zoneamento"
 version = "1.0.0"
 description = "PRJ.15: cadastro e classificação de áreas com GeoPandas (backend Flask)"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
   "flask>=3.1",

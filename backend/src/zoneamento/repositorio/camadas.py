@@ -78,14 +78,17 @@ class RepositorioGeo:
     # ---- leitura ------------------------------------------------------------------------------
 
     def areas(self) -> gpd.GeoDataFrame:
+        """Cópia da camada de áreas."""
         with self._trava:
             return self._camadas["areas"].copy()
 
     def estabelecimentos(self) -> gpd.GeoDataFrame:
+        """Cópia da camada de estabelecimentos."""
         with self._trava:
             return self._camadas["estabelecimentos"].copy()
 
     def municipio(self) -> gpd.GeoDataFrame | None:
+        """Cópia do limite do município, ou None se ele não foi carregado."""
         with self._trava:
             return None if self._municipio is None else self._municipio.copy()
 
@@ -139,6 +142,7 @@ class RepositorioGeo:
             return self._registro(camada, registro_id)
 
     def remover(self, camada: str, registro_id: int) -> None:
+        """Exclui a linha de id `registro_id`; levanta NaoEncontrado se ela não existir."""
         with self._trava:
             atual = self._camadas[camada]
             posicao = self._posicao(camada, registro_id)

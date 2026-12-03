@@ -11,6 +11,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gitflow:
+    name: Fluxo do Gitflow
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confere a origem e o destino do pull request
+        # Os nomes vêm por variável de ambiente, nunca interpolados no script.
+        env:
+          ORIGEM: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+        run: |
+          case "$DESTINO:$ORIGEM" in
+            develop:feature/* | develop:release/* | develop:hotfix/* | develop:main) exit 0 ;;
+            main:release/* | main:hotfix/*) exit 0 ;;
+          esac
+          echo "::error::Pull request de '$ORIGEM' para '$DESTINO' fora do Gitflow."
+          echo "feature/* vai para develop; release/* e hotfix/* vão para main e depois para develop."
+          exit 1
+
   commits:
     name: Mensagens de commit
     runs-on: ubuntu-latest

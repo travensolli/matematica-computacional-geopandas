@@ -9,6 +9,7 @@ bp = Blueprint("saude", __name__, url_prefix="/api")
 
 @bp.get("/saude")
 def saude():
+    """GET /api/saude: estado do servidor e o tamanho de cada camada."""
     repo = repositorio()
     return {
         "status": "ok",

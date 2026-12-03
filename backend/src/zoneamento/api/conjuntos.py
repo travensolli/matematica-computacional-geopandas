@@ -13,6 +13,7 @@ bp = Blueprint("conjuntos", __name__, url_prefix="/api/conjuntos")
 
 @bp.get("/operacao")
 def operacao():
+    """GET /api/conjuntos/operacao?a=&b=&op=: aplica a operação entre A e B."""
     repo = repositorio()
     return operar(
         repo.areas(),
@@ -25,11 +26,13 @@ def operacao():
 
 @bp.get("/relacoes")
 def relacoes_entre_areas():
+    """GET /api/conjuntos/relacoes?a=&b=: igualdade, inclusão e disjunção."""
     return relacoes(repositorio().areas(), inteiro("a"), inteiro("b"))
 
 
 @bp.get("/produto")
 def produto():
+    """GET /api/conjuntos/produto: |E × A| e os pares com e ∈ a."""
     repo = repositorio()
     return resumo_produto(repo.estabelecimentos(), repo.areas())
 

@@ -228,6 +228,22 @@ sempre a opção mais fiel ao texto original.
   - a interface é o build do Vite no nginx, que encaminha `/api` para a API;
   - o healthcheck usa `127.0.0.1`, e não `localhost`, que pode resolver para IPv6.
 
+## 2026-11-29: Gitflow protegido por regras e licença MIT
+
+- **Contexto:** com a dupla trabalhando no mesmo repositório, `main` e `develop` não podem
+  receber commit direto, como foi feito até a v1.0.0.
+- **Decisão:**
+  - `main` e `develop` só mudam por pull request, com o CI verde e a aprovação de quem não o
+    abriu; o `CODEOWNERS` lista as duas pessoas da dupla;
+  - a proteção no GitHub vale também para administradores e proíbe force push e exclusão;
+  - o merge é sempre por merge commit, para preservar o histórico do Gitflow;
+  - localmente, os ganchos recusam commit em `main` e `develop`, push para elas e nomes de branch
+    fora do padrão;
+  - no CI, o job Fluxo do Gitflow confere a origem e o destino de cada pull request.
+- **Consequência:** as versões passam a sair por pull request (`release/*` para `main`, e `main`
+  de volta para `develop`), como descreve o `CONTRIBUTING.md`. O código fica sob a licença MIT;
+  os dados seguem as licenças das fontes (ODbL do OpenStreetMap e IBGE).
+
 ## 2026-12-03: uv e scripts que rodam em qualquer sistema
 
 - **Contexto:** os scripts do projeto chamavam `.venv/bin/…`, `sh -c` e `mktemp`, que não existem

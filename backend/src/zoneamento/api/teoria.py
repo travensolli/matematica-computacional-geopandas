@@ -45,4 +45,5 @@ def _trecho(funcao: Callable[..., Any]) -> dict[str, Any]:
 
 @bp.get("/trechos")
 def trechos():
+    """GET /api/teoria/trechos: o código das funções exibidas na tela Teoria."""
     return {"trechos": [_trecho(f) for f in FUNCOES]}

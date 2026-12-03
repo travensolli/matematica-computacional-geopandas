@@ -16,6 +16,12 @@ Nomes em minúsculas, com hífens. Os escopos são os mesmos dos commits: `geo`,
 `web`, `docs`, `infra` e `repo`. Exemplos: `feature/web-filtro-por-classe`, `release/1.1.0`,
 `hotfix/consulta-na-borda`.
 
+O Dependabot abre, toda segunda-feira, pull requests de `dependabot/*` para `develop` com as
+dependências atualizadas, agrupadas ([`.github/dependabot.yml`](.github/dependabot.yml)). O CI
+aceita essa origem. O commitlint confere os commits dele como os outros, com folga só no tamanho
+do cabeçalho e das linhas e na assinatura `Signed-off-by` do fim.
+Revise e mescle como qualquer outro pull request.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/pt-br/) em português:
@@ -49,8 +55,9 @@ gh pr create --base develop                    # o modelo de pull request abre p
 
 O pull request só pode ser mesclado quando:
 
-1. os checks do CI passaram: Fluxo do Gitflow, Mensagens de commit, Backend, Frontend e Ponta a
-   ponta;
+1. os checks do CI passaram: Fluxo do Gitflow, Mensagens de commit, Backend, Frontend, Ponta a
+   ponta e Composição de produção (que constrói as imagens, sobe o `docker compose` e confere a
+   interface e a API pelo nginx);
 2. uma pessoa que não abriu o pull request aprovou (o `CODEOWNERS` pede a revisão
    automaticamente);
 3. todas as conversas da revisão foram resolvidas.

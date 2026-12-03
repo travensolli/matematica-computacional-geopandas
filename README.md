@@ -21,9 +21,9 @@ cartesiano pelo `merge`. A demonstração usa Jacareí: o limite do IBGE é o un
 32 indústrias reais vêm do OpenStreetMap, a Fatec entra pela coordenada do material de apoio e sete
 áreas cobrem todos os casos do enunciado, inclusive um polo industrial que é também escolar e uma
 cadeia de subconjuntos próprios (Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km). O backend
-Flask tem 121 testes; o frontend React tem 41 testes unitários e 30 de ponta a ponta, com
-acessibilidade WCAG 2.2 AA conferida pelo axe. A tela inicial do sistema é a parte teórica, que liga
-cada conceito do material ao código que o executa.
+Flask e o frontend React têm testes unitários, e os de ponta a ponta conferem a acessibilidade
+WCAG 2.2 AA com o axe. A tela inicial do sistema é a parte teórica, que liga cada conceito do
+material ao código que o executa.
 
 **Palavras-chave:** teoria dos conjuntos; junção espacial; GeoPandas; ponto em polígono;
 zoneamento.
@@ -227,19 +227,24 @@ flowchart LR
     T["Teoria (/)"]
     M["Mapa (/mapa)"]
     O["Operações (/operacoes)"]
+    C["Carta (/carta)"]
   end
-  subgraph Backend["Backend Flask"]
+  P["nginx (Docker) ou Vite (desenvolvimento): /api/ vai para o Flask"]
+  subgraph Backend["Backend Flask (gunicorn, um processo)"]
     API["api/: blueprints, pydantic, erros"]
     S["servicos/cadastro"]
-    G["geo/: conjuntos, zoneamento, operacoes"]
+    G["geo/: conjuntos, zoneamento, operações, medidas, rótulos"]
     D["dominio/: regra de classificação"]
     R["repositorio/camadas"]
   end
-  T & M & O -- "JSON e GeoJSON" --> API
+  T & M & O & C -- "JSON e GeoJSON" --> P --> API
   API --> S --> R
+  S --> G
   API --> G --> D
-  R <--> F[("GeoJSON em dados/execucao")]
+  API -- "leituras" --> R
+  R <--> F[("GeoJSON em dados/execucao ou no volume /dados")]
   SEM[("semente de Jacareí")] -. "primeira execução" .-> R
+  BL[("blocos dos mapas base: OpenStreetMap, OpenTopoMap, Esri")] -.-> M & O & C
 ```
 
 | Camada         | Responsabilidade                                                               |
@@ -250,8 +255,11 @@ flowchart LR
 | `servicos/`    | Casos de uso do cadastro: validam a entrada e gravam pelo repositório          |
 | `api/`         | Rotas Flask, contrato de entrada em pydantic e erros em JSON                   |
 
-O frontend tem três telas: a parte teórica, o mapa com o cadastro e a consulta, e o laboratório de
-operações. Os detalhes estão nos READMEs de [`backend/`](backend/README.md) e
+O frontend tem três telas e uma folha: a parte teórica, o mapa com o cadastro e a consulta, o
+laboratório de operações e a carta para imprimir. Em produção, o nginx serve a interface e
+encaminha `/api/` para o gunicorn, cada um no seu contêiner e sem root; no desenvolvimento, o Vite
+faz o mesmo encaminhamento. Os blocos dos mapas base vêm direto dos servidores públicos para o
+navegador. Os detalhes estão nos READMEs de [`backend/`](backend/README.md) e
 [`frontend/`](frontend/README.md).
 
 ### 3.2 O GeoPandas no lugar do banco
@@ -324,14 +332,17 @@ ilustrativos, com a fonte "ilustrativa".
 
 ### 3.7 Qualidade e versionamento
 
-Os testes cobrem as três camadas: 245 testes do backend (pytest), 245 testes unitários do frontend
-(Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
-interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
-roda a cada envio a checagem das mensagens de commit, o ruff, o mypy e o pytest do backend, o lint, os
-tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
-com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
-fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são protegidas no GitHub: só mudam por pull request, com o
-CI verde e a aprovação de quem não o abriu ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
+Os testes cobrem as três camadas: os do backend (pytest), os unitários do frontend (Vitest, Testing
+Library e MSW) e os de ponta a ponta (Playwright), que sobem o backend e a interface de verdade e
+rodam o axe em todas as telas, no desktop e no celular. Os testes de `scripts/` conferem as regras
+do commitlint e dos workflows. O GitHub Actions roda em cada pull request e em cada merge esses
+testes, a checagem das mensagens de commit, o ruff, o mypy e o pytest do backend, o lint, os tipos, os
+testes e o build do frontend, a suíte de ponta a ponta e a composição de produção do Docker,
+conferida pelo nginx. O versionamento segue o Gitflow, com `main`, `develop`, `feature/*` e
+`release/*`, e Conventional Commits em português com escopos fixos (`geo`, `api`, `dados`, `web`,
+`docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são
+protegidas no GitHub: só mudam por pull request, com o CI verde e a aprovação de quem não o abriu
+([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---
 
@@ -455,9 +466,14 @@ polo industrial da Via Dutra.
 docker compose up --build
 ```
 
-A interface fica em <http://localhost:8080> (use `PORTA_WEB=8081 docker compose up` se a porta estiver
-ocupada). O cadastro fica no volume `dados` e começa pela semente de Jacareí. Para voltar o volume
-à semente, descartando o que foi cadastrado, pare a API antes, porque ela trava o cadastro:
+A interface fica em <http://localhost:8080>. Se a porta estiver ocupada, copie o `.env.example`
+para `.env` e troque a `PORTA_WEB`, ou use `PORTA_WEB=8081 docker compose up` (no PowerShell,
+veja a [A.7](#a7-no-windows)). O cadastro fica no volume `dados` e começa pela semente de Jacareí.
+
+`docker compose ps` mostra os dois serviços como `healthy` quando estão prontos. A API e o nginx
+rodam sem root, e os dois voltam sozinhos depois de uma falha ou de o Docker reiniciar. Para voltar
+o cadastro à semente, descartando o que foi cadastrado, pare a API antes, porque ela trava o
+cadastro:
 
 ```bash
 docker compose stop api
@@ -477,7 +493,7 @@ pnpm dev                       # Flask na porta 5000 e Vite na 5173
 ```
 
 Abra <http://localhost:5173>, ou a porta que o Vite indicar se essa estiver ocupada. Os comandos
-são os mesmos em Linux, macOS e Windows.
+são os mesmos em Linux, macOS e Windows; o que muda no Windows está na [A.7](#a7-no-windows).
 
 ### A.3 Dados
 
@@ -491,7 +507,7 @@ uv run python scripts/montar_semente.py         # remonta dados/semente/
 ### A.4 Testes e figuras
 
 ```bash
-pnpm ci:local    # tudo o que o CI roda: commitlint, ruff, pytest, lint, tipos, testes, build e e2e
+pnpm ci:local    # tudo o que o CI roda: commitlint, regras, ruff, pytest, lint, tipos, testes, build e e2e
 pnpm figuras     # exporta docs/figuras/ com o app rodando (BASE=http://endereço-da-interface)
 ```
 
@@ -512,6 +528,7 @@ Rodados na raiz do repositório:
 | `pnpm test`      | Testes unitários do frontend (Vitest)                                          |
 | `pnpm build`     | Build de produção da interface em `frontend/dist/`                             |
 | `pnpm e2e`       | Testes de ponta a ponta (Playwright e axe), com backend e interface de verdade |
+| `pnpm test:repo` | Testes das regras do commitlint e dos workflows do GitHub Actions              |
 | `pnpm ci:local`  | Tudo o que o CI roda, na mesma ordem                                           |
 | `pnpm figuras`   | Exporta as figuras de `docs/figuras/` com o app rodando                        |
 
@@ -532,6 +549,39 @@ contrato da API em `backend/openapi.json`.
 | `FLASK`              | `uv run flask`            | Testes de ponta a ponta: comando que sobe o Flask                                                              |
 | `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada                                                     |
 
+O [`.env.example`](.env.example) da raiz traz a `PORTA_WEB`, que o Docker Compose lê de um `.env`
+ao lado dele, e o [`frontend/.env.example`](frontend/.env.example) traz as variáveis `VITE_*`, que
+o Vite lê de um `frontend/.env`. As demais vêm do terminal. O `.env` nunca entra no Git nem na
+imagem do Docker: o build da imagem usa sempre os endereços padrão dos blocos, os mesmos que a
+política de segurança (CSP) do nginx libera.
+
+### A.7 No Windows
+
+Para o Windows 10 ou 11, no PowerShell.
+
+- **Com Docker:** instale o [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+  com o WSL 2 e rode `docker compose up --build` na pasta do repositório. Para trocar a porta, use o
+  `.env` ou `$env:PORTA_WEB = "8081"; docker compose up`.
+- **Sem Docker:** instale as ferramentas pelo `winget` e abra um terminal novo depois, para o
+  `PATH` valer:
+
+  ```powershell
+  winget install --id Git.Git
+  winget install --id astral-sh.uv
+  winget install --id OpenJS.NodeJS.LTS      # Node 22 ou mais novo
+  npm install --global pnpm@10               # ou corepack enable, num terminal de administrador
+  ```
+
+  Depois, os mesmos comandos da [A.2](#a2-sem-docker).
+
+- **Variáveis de ambiente:** a forma `NOME=valor comando` deste README é do shell do Linux e do
+  macOS. No PowerShell, defina antes e rode depois, no mesmo terminal:
+  `$env:BASE = "http://127.0.0.1:8080"; pnpm figuras`.
+- **Fim de linha:** o `.gitattributes` grava tudo com LF, inclusive o `entrada.sh` do contêiner da
+  API; não é preciso mudar o `core.autocrlf`.
+- **Ganchos do Git:** o Husky roda os ganchos pelo shell do Git for Windows; `pnpm install`
+  instala os ganchos também no Windows.
+
 ---
 
 ## Apêndice B — Mapa do repositório
@@ -540,8 +590,8 @@ contrato da API em `backend/openapi.json`.
 backend/      Flask + GeoPandas: domínio, operações de conjuntos, repositório GeoJSON, API e semente
 frontend/     React + Vite + Leaflet: Teoria, Mapa e Operações, com testes unitários e e2e
 docs/         registro de decisões, figuras e o recorte do enunciado
-scripts/      ci-local.sh, que reproduz o CI
-.github/      CI no GitHub Actions, CODEOWNERS e modelo de pull request
+scripts/      ci-local.mjs, que reproduz o CI, e os testes do commitlint e dos workflows
+.github/      CI e auditoria no GitHub Actions, Dependabot, CODEOWNERS e modelo de pull request
 .husky/       ganchos do git: lint-staged, commitlint e as regras do Gitflow
 ```
 
@@ -562,6 +612,8 @@ interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/de
 | A API responde 503, "O cadastro está indisponível no momento"    | O log da API diz o motivo. Se um arquivo do cadastro não se lê nem pela cópia `.bak`, pare a API e rode o `semear --reset` (no Docker, os comandos do A.1).                     |
 | O fundo do mapa não aparece                                      | Os blocos vêm do OpenStreetMap, do OpenTopoMap ou da Esri e precisam de internet. Uma faixa avisa; as áreas, a consulta e o cadastro funcionam sem eles.                        |
 | `baixar_fontes.py` demora ou falha                               | A Overpass API costuma ficar sobrecarregada; o script tenta de novo com espera crescente em cinco servidores. Rode outra vez mais tarde. A semente versionada não depende dele. |
+| `pnpm` falha no PowerShell: execução de scripts desabilitada     | A política padrão do Windows bloqueia o `pnpm.ps1`. Libere para o seu usuário: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.                                           |
+| `PORTA_WEB=8081 docker compose up` dá erro no PowerShell         | Essa forma é do shell do Linux e do macOS. Use `$env:PORTA_WEB = "8081"; docker compose up` ou o `.env` (veja a A.7).                                                           |
 | `pip install` não acha o `geopandas` ou o `pyogrio`              | Use Python 3.12 ou mais novo, que têm pacotes prontos para Linux, macOS e Windows.                                                                                              |
 | O `pnpm e2e` diz que falta o navegador                           | Instale o Chromium do Playwright: `pnpm --filter @zoneamento/web exec playwright install chromium`.                                                                             |
 | O commit ou o push é recusado com "não é permitido"              | É a regra do Gitflow: trabalhe numa branch `feature/*` e abra um pull request. Veja o [CONTRIBUTING.md](CONTRIBUTING.md).                                                       |

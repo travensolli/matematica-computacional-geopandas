@@ -804,3 +804,140 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** a entrada "Referencial, plano de cálculo e metadados das camadas", que manda
   resolver o município antigo do volume com `flask semear --reset`, vale com a API parada; no
   Docker, pelos comandos acima. O frontend mostra a mensagem fixa no lugar do texto interno.
+
+## 2026-12-03: Contêineres sem root
+
+- **Contexto:** a API e o nginx rodavam como root. O cadastro em uso fica no volume `dados`, e os
+  volumes já criados têm arquivos de root, gravados pela API antiga.
+- **Decisão:** cada contêiner roda o seu processo com um usuário sem privilégio.
+  - **API:** usuário `zoneamento` (uid 10001). A imagem não declara `USER`: o `entrada.sh` começa
+    como root, passa para o usuário o dono do que em `/dados` não for dele e troca de usuário com o
+    `setpriv` (util-linux, já presente na imagem) antes do gunicorn. Um volume antigo sobe sem
+    intervenção; a partir da segunda subida o `find` não muda nada. Com `user:` no Compose, o
+    script roda o comando direto.
+  - **nginx:** a imagem oficial, com `USER nginx`, escutando na 8080, com o pid em `/tmp` e o
+    cache temporário do usuário nginx.
+  - No Compose, a API fica só com as capabilities do script (`CHOWN`, `DAC_OVERRIDE`, `SETUID`,
+    `SETGID`), o nginx com nenhuma, e os dois com `no-new-privileges`. Depois da troca, o
+    gunicorn roda sem nenhuma capability.
+  - O `HEALTHCHECK` do nginx usa o `wget` do BusyBox numa rota `/saude` fora do log de acesso; o
+    da API continua no Python da imagem.
+- **Alternativas descartadas:** `USER` na imagem da API com um serviço de uma execução no Compose
+  para o `chown`: deixa a imagem mais estrita, mas acrescenta um contêiner que fica parado na
+  lista e não serve para quem roda a imagem com `docker run`. `gosu`: o `setpriv` já vem na imagem
+  base.
+- **Consequência:** `docker compose exec api` entra como root, como antes; o processo da API não.
+  Comandos avulsos, como `docker compose run --rm api flask --app zoneamento semear --reset`,
+  passam pelo mesmo script e gravam com o dono certo.
+
+## 2026-12-03: Cabeçalhos de segurança no nginx
+
+- **Contexto:** o nginx de produção só servia os arquivos e encaminhava `/api/`, sem compressão,
+  sem política de cache para o `index.html`, sem tempo limite próprio para a API e sem cabeçalhos
+  de segurança.
+- **Decisão:** o `frontend/nginx.conf` passa a ter compressão gzip, cache longo e `immutable` só
+  para `/assets/` (com hash no nome), `no-cache` no resto, `client_max_body_size` de 1 MB (acima
+  do teto de 256 KB da API, que responde com a mensagem dela), `X-Forwarded-*` e tempos de espera
+  do proxy coerentes com os 15 s da interface e os 30 s do gunicorn. Os cabeçalhos ficam todos no
+  nível do `server`: um `add_header` num `location` descartaria os de cima. A CSP permite:
+  - `default-src 'self'`, `connect-src 'self'`: a API é da mesma origem;
+  - `script-src 'self'` e o hash do script de tema do `index.html`; nada de `unsafe-inline` nem
+    `unsafe-eval`. O zod roda com `jitless`, porque o teste de `new Function` que ele faz seria
+    recusado e apareceria como violação no console a cada página;
+  - `style-src-elem 'self'`: só as folhas de estilo do build. `style-src-attr 'unsafe-inline'`:
+    os marcadores do Leaflet levam a cor em `style="--cor:..."` dentro do HTML do ícone. React e
+    Leaflet aplicam o resto dos estilos pelo CSSOM, que a CSP não bloqueia. `style-src 'self'
+'unsafe-inline'` é só o recuo de navegadores sem as diretivas separadas;
+  - `img-src 'self' data:` e os servidores de blocos de `src/mapa/fundos.ts`
+    (`tile.openstreetmap.org`, `tile.opentopomap.org`, `server.arcgisonline.com`), sem
+    subdomínios a/b/c, que o projeto não usa. `data:` cobre as imagens do Leaflet e do Geoman
+    embutidas no CSS e o GIF vazio dos blocos que faltam;
+  - `font-src 'self'`: as fontes vêm do build; `object-src 'none'`, `base-uri 'self'`,
+    `form-action 'self'` e `frame-ancestors 'none'` (com `X-Frame-Options: DENY`).
+  - Os demais: `Referrer-Policy: strict-origin-when-cross-origin` (a política do OpenStreetMap
+    exige o `Referer`; `no-referrer` faria os blocos serem recusados), `nosniff` no
+    `X-Content-Type-Options`, `Cross-Origin-Opener-Policy: same-origin` e `Permissions-Policy`
+    com a geolocalização só para a própria página.
+- **Alternativas descartadas:** sem `upgrade-insecure-requests` nem HSTS, porque a composição
+  serve HTTP em `localhost`; quem publicar atrás de HTTPS acrescenta os dois no proxy da frente.
+- **Consequência:** o teste `src/seguranca.test.ts` falha se o script de tema mudar sem o hash
+  novo, se um mapa base vier de um servidor fora do `img-src` ou se um `add_header` entrar num
+  `location`. Trocar o endereço dos blocos por `VITE_FUNDO_*_URL` num build de produção pede o
+  servidor novo no `img-src`; o Docker ignora o `.env` e constrói sempre com os padrões.
+
+## 2026-12-03: Dependências vigiadas
+
+- **Contexto:** as dependências estão travadas (`uv.lock`, `pnpm-lock.yaml`), mas nada avisava de
+  versão nova nem de vulnerabilidade publicada depois do lock.
+- **Decisão:** o Dependabot propõe, toda segunda-feira, atualizações agrupadas do pnpm, do uv,
+  das imagens dos Dockerfiles e das ações do GitHub, em pull requests para `develop`. Um workflow
+  à parte, `auditoria.yml`, roda o `pip-audit` sobre o `uv.lock` exportado com hash e o
+  `pnpm audit` sobre o lockfile, em cada pull request, em cada merge e toda segunda-feira, com o
+  resultado no resumo da execução.
+  - As auditorias não bloqueiam por enquanto (`continue-on-error`): passam a obrigatórias quando
+    a lista zerar.
+  - As branches do Dependabot (`dependabot/*`) entram no Gitflow só com destino `develop`, porque o
+    Dependabot não deixa escolher o prefixo. O commitlint ignora os commits assinados por ele, cujo
+    corpo traz as notas de versão em linhas longas.
+- **Consequência:** na primeira execução, o `pnpm audit` aponta o `cross-spawn` 7.0.x, que o
+  ESLint usa (só em desenvolvimento, crítico apenas no Windows ao chamar arquivos `.bat`). A
+  correção é a 7.1.0, que vem pela atualização agrupada do Dependabot.
+
+## 2026-12-03: CI com um disparo por mudança e a composição de produção testada
+
+- **Contexto:** o CI rodava duas vezes em cada branch de trabalho (no push e no pull request),
+  com o token padrão e sem tempo limite, e nada conferia as imagens do Docker, o nginx e o Compose
+  juntos: o ponta a ponta usa os servidores de desenvolvimento.
+- **Decisão:** o CI dispara no pull request para `main` e `develop` e no push nessas duas, com
+  `workflow_dispatch` para uma branch sem pull request. O token só lê (`contents: read`), cada job
+  tem `timeout-minutes`, e a concorrência cancela só as execuções antigas do mesmo pull request.
+  O job "Composição de produção (Docker)" constrói as duas imagens, sobe o Compose com `--wait` e
+  confere pelo nginx a interface, uma rota da aplicação, `/api/saude`, os cabeçalhos de segurança
+  e de cache, que nenhum processo principal roda como root e que a API grava no volume, também
+  depois de o volume voltar a ter arquivos de root.
+- **Consequência:** um push numa `feature/*` sem pull request não roda o CI; o `pnpm ci:local`
+  continua valendo antes do push. A proteção de `develop` e `main` no GitHub precisa listar o job
+  novo entre os checks obrigatórios para ele bloquear o merge.
+
+## 2026-12-03: Regras dos workflows conferidas por teste e concorrência por commit
+
+- **Contexto:** a entrada "CI com um disparo por mudança e a composição de produção testada" diz
+  que a concorrência cancela só as execuções antigas do mesmo pull request. Fora de pull request,
+  porém, o grupo era a branch (`github.ref`) e, com o grupo ocupado, o GitHub mantém uma só
+  execução pendente e cancela a pendente anterior: com três merges seguidos em `develop`, o do
+  meio era cancelado sem rodar. A auditoria exportava o `uv.lock` sem os extras e deixava de fora
+  o `gunicorn`, que a imagem da API instala pelo extra `prod` e que atende a rede. E o
+  `timeout-minutes` de cada job dependia de quem acrescentasse um job lembrar dele, inclusive num
+  merge que entra sem conflito.
+- **Decisão:** fora de pull request, o grupo de concorrência do `ci.yml` e do `auditoria.yml` é o
+  commit (`github.sha`); no pull request continua o número dele, e a execução nova cancela a
+  antiga. O `uv export` da auditoria leva `--all-extras`. O `scripts/workflows.test.mjs`, rodado
+  por `pnpm test:repo` no job "Mensagens de commit" e no `pnpm ci:local`, confere nos dois
+  workflows que cada job tem `timeout-minutes`, que o token só lê e a concorrência nos dois
+  casos, e que a auditoria cobre os extras que o Dockerfile da API instala.
+- **Alternativas descartadas:** só corrigir o comentário e manter o grupo por branch, que põe as
+  execuções de `develop` em fila e perde a do meio; ler os workflows com uma biblioteca de YAML,
+  uma dependência a mais para arquivos que o Prettier mantém com recuo fixo.
+- **Consequência:** merges seguidos em `develop` rodam em paralelo, cada um até o fim. Um job novo
+  sem `timeout-minutes` reprova o CI: o `backend-minimo` da frente da API precisa ganhar o dele no
+  merge.
+
+## 2026-12-03: Commits do Dependabot conferidos pelo commitlint, com folga estreita
+
+- **Contexto:** a entrada "Dependências vigiadas" fez o commitlint ignorar toda mensagem com a
+  linha `Signed-off-by: dependabot[bot] <support@github.com>`. Como a decisão vinha só do texto,
+  qualquer commit com essa linha passava sem checagem nenhuma, no gancho e no CI.
+- **Decisão:** o `ignores` sai do `commitlint.config.js`. A mensagem com cabeçalho de atualização
+  (`tipo(escopo): bump ...`) cujo último parágrafo é exatamente a assinatura do Dependabot ganha
+  folga só em três regras locais: cabeçalho de até 100 colunas (o título de uma atualização
+  agrupada passa de 72), linhas do corpo sem limite e a assinatura aceita como rodapé. Tipo,
+  escopo, assunto em minúscula e ponto final continuam valendo para ela. As regras
+  `header-max-length` e `body-max-line-length` do config-conventional dão lugar às locais, com os
+  mesmos 72 e a mesma exceção para linhas com endereço. O `scripts/commitlint.test.mjs` passa
+  pelo commitlint uma mensagem no formato do Dependabot para cada prefixo do `dependabot.yml` e
+  as mensagens forjadas com a assinatura.
+- **Alternativas descartadas:** pular o commitlint no CI quando o autor é o Dependabot: no push
+  para `develop` depois do merge quem dispara é quem mesclou, o intervalo traz os commits do bot
+  e o autor de um commit também se escreve à mão; e o gancho local não saberia distinguir.
+- **Consequência:** quem forjar a assinatura num commit comum ganha no máximo um cabeçalho de 100
+  colunas e linhas longas no corpo, e só se o assunto começar com `bump`.

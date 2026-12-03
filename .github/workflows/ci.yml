@@ -1,20 +1,31 @@
 name: CI
 
+# Um disparo por mudança: as branches de trabalho rodam pelo pull request, e main e develop
+# rodam de novo depois do merge. Sem pull request aberto, rode à mão pela aba Actions.
 on:
   push:
-    branches: [main, develop, 'feature/**', 'release/**', 'hotfix/**']
+    branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
+# Nenhum job escreve no repositório: o token só lê.
+permissions:
+  contents: read
+
+# Um push novo no pull request cancela a execução anterior. Fora de pull request o grupo é o
+# commit: com um grupo por branch, o GitHub manteria uma só execução pendente e cancelaria a do
+# meio quando três merges chegam seguidos em develop. Assim cada merge roda até o fim.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gitflow:
     name: Fluxo do Gitflow
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Confere a origem e o destino do pull request
         # Os nomes vêm por variável de ambiente, nunca interpolados no script.
@@ -24,6 +35,8 @@ jobs:
         run: |
           case "$DESTINO:$ORIGEM" in
             develop:feature/* | develop:release/* | develop:hotfix/* | develop:main) exit 0 ;;
+            # Atualizações do Dependabot (.github/dependabot.yml), que não deixa trocar o prefixo.
+            develop:dependabot/*) exit 0 ;;
             main:release/* | main:hotfix/*) exit 0 ;;
           esac
           echo "::error::Pull request de '$ORIGEM' para '$DESTINO' fora do Gitflow."
@@ -33,6 +46,7 @@ jobs:
   commits:
     name: Mensagens de commit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +59,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           HUSKY: '0'
+      # Os testes de scripts/: tempo limite e concorrência dos workflows, auditoria e commitlint.
+      - name: Regras do repositório
+        run: pnpm test:repo
       - name: Determina a base do intervalo
         id: base
         shell: bash
@@ -63,6 +80,7 @@ jobs:
   backend:
     name: Backend (ruff e pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -85,6 +103,7 @@ jobs:
   backend-minimo:
     name: Backend no Python 3.12 (pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -102,6 +121,7 @@ jobs:
   frontend:
     name: Frontend (lint, tipos, testes e build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -121,6 +141,7 @@ jobs:
   e2e:
     name: Ponta a ponta (Playwright e axe)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
@@ -147,3 +168,67 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  composicao:
+    name: Composição de produção (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: zoneamento-ci
+      BASE: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - name: Constrói as duas imagens
+        run: docker compose build
+      - name: Sobe a composição e espera os dois serviços ficarem healthy
+        run: docker compose up --detach --wait --wait-timeout 180
+      - name: Confere a interface e a API pelo nginx
+        run: |
+          curl -fsS "$BASE/" | grep -q '<div id="raiz">'
+          curl -fsS "$BASE/mapa" | grep -q '<div id="raiz">'
+          curl -fsS "$BASE/api/saude" | tee /dev/stderr \
+            | jq -e '.status == "ok" and .areas > 0 and .estabelecimentos > 0 and .municipio'
+      - name: Confere os cabeçalhos de segurança e de cache
+        run: |
+          cabecalhos=$(curl -fsSI "$BASE/")
+          echo "$cabecalhos"
+          echo "$cabecalhos" | grep -qi '^content-security-policy: default-src'
+          echo "$cabecalhos" | grep -qi '^referrer-policy: strict-origin-when-cross-origin'
+          echo "$cabecalhos" | grep -qi '^cache-control: no-cache'
+          arquivo=$(curl -fsS "$BASE/" | grep -o '/assets/index-[^"]*\.js' | head -n 1)
+          curl -fsSI -H 'Accept-Encoding: gzip' "$BASE$arquivo" | tee /dev/stderr \
+            | grep -qi '^cache-control: public, max-age=31536000, immutable'
+      - name: Confere que nenhum dos dois processos roda como root
+        run: |
+          for servico in api web; do
+            uid=$(docker compose exec -T "$servico" cat /proc/1/status | awk '/^Uid:/ {print $2}')
+            echo "$servico: uid $uid"
+            if [ -z "$uid" ] || [ "$uid" = 0 ]; then
+              echo "::error::O processo principal de $servico roda como root."
+              exit 1
+            fi
+          done
+      - name: Grava no cadastro, também num volume antigo com arquivos de root
+        run: |
+          criar() {
+            curl -fsS -X POST "$BASE/api/estabelecimentos" -H 'content-type: application/json' \
+              -d "{\"nome\": \"$1\", \"tipo\": \"escola\", \"lat\": -23.3, \"lng\": -45.97}" \
+              | jq -e '.properties.id'
+          }
+          criar 'Gravado pela composição'
+          # Volta o volume ao estado de antes dos contêineres sem root e reinicia a API.
+          docker compose exec -T -u 0 api chown -R 0:0 /dados
+          docker compose restart api
+          docker compose up --detach --wait --wait-timeout 120
+          criar 'Gravado depois do volume antigo'
+          restantes=$(docker compose exec -T api find /dados ! -user zoneamento)
+          if [ -n "$restantes" ]; then
+            echo "::error::Arquivos de /dados sem o dono zoneamento: $restantes"
+            exit 1
+          fi
+      - name: Registros dos contêineres
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Derruba a composição
+        if: always()
+        run: docker compose down --volumes

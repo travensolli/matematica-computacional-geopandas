@@ -1,0 +1,76 @@
+name: Auditoria das dependências
+
+# Vulnerabilidades conhecidas nas dependências travadas (uv.lock e pnpm-lock.yaml). Por enquanto
+# só informa: os jobs não reprovam o pull request, e o resultado fica no resumo da execução. Roda
+# também toda segunda-feira, porque uma vulnerabilidade nova aparece sem ninguém mudar o código.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Como no ci.yml: no pull request a execução nova cancela a antiga; fora dele, um grupo por commit.
+concurrency:
+  group: auditoria-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    name: pip-audit (backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Não bloqueia no início (plano, item 7.5); vira obrigatório quando a lista zerar.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+      - name: Exporta as versões travadas, com hash
+        working-directory: backend
+        # --all-extras traz o extra prod: o gunicorn que a imagem instala e que atende a rede.
+        run: uv export --locked --all-groups --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requisitos.txt"
+      - name: pip-audit
+        run: |
+          uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requisitos.txt" \
+            --format markdown > "$RUNNER_TEMP/pip-audit.md" || falhou=1
+          {
+            echo '### pip-audit'
+            if [ -s "$RUNNER_TEMP/pip-audit.md" ]; then
+              cat "$RUNNER_TEMP/pip-audit.md"
+            else
+              echo 'Nenhuma vulnerabilidade conhecida.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/pip-audit.md"
+          exit "${falhou:-0}"
+
+  javascript:
+    name: pnpm audit (frontend e ferramentas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # O audit lê só o pnpm-lock.yaml: não precisa instalar nada.
+      - name: pnpm audit
+        run: |
+          pnpm audit > "$RUNNER_TEMP/pnpm-audit.txt" || falhou=1
+          {
+            echo '### pnpm audit'
+            echo '```'
+            cat "$RUNNER_TEMP/pnpm-audit.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/pnpm-audit.txt"
+          exit "${falhou:-0}"

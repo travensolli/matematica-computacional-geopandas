@@ -7,3 +7,6 @@ docs
 frontend/test-results
 frontend/playwright-report
 frontend/e2e
+# Variáveis locais ficam fora da imagem: o build usa os padrões, que a CSP do nginx conhece.
+**/.env
+**/.env.*

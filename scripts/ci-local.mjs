@@ -40,6 +40,7 @@ if (base !== git('rev-parse', 'HEAD')) {
   );
 }
 
+passo('regras do repositório', 'pnpm test:repo');
 passo(
   'backend: ruff',
   'uv run --locked --directory backend ruff check . && uv run --locked --directory backend ruff format --check .',

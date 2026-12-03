@@ -58,7 +58,9 @@ docker compose up -d
 | `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | De onde vem o cadastro inicial, copiado se o anterior faltar |
 | `ZONEAMENTO_LOG`     | `INFO`                    | Nível do log do pacote (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
-No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na imagem.
+No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na imagem. A API
+roda com o usuário `zoneamento`, sem root: o `entrada.sh` acerta o dono de `/dados` na subida,
+inclusive num volume criado por uma versão anterior, e troca de usuário antes do gunicorn.
 
 ## Mapa do pacote
 

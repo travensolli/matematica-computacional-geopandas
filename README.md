@@ -327,7 +327,7 @@ ilustrativos, com a fonte "ilustrativa".
 Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
 (Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
 interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
-roda a cada envio a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os
+roda a cada envio a checagem das mensagens de commit, o ruff, o mypy e o pytest do backend, o lint, os
 tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
 com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
 fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são protegidas no GitHub: só mudam por pull request, com o
@@ -426,8 +426,10 @@ muda é onde elas rodam.
   as residências são ilustrativas.
 - **Formas das áreas:** as áreas desenhadas e as envoltórias dos lotes ilustram o sistema e não
   representam o zoneamento oficial do município.
-- **Restaurar a semente:** `flask semear --reset` regrava os arquivos; com o servidor rodando, ele
-  precisa ser reiniciado para ler o cadastro restaurado.
+- **Restaurar a semente:** `flask semear --reset` regrava os arquivos e só roda com o servidor
+  parado: o processo que abre o cadastro o trava, e o comando recusa com o servidor no ar.
+- **Lixeira em memória:** desfazer uma exclusão depende do processo que a fez; se o servidor
+  reinicia, a lixeira some.
 
 ---
 
@@ -505,8 +507,9 @@ Rodados na raiz do repositório:
 | `pnpm ci:local`  | Tudo o que o CI roda, na mesma ordem                                           |
 | `pnpm figuras`   | Exporta as figuras de `docs/figuras/` com o app rodando                        |
 
-No backend, dentro de `backend/`: `uv run pytest`, `uv run ruff check .` e
-`uv run ruff format .`.
+No backend, dentro de `backend/`: `uv run pytest`, `uv run ruff check .`,
+`uv run ruff format .`, `uv run mypy` e `uv run flask --app zoneamento openapi`, que regrava o
+contrato da API em `backend/openapi.json`.
 
 ### A.6 Variáveis de ambiente
 
@@ -547,7 +550,7 @@ interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/de
 | O Vite abre em outra porta, não na 5173                          | A 5173 já está em uso por outro programa. Use o endereço que o Vite mostra no terminal; o encaminhamento de `/api` continua valendo.                                            |
 | `docker compose up` falha porque a porta 8080 está ocupada       | Escolha outra porta: `PORTA_WEB=8081 docker compose up`.                                                                                                                        |
 | A interface mostra "Não foi possível falar com o servidor"       | O Flask não está rodando, ou está noutra porta. Suba com `pnpm dev:api` ou ajuste `VITE_PROXY_API`.                                                                             |
-| Depois de `semear --reset` o mapa continua com o cadastro antigo | O servidor guarda o cadastro em memória. Pare o Flask, rode o `semear --reset` e suba de novo.                                                                                  |
+| `semear --reset` recusa: o cadastro já está aberto pelo servidor | O servidor está no ar e guarda o cadastro em memória. Pare o Flask, rode o `semear --reset` e suba de novo.                                                                     |
 | O fundo do mapa não aparece                                      | Os blocos vêm do OpenStreetMap, do OpenTopoMap ou da Esri e precisam de internet. Uma faixa avisa; as áreas, a consulta e o cadastro funcionam sem eles.                        |
 | `baixar_fontes.py` demora ou falha                               | A Overpass API costuma ficar sobrecarregada; o script tenta de novo com espera crescente em cinco servidores. Rode outra vez mais tarde. A semente versionada não depende dele. |
 | `pip install` não acha o `geopandas` ou o `pyogrio`              | Use Python 3.12 ou mais novo, que têm pacotes prontos para Linux, macOS e Windows.                                                                                              |

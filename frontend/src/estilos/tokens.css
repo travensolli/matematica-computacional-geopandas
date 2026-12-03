@@ -92,7 +92,8 @@
 }
 
 @theme inline {
-  /* Fontes servidas pelo próprio app: a demonstração funciona sem internet. */
+  /* Fontes servidas pelo próprio app, sem depender de serviço externo. Os blocos do mapa base, ao
+     contrário, vêm da internet. */
   --font-sans:
     'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-notacao: 'Libertinus Math', 'Cambria Math', Cambria, serif;

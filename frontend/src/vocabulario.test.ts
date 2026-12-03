@@ -21,9 +21,11 @@ const FONTES = import.meta.glob<string>(
 const TERMO = /(?<![\w\-/.])estabelecimentos?(?![\w\-/])/i;
 
 /**
- * Uma string que é só uma palavra minúscula é um valor interno, como o modo 'estabelecimento' ou a
- * chave de consulta 'estabelecimentos'. É a brecha da guarda: a mesma palavra, mostrada sozinha e
- * em minúsculas, passaria. O e2e vocabulario.spec.ts cobre esse caso na página montada.
+ * Uma string inteira que é só uma palavra minúscula, sem espaço em volta, é um valor interno, como
+ * o modo 'estabelecimento' ou a chave de consulta 'estabelecimentos'. Vale só para strings
+ * inteiras: no texto de JSX e nos trechos de template, a palavra solta é texto visível, como em
+ * `${n} estabelecimentos`. É a brecha da guarda: a mesma palavra, sozinha numa string e mostrada
+ * na tela, passaria. O e2e vocabulario.spec.ts cobre esse caso na página montada.
  */
 const VALOR_INTERNO = /^[a-z0-9_]+$/;
 
@@ -44,11 +46,19 @@ function dentroDeCodigo(no: ts.Node): boolean {
   return false;
 }
 
+function ehStringInteira(no: ts.Node): no is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral {
+  return ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no);
+}
+
 function textoDo(no: ts.Node): string | null {
-  if (ts.isJsxText(no)) return no.text;
-  if (ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no)) return no.text;
+  if (ts.isJsxText(no) || ehStringInteira(no)) return no.text;
   if (ts.isTemplateHead(no) || ts.isTemplateMiddle(no) || ts.isTemplateTail(no)) return no.text;
   return null;
+}
+
+/** Uma string inteira, sem espaço, que é só uma palavra minúscula: um valor interno. */
+function ehValorInterno(no: ts.Node): boolean {
+  return ehStringInteira(no) && VALOR_INTERNO.test(no.text);
 }
 
 /** Os textos de um fonte que usam o termo antigo, com a linha de cada um. */
@@ -63,7 +73,7 @@ function textosComOTermo(arquivo: string, fonte: string): string[] {
   const achados: string[] = [];
   const visitar = (no: ts.Node) => {
     const texto = textoDo(no)?.trim();
-    if (texto && TERMO.test(texto) && !VALOR_INTERNO.test(texto) && !dentroDeCodigo(no)) {
+    if (texto && TERMO.test(texto) && !ehValorInterno(no) && !dentroDeCodigo(no)) {
       const { line } = raiz.getLineAndCharacterOfPosition(no.getStart());
       achados.push(`${arquivo}:${line + 1}: ${texto}`);
     }
@@ -91,18 +101,25 @@ describe('vocabulário da interface', () => {
       'const y = `${n} estabelecimentos fora`;',
       'const html = `<span class="marcador-estabelecimento">${nome}</span>`;',
       "const classe = 'marcador-estabelecimento novo';",
+      'const contagem = `${n} estabelecimentos`;',
+      "const solto = ' estabelecimentos';",
       'export const A = () => (',
       '  <section aria-labelledby="titulo-estabelecimentos">',
       '    <h2>Estabelecimentos</h2>',
       '    <Esqueleto rotulo="Carregando os estabelecimentos" />',
       '    <p>No código, <code>TipoEstabelecimento</code> e <pre>estabelecimento novo</pre>.</p>',
+      '    <td>estabelecimentos</td>',
+      '    <Radio valor="estabelecimento" />',
       '  </section>',
       ');',
     ].join('\n');
     expect(textosComOTermo('exemplo.tsx', fonte)).toEqual([
       'exemplo.tsx:6: estabelecimentos fora',
-      'exemplo.tsx:11: Estabelecimentos',
-      'exemplo.tsx:12: Carregando os estabelecimentos',
+      'exemplo.tsx:9: estabelecimentos',
+      'exemplo.tsx:10: estabelecimentos',
+      'exemplo.tsx:13: Estabelecimentos',
+      'exemplo.tsx:14: Carregando os estabelecimentos',
+      'exemplo.tsx:16: estabelecimentos',
     ]);
   });
 

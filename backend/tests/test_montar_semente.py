@@ -70,7 +70,7 @@ def _overpass(pasta: Path, instante: str) -> None:
 def test_data_da_overpass_vai_para_os_metadados(script, camadas, tmp_path):
     _overpass(tmp_path, "2026-11-20T09:15:00Z")
     gerado = script.metadados(*camadas)
-    assert gerado["semente"] == {"montada_em": "2026-11-24", "observacao": None}
+    assert gerado["semente"] == {"montada_em": "2026-12-03", "observacao": None}
     locais = gerado["camadas"][1]["origens"][0]
     assert locais["extraido_em"] == "2026-11-20T09:15:00Z"
 
@@ -80,3 +80,20 @@ def test_montagem_nao_fica_antes_da_extracao(script, camadas, tmp_path):
     _overpass(tmp_path, "2027-01-05T09:15:00Z")
     with pytest.raises(ValueError, match="MONTADA_EM"):
         script.metadados(*camadas)
+
+
+def test_residencias_do_overture_nos_metadados(gravado, camadas):
+    _, estabelecimentos = camadas
+    origens = {o["fonte"]: o for o in gravado["camadas"][1]["origens"]}
+    residencias = estabelecimentos[estabelecimentos["tipo"] == "residencia"]
+    do_overture = {f: o for f, o in origens.items() if f.startswith("Overture Maps, ")}
+    assert sum(o["quantidade"] for o in do_overture.values()) == len(residencias)
+    assert "ilustrativa" not in origens
+    for origem in do_overture.values():
+        assert origem["licenca"] == "ODbL 1.0"
+        assert origem["extraido_em"] == "2026-11-18"
+
+
+def test_versao_do_overture_igual_nos_dois_scripts(script):
+    baixar = (RAIZ / "scripts" / "baixar_fontes.py").read_text(encoding="utf-8")
+    assert f'VERSAO_OVERTURE = "{script.VERSAO_OVERTURE}"' in baixar

@@ -190,9 +190,12 @@ sempre a opção mais fiel ao texto original.
   - o polo industrial é escolar e industrial porque o SEST SENAT, um centro de formação, fica
     dentro dele;
   - o Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km dá dois subconjuntos próprios.
-- **Residências ilustrativas:** o OpenStreetMap não mapeia as casas de Jacareí uma a uma (no
-  Residencial Fogaça há uma só). As 11 residências são pontos ilustrativos, com fonte
-  "ilustrativa", e só servem para classificar o Residencial Fogaça e o entorno da Fatec.
+- **Residências do Overture Maps:** o OpenStreetMap não mapeia as casas de Jacareí uma a uma (no
+  Residencial Fogaça há uma só). As residências são as construções do Overture Maps (versão
+  2026-11-18.0) no raio de 1 km da Fatec ∪ Residencial Fogaça, cada uma reduzida a um ponto dentro
+  do próprio polígono. Ficam de fora as que contêm escola ou indústria, as que o OpenStreetMap marca
+  com outro uso e as que ficam nos parques (quiosques e sedes), para o Parque da Cidade e o Viveiro
+  seguirem sem classificação. São 5.738, e nenhuma classe das sete áreas mudou.
 - **Fatec Jacareí:** a escola não tem nome no OpenStreetMap; entra pela coordenada da Figura 14
   do material de apoio.
 - **Overpass:** a instância principal recusa o User-Agent padrão do curl e estava sobrecarregada.
@@ -1154,3 +1157,27 @@ sempre a opção mais fiel ao texto original.
   conceito na Teoria, com o link fora do rótulo do interruptor.
 - **Consequência:** a entrada "Estados vazios levam ao próximo passo" passa a valer também com um
   mapa base lembrado: o estado `{ modo: 'area' }` sobrevive à URL reescrita com o fundo.
+
+## 2026-12-03: residências do Overture Maps na estrutura nova do mapa
+
+- **Contexto:** o PR #3, da Andrea, trocou as 11 residências ilustrativas por 5.738 construções
+  do Overture Maps e as pôs numa camada própria da legenda, desligada ao abrir e desenhada como
+  pontos no canvas. Ele partiu da `feature/web-mapa-base`, antes das fases 3 a 7, que trocaram a
+  legenda do painel pela legenda dentro do mapa, separaram os locais por tipo e passaram os
+  metadados das camadas a ser servidos pela API.
+- **Decisão:**
+  - Os dados e o script da semente entram como no PR. Os metadados ganham uma origem por base do
+    Overture (Google Open Buildings, Microsoft ML Buildings e OpenStreetMap), com a versão
+    2026-11-18.0 e a licença ODbL, no lugar da origem "ilustrativa"; a semente passa a ser
+    montada em 2026-12-03.
+  - Na legenda, a residência continua sendo um tipo de local, ao lado de escola e indústria, mas
+    abre desligada e diz a fonte ("construções do Overture Maps"), como no PR.
+  - A pedido do usuário, a residência tem o mesmo símbolo e o mesmo tamanho de escola e
+    indústria (losango com o ícone da casa, que vira ponto no zoom de cidade). O símbolo é
+    desenhado no canvas, com as cores do mapa: milhares de marcadores HTML travariam o mapa.
+- **Alternativas descartadas:** o ponto de 2,5 px do PR, menor que os outros símbolos e sem o
+  ícone; e a linha "Escolas e indústrias" separada de "Residências", que repetiria na legenda o
+  grupo "Locais" por tipo.
+- **Consequência:** com a camada ligada, o raio de 1 km fica coberto de residências no zoom de
+  bairro; por isso ela abre desligada. A lista de locais, a busca e o resultado de Operações já
+  paginam ou resumem, e seguem ágeis com quase seis mil locais.

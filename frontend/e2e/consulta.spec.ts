@@ -71,6 +71,8 @@ test('clicar num marcador consulta o local e o destaca na lista', async ({ page 
   // Aberto na Fatec, no zoom de bairro: a mira da consulta fica sobre o marcador dela. A mira
   // não recebe clique, que cai no marcador por baixo.
   await abrirMapa(page, '/mapa?lat=-23.29521&lng=-45.96692');
+  // Os locais chegam depois das áreas (são quase seis mil): o marcador precisa estar no mapa.
+  await expect(page.locator('.leaflet-marker-pane .marcador-escola').first()).toBeVisible();
   const mira = page.locator('.icone-consulta');
   const caixa = (await mira.boundingBox())!;
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);

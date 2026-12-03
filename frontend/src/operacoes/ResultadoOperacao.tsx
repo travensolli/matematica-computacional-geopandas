@@ -3,7 +3,7 @@ import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { DiagramaVenn } from '../teoria/DiagramaVenn';
 import { Formula } from '../teoria/Formula';
-import { contar, formatarArea, listarComE } from '../utilitarios/formatar';
+import { contar, formatarArea, formatarInteiro, listarComE } from '../utilitarios/formatar';
 import { OPERACOES } from './operacoes';
 import { Notacao } from '../teoria/Notacao';
 
@@ -59,7 +59,7 @@ export function ResultadoOperacaoCartao({
         </div>
         <div>
           <dt className="text-xs font-semibold text-tinta-suave">Locais dentro</dt>
-          <dd className="text-xl font-bold tabular-nums">{elementos.length}</dd>
+          <dd className="text-xl font-bold tabular-nums">{formatarInteiro(elementos.length)}</dd>
         </div>
       </dl>
       {resultado.vazio ? (

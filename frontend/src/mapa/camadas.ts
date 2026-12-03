@@ -36,7 +36,9 @@ export const ROTULO_APARENCIA: Record<Aparencia, { rotulo: string; detalhe: stri
 
 export const CAMADAS_INICIAIS: CamadasVisiveis = {
   aparencias: { escolar: true, industrial: true, residencial: true, misto: true, nenhuma: true },
-  tipos: { escola: true, industria: true, residencia: true },
+  /* As residências são milhares (Overture Maps) e cobririam as áreas: a camada abre desligada,
+     como na decisão da integração das residências reais. */
+  tipos: { escola: true, industria: true, residencia: false },
   municipio: true,
   sobreposicoes: true,
   rotulos: true,

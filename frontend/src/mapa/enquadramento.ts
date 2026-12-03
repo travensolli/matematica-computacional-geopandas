@@ -42,23 +42,28 @@ export function margens(mapa: L.Map, base = 24): Margens {
   return margensDoMapa(mapa.getContainer().getBoundingClientRect(), legendaAberta(mapa), base);
 }
 
-/** fitBounds com as margens da legenda. */
+/** fitBounds com as margens da legenda. `animate: false` salta, sem animar (movimento reduzido). */
 export function enquadrar(
   mapa: L.Map,
   limites: L.LatLngBoundsExpression,
-  { margem = 24, maxZoom }: { margem?: number; maxZoom?: number } = {},
+  { margem = 24, maxZoom, animate }: { margem?: number; maxZoom?: number; animate?: boolean } = {},
 ) {
-  mapa.fitBounds(limites, { ...margens(mapa, margem), maxZoom });
+  mapa.fitBounds(limites, { ...margens(mapa, margem), maxZoom, animate });
 }
 
 /** setView com o ponto no centro da parte livre do mapa, fora da legenda. */
-export function centrar(mapa: L.Map, ponto: L.LatLngExpression, zoom = mapa.getZoom()) {
+export function centrar(
+  mapa: L.Map,
+  ponto: L.LatLngExpression,
+  zoom = mapa.getZoom(),
+  opcoes: L.ZoomPanOptions = {},
+) {
   const { paddingTopLeft, paddingBottomRight } = margens(mapa, 0);
   const deslocamento = (paddingBottomRight[0] - paddingTopLeft[0]) / 2;
   if (!deslocamento) {
-    mapa.setView(ponto, zoom);
+    mapa.setView(ponto, zoom, opcoes);
     return;
   }
   const centro = mapa.unproject(mapa.project(ponto, zoom).add([deslocamento, 0]), zoom);
-  mapa.setView(centro, zoom);
+  mapa.setView(centro, zoom, opcoes);
 }

@@ -44,8 +44,8 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
       await excluir.mutateAsync(id);
       avisar(`Área excluída: “${nome}”.`);
       fechar();
-    } catch (erro) {
-      avisar(erro instanceof Error ? erro.message : 'Não foi possível excluir a área.', 'erro');
+    } catch {
+      /* o erro aparece dentro do diálogo */
     }
   }
 
@@ -91,6 +91,7 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
         rotuloConfirmar="Excluir área"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}
+        erro={erroGeral(excluir.error, [])}
       />
     </>
   );

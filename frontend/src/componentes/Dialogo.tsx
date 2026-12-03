@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CircleAlert, X } from 'lucide-react';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Botao, BotaoIcone } from './Botao';
@@ -108,6 +108,8 @@ export interface DialogoConfirmacaoProps {
   rotuloConfirmar: string;
   varianteConfirmar?: VarianteBotao;
   carregando?: boolean;
+  /** Falha da ação confirmada: aparece aqui dentro, onde está o foco, e não atrás do diálogo. */
+  erro?: string | null;
 }
 
 /** Duas saídas claras: confirmar a ação, com o nome dela, ou voltar. */
@@ -115,6 +117,7 @@ export function DialogoConfirmacao({
   rotuloConfirmar,
   varianteConfirmar = 'primaria',
   carregando = false,
+  erro,
   aoConfirmar,
   ...dialogo
 }: DialogoConfirmacaoProps) {
@@ -131,6 +134,16 @@ export function DialogoConfirmacao({
           </Botao>
         </>
       }
-    />
+    >
+      {erro ? (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-controle border border-erro bg-erro-suave p-3 text-sm font-semibold"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-erro" />
+          {erro}
+        </p>
+      ) : null}
+    </Dialogo>
   );
 }

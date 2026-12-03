@@ -38,6 +38,21 @@ test('desenha uma área, salva e exclui com confirmação', async ({ page }) => 
   await expect(page.getByRole('button', { name: /^Área do teste e2e/ })).toHaveCount(0);
 });
 
+test('a falha ao excluir aparece dentro do diálogo', async ({ page }) => {
+  const mensagem = 'Erro interno no servidor. Tente de novo em instantes.';
+  await abrirMapa(page);
+  await page.route('**/api/areas/*', (rota) =>
+    rota.request().method() === 'DELETE'
+      ? rota.fulfill({ status: 500, json: { erro: mensagem, campo: null, detalhes: [] } })
+      : rota.fallback(),
+  );
+  await page.getByRole('button', { name: 'Excluir Residencial Fogaça' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Excluir a área “Residencial Fogaça”?' });
+  await dialogo.getByRole('button', { name: 'Excluir área' }).click();
+  await expect(dialogo.getByRole('alert')).toHaveText(mensagem);
+  await expect(dialogo).toBeVisible();
+});
+
 test('uma escola dentro do Residencial Fogaça o torna escolar', async ({ page }) => {
   await abrirMapa(page);
   await ocultarEstabelecimentos(page);

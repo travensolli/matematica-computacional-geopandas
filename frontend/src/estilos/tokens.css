@@ -43,39 +43,42 @@
   --sucesso-suave: #e2f3e8;
 }
 
-.tema-escuro {
-  --papel: #101923;
-  --superficie: #16222e;
-  --superficie-suave: #1d2b38;
-  --linha: #2c3b48;
-  --linha-forte: #7d8b97;
-  --tinta: #e7edf2;
-  --tinta-suave: #a9b6c1;
-  --tinta-invertida: #101923;
+/* O tema escuro vale só na tela: impressa, a página sai no tema claro, tinta escura sobre o papel. */
+@media screen {
+  .tema-escuro {
+    --papel: #101923;
+    --superficie: #16222e;
+    --superficie-suave: #1d2b38;
+    --linha: #2c3b48;
+    --linha-forte: #7d8b97;
+    --tinta: #e7edf2;
+    --tinta-suave: #a9b6c1;
+    --tinta-invertida: #101923;
 
-  --acao: #e7edf2;
-  --acao-hover: #c6d2dc;
-  --acao-contraste: #101923;
-  --link: #7ab0ff;
+    --acao: #e7edf2;
+    --acao-hover: #c6d2dc;
+    --acao-contraste: #101923;
+    --link: #7ab0ff;
 
-  --foco: #f5b800;
+    --foco: #f5b800;
 
-  --escolar: #4aa2f5;
-  --escolar-suave: #182f4c;
-  --industrial: #f0b9fb;
-  --industrial-suave: #3a2138;
-  --residencial: #efc02e;
-  --residencial-traco: #efc02e;
-  --residencial-suave: #3a3016;
-  --sem-classe: #9da4ab;
-  --sem-classe-suave: #24313d;
-  --universo: #e7edf2;
-  --resultado: #3cc7c4;
+    --escolar: #4aa2f5;
+    --escolar-suave: #182f4c;
+    --industrial: #f0b9fb;
+    --industrial-suave: #3a2138;
+    --residencial: #efc02e;
+    --residencial-traco: #efc02e;
+    --residencial-suave: #3a3016;
+    --sem-classe: #9da4ab;
+    --sem-classe-suave: #24313d;
+    --universo: #e7edf2;
+    --resultado: #3cc7c4;
 
-  --erro: #f28b82;
-  --erro-suave: #3d1c1a;
-  --sucesso: #6fd39a;
-  --sucesso-suave: #15301f;
+    --erro: #f28b82;
+    --erro-suave: #3d1c1a;
+    --sucesso: #6fd39a;
+    --sucesso-suave: #15301f;
+  }
 }
 
 /* Cores do mapa: escolhidas pelo tom do fundo ativo, não pelo tema da interface. O contêiner do

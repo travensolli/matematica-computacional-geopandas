@@ -39,11 +39,11 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#conteudo"
-        className="sr-only z-(--z-atalho) rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="so-na-tela sr-only z-(--z-atalho) rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         Ir para o conteúdo
       </a>
-      <header className="sticky top-0 z-(--z-cabecalho) h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
+      <header className="so-na-tela sticky top-0 z-(--z-cabecalho) h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-full max-w-[90rem] items-center gap-2 sm:gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
           <Link
             to="/"

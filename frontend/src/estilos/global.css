@@ -15,8 +15,10 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
-  html.tema-escuro {
-    color-scheme: dark;
+  @media screen {
+    html.tema-escuro {
+      color-scheme: dark;
+    }
   }
   body {
     background-color: var(--color-papel);
@@ -951,5 +953,42 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
     border-radius: 2px;
     background: color-mix(in srgb, var(--mapa-halo) 78%, transparent);
     text-shadow: none;
+  }
+
+  /* A Teoria impressa (5.7): sem cabeçalho, botões nem código recolhido (marcados .so-na-tela),
+     em corpo de livro, com cada conceito inteiro numa página quando cabe e o título nunca sozinho
+     no pé da página. O tema escuro já não vale no papel (tokens.css). */
+  @page {
+    margin: 18mm 16mm;
+  }
+  .teoria {
+    max-width: none;
+    padding: 0;
+    font-size: 10.5pt;
+  }
+  .teoria h1 {
+    font-size: 20pt;
+  }
+  .teoria h2 {
+    font-size: 15pt;
+  }
+  .teoria h2,
+  .teoria h3 {
+    break-after: avoid;
+  }
+  .teoria article,
+  .teoria dl > div,
+  .teoria figure,
+  .teoria svg {
+    break-inside: avoid;
+  }
+  .teoria section {
+    padding-block: 6mm;
+  }
+  /* Os endereços externos vão escritos ao lado do link: no papel não há clique. */
+  .teoria a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    word-break: break-all;
   }
 }

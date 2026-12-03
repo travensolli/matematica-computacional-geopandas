@@ -43,7 +43,7 @@ export function PaginaTeoria() {
   useRolarAteAncora(trechos.isPending);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16">
+    <div className="teoria mx-auto w-full max-w-6xl px-4 pb-16">
       <section
         aria-labelledby="titulo-teoria"
         className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:py-16"
@@ -59,7 +59,7 @@ export function PaginaTeoria() {
             pertinência. Este sistema resolve o PRJ.15 com essas ideias da teoria dos conjuntos,
             executadas pelo GeoPandas.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="so-na-tela mt-7 flex flex-wrap gap-3">
             <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa}>
               Abrir o mapa
             </BotaoLink>
@@ -135,7 +135,7 @@ export function PaginaTeoria() {
           leitura em português e o lugar do sistema onde ele trabalha. O código mostrado é lido do
           próprio backend: é o mesmo que roda quando você usa o mapa.
         </p>
-        <nav aria-label="Conceitos desta página" className="mt-5">
+        <nav aria-label="Conceitos desta página" className="so-na-tela mt-5">
           <ol className="flex flex-wrap gap-2">
             {CONCEITOS.map((conceito) => (
               <li key={conceito.id}>

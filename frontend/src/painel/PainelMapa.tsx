@@ -38,6 +38,7 @@ import {
 } from '../mapa/estado';
 import { descreverRascunho } from '../mapa/rascunho-guardado';
 import { AcoesArea } from './AcoesArea';
+import { BaixarAreas } from './BaixarAreas';
 import { BuscaNoMapa } from './BuscaNoMapa';
 import { ConsultaPorCoordenada } from './ConsultaPorCoordenada';
 import { erroGeral } from './erros';
@@ -512,6 +513,7 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
             )}
           />
         )}
+        {areas.data?.features.length ? <BaixarAreas areas={areas.data.features} /> : null}
       </section>
 
       <section aria-labelledby="titulo-sobreposicoes" className="space-y-2">

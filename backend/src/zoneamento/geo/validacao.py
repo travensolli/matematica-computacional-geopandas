@@ -38,19 +38,22 @@ def validar_tipo(tipo: Any) -> TipoEstabelecimento:
         raise ErroValidacao("O tipo deve ser escola, industria ou residencia.", "tipo") from None
 
 
+def _grau(valor: Any, campo: str, nome: str, limite: int) -> float:
+    """Uma coordenada como número real finito em [−limite, limite]; o erro aponta o campo dela."""
+    try:
+        grau = float(valor)
+    except (TypeError, ValueError):
+        raise ErroValidacao(f"A {nome} deve ser um número.", campo) from None
+    if not math.isfinite(grau):
+        raise ErroValidacao(f"A {nome} deve ser um número finito.", campo)
+    if not -limite <= grau <= limite:
+        raise ErroValidacao(f"A {nome} deve estar entre −{limite} e {limite}.", campo)
+    return grau
+
+
 def validar_coordenada(lat: Any, lng: Any) -> tuple[float, float]:
     """Latitude em [−90, 90] e longitude em [−180, 180], como números reais finitos."""
-    try:
-        lat_f, lng_f = float(lat), float(lng)
-    except (TypeError, ValueError):
-        raise ErroValidacao("Latitude e longitude devem ser números.", "lat") from None
-    if not (math.isfinite(lat_f) and math.isfinite(lng_f)):
-        raise ErroValidacao("Latitude e longitude devem ser números finitos.", "lat")
-    if not -90 <= lat_f <= 90:
-        raise ErroValidacao("A latitude deve estar entre −90 e 90.", "lat")
-    if not -180 <= lng_f <= 180:
-        raise ErroValidacao("A longitude deve estar entre −180 e 180.", "lng")
-    return lat_f, lng_f
+    return _grau(lat, "lat", "latitude", 90), _grau(lng, "lng", "longitude", 180)
 
 
 def validar_ponto(lat: Any, lng: Any) -> Point:

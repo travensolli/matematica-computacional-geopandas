@@ -80,7 +80,12 @@ def editar_estabelecimento(
     if tipo is not None:
         atributos["tipo"] = validar_tipo(tipo).value
     ponto = None
-    if lat is not None or lng is not None:
+    if (lat is None) != (lng is None):
+        raise ErroValidacao(
+            "Para mudar a localização, informe a latitude e a longitude.",
+            "lng" if lng is None else "lat",
+        )
+    if lat is not None:
         ponto = _na_grade(validar_ponto(lat, lng))
     if not atributos and ponto is None:
         raise ErroValidacao("Informe o nome, o tipo ou a posição a alterar.")

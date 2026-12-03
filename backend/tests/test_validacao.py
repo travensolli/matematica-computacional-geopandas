@@ -32,13 +32,23 @@ def test_coordenada_aceita_texto_numerico():
 
 
 @pytest.mark.parametrize(
-    ("lat", "lng", "campo"),
-    [("a", 0, "lat"), (None, 0, "lat"), (91, 0, "lat"), (0, -181, "lng"), ("nan", 0, "lat")],
+    ("lat", "lng", "campo", "trecho"),
+    [
+        ("a", 0, "lat", "A latitude deve ser um número."),
+        (None, 0, "lat", "A latitude deve ser um número."),
+        ("nan", 0, "lat", "A latitude deve ser um número finito."),
+        (91, 0, "lat", "A latitude deve estar entre"),
+        (0, "a", "lng", "A longitude deve ser um número."),
+        (0, None, "lng", "A longitude deve ser um número."),
+        (0, "inf", "lng", "A longitude deve ser um número finito."),
+        (0, -181, "lng", "A longitude deve estar entre"),
+    ],
 )
-def test_coordenada_invalida(lat, lng, campo):
+def test_coordenada_invalida(lat, lng, campo, trecho):
     with pytest.raises(ErroValidacao) as erro:
         validacao.validar_coordenada(lat, lng)
     assert erro.value.campo == campo
+    assert erro.value.mensagem.startswith(trecho)
 
 
 def test_ponto_usa_x_como_longitude():

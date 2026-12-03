@@ -84,6 +84,16 @@ def test_estabelecimento(repo):
     assert repo.estabelecimentos().empty
 
 
+@pytest.mark.parametrize(
+    ("coordenada", "falta"), [({"lat": -23.31}, "lng"), ({"lng": -45.91}, "lat")]
+)
+def test_mover_estabelecimento_pede_as_duas_coordenadas(repo, coordenada, falta):
+    e = cadastro.cadastrar_estabelecimento(repo, "x", "escola", -23.3, -45.9)
+    with pytest.raises(ErroValidacao, match="informe a latitude e a longitude") as erro:
+        cadastro.editar_estabelecimento(repo, e["id"], **coordenada)
+    assert erro.value.campo == falta
+
+
 def test_coordenadas_ficam_na_grade_gravada(repo):
     e = cadastro.cadastrar_estabelecimento(repo, "x", "escola", -23.295211111111, -45.966922222222)
     assert (e["geometry"].x, e["geometry"].y) == pytest.approx(

@@ -106,9 +106,17 @@ def test_estabelecimentos_crud(cliente):
         ({"nome": "x", "tipo": "escola", "lat": "abc", "lng": -45.9}, "lat"),
         ({"nome": "x", "tipo": "fabrica", "lat": -23.3, "lng": -45.9}, "tipo"),
         ({"nome": "x", "tipo": "escola", "lat": 95, "lng": -45.9}, "lat"),
+        # O JSON do Python aceita NaN, e o pydantic também: quem recusa é a validação do domínio.
+        ({"nome": "x", "tipo": "escola", "lat": -23.3, "lng": float("nan")}, "lng"),
     ],
 )
 def test_estabelecimento_invalido(cliente, corpo, campo):
     r = cliente.post("/api/estabelecimentos", json=corpo)
     assert r.status_code == 422
     assert r.get_json()["campo"] == campo
+
+
+def test_mover_estabelecimento_com_uma_coordenada_so(cliente):
+    r = cliente.patch("/api/estabelecimentos/1", json={"lat": -23.3})
+    assert r.status_code == 422
+    assert r.get_json()["campo"] == "lng"

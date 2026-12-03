@@ -236,6 +236,30 @@ describe('redutor do Mapa: redesenho', () => {
     expect(modoAtivo(direto)).toBe('edicao');
   });
 
+  it('trocar de ferramenta com o redesenho ou o local alterado pede confirmação (4.2.3)', () => {
+    const alterado = reduzirMapa(redesenhando, { tipo: 'inserir-vertice' });
+    const pedido = reduzirMapa(alterado, { tipo: 'trocar-modo', modo: 'estabelecimento' });
+    expect(pedido.confirmacao).toEqual({ tipo: 'trocar-modo', modo: 'estabelecimento' });
+    expect(modoAtivo(pedido)).toBe('redesenho');
+    expect(reduzirMapa(pedido, { tipo: 'desistir' }).redesenho?.vertices).toHaveLength(5);
+    const trocado = reduzirMapa(pedido, { tipo: 'confirmar' });
+    expect(modoAtivo(trocado)).toBe('estabelecimento');
+    expect(trocado.redesenho).toBeNull();
+
+    const localAlterado = aplicar([
+      { tipo: 'editar-local', local: fatec },
+      { tipo: 'nomear-local', nome: 'Outro nome' },
+      { tipo: 'trocar-modo', modo: 'area' },
+    ]);
+    expect(localAlterado.confirmacao).toEqual({ tipo: 'trocar-modo', modo: 'area' });
+    expect(modoAtivo(reduzirMapa(localAlterado, { tipo: 'confirmar' }))).toBe('area');
+
+    // Sem mudança, a troca é direta.
+    const direto = reduzirMapa(redesenhando, { tipo: 'trocar-modo', modo: 'area' });
+    expect(direto.confirmacao).toBeNull();
+    expect(modoAtivo(direto)).toBe('area');
+  });
+
   it('o arraste das alças entra no estado', () => {
     const vertices = [p(0, 0), p(1, 0), p(1, 1)];
     const estado = reduzirMapa(redesenhando, { tipo: 'forma-arrastada', vertices });

@@ -113,6 +113,7 @@ function textosDaConfirmacao(confirmacao: Confirmacao, estado: EstadoMapa) {
         voltar: 'Continuar redesenhando',
       };
     case 'trocar-edicao':
+    case 'trocar-modo':
       return {
         titulo: `Descartar as mudanças em “${emEdicao}”?`,
         descricao: 'Elas ainda não foram salvas. Para guardá-las, volte e salve antes.',
@@ -171,8 +172,13 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
     if (novo !== 'consultar') mostrarMapa();
   }
 
-  /** O próximo passo de uma lista vazia: a ferramenta, com o foco no modo marcado. */
+  /** O próximo passo de uma lista vazia: a ferramenta, com o foco no modo marcado. Com uma edição
+      alterada em curso, a confirmação vem antes, e o resto só depois dela. */
   function comecar(novo: Modo) {
+    if (edicaoAlterada(estado)) {
+      despachar({ tipo: 'trocar-modo', modo: novo });
+      return;
+    }
     trocarModo(novo);
     pedirFoco(FOCO.modo);
   }
@@ -226,6 +232,10 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
     if (!confirmacao) return;
     despachar({ tipo: 'confirmar' });
     if (confirmacao.tipo === 'trocar-edicao') levarAoMapa(confirmacao.depois);
+    if (confirmacao.tipo === 'trocar-modo') {
+      if (confirmacao.modo !== 'consultar') mostrarMapa();
+      pedirFoco(FOCO.modo);
+    }
     if (confirmacao.tipo === 'cancelar-redesenho' && ferramenta.tipo === 'redesenho') {
       pedirFoco(FOCO.area(ferramenta.area.properties.id));
     }

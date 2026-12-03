@@ -23,7 +23,8 @@ import type { RascunhoGuardado } from './rascunho-guardado';
  * os rascunhos (área nova, local novo, edição de um local, redesenho) são fatias independentes
  * dela. Trocar de ferramenta não apaga rascunho nenhum: o desenho continua onde estava ao voltar.
  * Só "Recomeçar", "Cancelar", o salvamento e "Descartar" apagam, e os três primeiros pedem
- * confirmação quando há trabalho a perder.
+ * confirmação quando há trabalho a perder. A edição de algo que existe (redesenho ou local) termina
+ * ao trocar de ferramenta, e com mudanças não salvas a troca também pede confirmação.
  */
 
 export type Modo = 'consultar' | 'area' | 'estabelecimento';
@@ -72,7 +73,9 @@ export type PedidoDeEdicao =
 export type Confirmacao =
   | { tipo: 'recomecar' }
   | { tipo: 'cancelar-redesenho' }
-  | { tipo: 'trocar-edicao'; depois: PedidoDeEdicao };
+  | { tipo: 'trocar-edicao'; depois: PedidoDeEdicao }
+  /** Sair de uma edição alterada para outra ferramenta (os botões das listas vazias). */
+  | { tipo: 'trocar-modo'; modo: Modo };
 
 export interface EstadoMapa {
   /** A escolha do seletor "O que fazer no mapa", para onde a edição volta ao terminar. */
@@ -275,6 +278,18 @@ function mudarContorno(
   return { ...estado, redesenho: { ...redesenho, vertices, atual, alterado: true }, recusa: null };
 }
 
+/** Vai para a ferramenta do modo; a edição em curso (redesenho ou local) termina. */
+function trocarModo(estado: EstadoMapa, modo: Modo): EstadoMapa {
+  return {
+    ...estado,
+    modo,
+    ferramenta: ferramentaDoModo(modo),
+    edicao: null,
+    redesenho: null,
+    recusa: null,
+  };
+}
+
 function retomar(estado: EstadoMapa, area: FeatureArea | null): EstadoMapa {
   const { oferta } = estado;
   if (!oferta) return estado;
@@ -309,14 +324,11 @@ function retomar(estado: EstadoMapa, area: FeatureArea | null): EstadoMapa {
 export function reduzirMapa(estado: EstadoMapa, acao: Acao): EstadoMapa {
   switch (acao.tipo) {
     case 'trocar-modo':
-      return {
-        ...estado,
-        modo: acao.modo,
-        ferramenta: ferramentaDoModo(acao.modo),
-        edicao: null,
-        redesenho: null,
-        recusa: null,
-      };
+      // Trocar de ferramenta encerra a edição: com mudanças não salvas, a confirmação vem antes.
+      if (edicaoAlterada(estado)) {
+        return { ...estado, confirmacao: { tipo: 'trocar-modo', modo: acao.modo } };
+      }
+      return trocarModo(estado, acao.modo);
 
     case 'marcar-vertice':
       return marcar(estado, acao.ponto);
@@ -452,6 +464,7 @@ export function reduzirMapa(estado: EstadoMapa, acao: Acao): EstadoMapa {
         return { ...sem, area: { ...sem.area, vertices: [], fechado: false }, recusa: null };
       }
       if (confirmacao.tipo === 'cancelar-redesenho') return encerrarEdicao(sem);
+      if (confirmacao.tipo === 'trocar-modo') return trocarModo(sem, confirmacao.modo);
       return iniciarEdicao(sem, confirmacao.depois);
     }
     case 'desistir':

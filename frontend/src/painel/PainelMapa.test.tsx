@@ -308,6 +308,34 @@ describe('PainelMapa: redesenho sem mouse (4.3.4)', () => {
       expect(screen.getByRole('button', { name: /^Jardim Santa Maria/ })).toHaveFocus(),
     );
   });
+
+  it('o próximo passo de uma lista vazia confirma antes de descartar a forma (4.2.3)', async () => {
+    servidorMock.use(
+      http.get('/api/estabelecimentos', () =>
+        HttpResponse.json({ type: 'FeatureCollection', features: [] }),
+      ),
+    );
+    renderizar(<Banca controle={controleFalso([p(-45.965, -23.312)])} />, { rota: '/mapa' });
+    await escolherArea('Jardim Santa Maria');
+    await userEvent.click(screen.getByRole('button', { name: 'Redesenhar Jardim Santa Maria' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mover para o centro' }));
+    const primeiro = await screen.findByRole('button', { name: 'Marcar o primeiro local' });
+
+    await userEvent.click(primeiro);
+    const dialogo = screen.getByRole('dialog', {
+      name: 'Descartar as mudanças em “Jardim Santa Maria”?',
+    });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Continuar editando' }));
+    expect(screen.getByText('Forma alterada, ainda não salva.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar o primeiro local' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Descartar mudanças' }),
+    );
+    expect(screen.queryByRole('heading', { name: /^Redesenhar/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(radio('Novo local')).toHaveFocus());
+    expect(radio('Novo local')).toBeChecked();
+  });
 });
 
 describe('PainelMapa: sobreposições em texto (5.2)', () => {

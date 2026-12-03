@@ -1,19 +1,26 @@
 # API do PRJ.15: Flask + GeoPandas servido pelo gunicorn.
 FROM python:3.14-slim
 
+# O uv instala exatamente as versões do uv.lock.
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app
-COPY pyproject.toml README.md ./
+# Dependências antes do código: mudar o código não reinstala o GeoPandas.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --extra prod --no-install-project
 COPY src ./src
-RUN pip install ".[prod]"
+RUN uv sync --locked --no-dev --extra prod --no-editable
 COPY dados/semente ./dados/semente
 
 # O cadastro em uso fica num volume; a semente versionada o inicia na primeira execução.
-ENV ZONEAMENTO_DADOS=/dados \
+ENV PATH="/app/.venv/bin:$PATH" \
+    ZONEAMENTO_DADOS=/dados \
     ZONEAMENTO_SEMENTE=/app/dados/semente
 VOLUME /dados
 EXPOSE 8000

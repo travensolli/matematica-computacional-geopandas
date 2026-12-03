@@ -27,9 +27,12 @@ As regras de contribuição e do Gitflow estão em [`CONTRIBUTING.md`](../CONTRI
 | `figuras/operacoes-interseccao.png` | A intersecção do entorno da Fatec com o Parque da Cidade                  |
 | `figuras/mapa-escuro.png`           | O mapa no tema escuro                                                     |
 | `figuras/celular-consulta.png`      | A consulta no celular, com o veredito sobre o mapa                        |
+| `figuras/carta.png`                 | A carta impressa de Jacareí, com legenda, escala e mapa de situação       |
+| `figuras/carta.pdf`                 | A mesma carta em PDF vetorial, como sai da impressão do navegador         |
 
-Para exportar de novo, com o app rodando: `BASE=http://endereço-da-interface pnpm figuras`. A
-figura da reclassificação cadastra uma escola e a exclui no fim.
+Para exportar de novo, com o app rodando: `BASE=http://endereço-da-interface pnpm figuras` (no
+PowerShell, `$env:BASE = "http://endereço-da-interface"; pnpm figuras`). A figura da
+reclassificação cadastra uma escola e a exclui no fim.
 
 ## Regras destes documentos
 

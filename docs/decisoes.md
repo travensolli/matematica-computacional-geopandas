@@ -674,3 +674,19 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** na primeira execução, o `pnpm audit` aponta o `cross-spawn` 7.0.x, que o
   ESLint usa (só em desenvolvimento, crítico apenas no Windows ao chamar arquivos `.bat`). A
   correção é a 7.1.0, que vem pela atualização agrupada do Dependabot.
+
+## 2026-12-03: CI com um disparo por mudança e a composição de produção testada
+
+- **Contexto:** o CI rodava duas vezes em cada branch de trabalho (no push e no pull request),
+  com o token padrão e sem tempo limite, e nada conferia as imagens do Docker, o nginx e o Compose
+  juntos: o ponta a ponta usa os servidores de desenvolvimento.
+- **Decisão:** o CI dispara no pull request para `main` e `develop` e no push nessas duas, com
+  `workflow_dispatch` para uma branch sem pull request. O token só lê (`contents: read`), cada job
+  tem `timeout-minutes`, e a concorrência cancela só as execuções antigas do mesmo pull request.
+  O job "Composição de produção (Docker)" constrói as duas imagens, sobe o Compose com `--wait` e
+  confere pelo nginx a interface, uma rota da aplicação, `/api/saude`, os cabeçalhos de segurança
+  e de cache, que nenhum processo principal roda como root e que a API grava no volume, também
+  depois de o volume voltar a ter arquivos de root.
+- **Consequência:** um push numa `feature/*` sem pull request não roda o CI; o `pnpm ci:local`
+  continua valendo antes do push. A proteção de `develop` e `main` no GitHub precisa listar o job
+  novo entre os checks obrigatórios para ele bloquear o merge.

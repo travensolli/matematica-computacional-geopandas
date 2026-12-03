@@ -23,7 +23,9 @@ Na primeira execução, `dados/execucao/` é preenchido com a semente de Jacare�
 | `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Onde fica o cadastro em uso (os GeoJSON gravados pela API)   |
 | `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | De onde vem o cadastro inicial, copiado se o anterior faltar |
 
-No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na imagem.
+No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na imagem. A API
+roda com o usuário `zoneamento`, sem root: o `entrada.sh` acerta o dono de `/dados` na subida,
+inclusive num volume criado por uma versão anterior, e troca de usuário antes do gunicorn.
 
 ## Mapa do pacote
 

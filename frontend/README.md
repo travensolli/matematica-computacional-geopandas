@@ -19,6 +19,11 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 | `FLASK`                                                                                                  | `uv run flask`                       | Comando que sobe o Flask nos testes de ponta a ponta                                      |
 | `BASE`                                                                                                   | `http://127.0.0.1:5173`              | Endereço da interface que o `pnpm figuras` fotografa                                      |
 
+As variáveis `VITE_API_URL` e `VITE_FUNDO_*` podem ficar num `frontend/.env`: copie o
+[`.env.example`](.env.example). As outras vêm do terminal. A imagem do Docker ignora o `.env` e usa
+sempre os servidores padrão, os únicos que a CSP do `nginx.conf` libera; quem trocar o servidor
+num build próprio acrescenta o endereço novo no `img-src` (o teste `src/seguranca.test.ts` avisa).
+
 ## Telas
 
 | Tela      | Rota                   | O que faz                                                              |

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('a navegação principal leva às três telas', async ({ page }) => {
   await page.goto('/');
@@ -35,4 +35,39 @@ test('um endereço que não existe tem uma página própria', async ({ page }) =
   );
   await page.getByRole('link', { name: 'Ir para a Teoria' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('a barra do navegador acompanha o tema, também ao recarregar', async ({ page }) => {
+  await page.goto('/');
+  const cor = page.locator('meta[name="theme-color"]');
+  await expect(cor).toHaveAttribute('content', '#ffffff');
+  await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+  await expect(cor).toHaveAttribute('content', '#16222e');
+  await page.reload();
+  await expect(cor).toHaveAttribute('content', '#16222e');
+});
+
+test('a página vai até a borda do aparelho', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    'content',
+    /viewport-fit=cover/,
+  );
+});
+
+test('a 320 px, o cabeçalho cabe na tela, sem rolagem para o lado', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const rota of ['/', '/mapa', '/operacoes']) {
+    await page.goto(rota);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const sobra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sobra, rota).toBe(0);
+    const navegacao = page.getByRole('navigation', { name: 'Principal' });
+    for (const nome of ['Teoria', 'Mapa', 'Operações']) {
+      await expect(navegacao.getByRole('link', { name: nome })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByRole('button', { name: /^Usar tema/ })).toBeInViewport({ ratio: 1 });
+  }
 });

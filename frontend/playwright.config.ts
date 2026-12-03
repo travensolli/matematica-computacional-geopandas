@@ -34,10 +34,12 @@ export default defineConfig({
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
     },
+    /* No celular, tudo o que não grava no cadastro: os dois projetos dividem o mesmo backend, e
+       gravar duas vezes a mesma coisa faria um tropeçar no outro. */
     {
       name: 'celular',
       use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } },
-      testMatch: /(acessibilidade|navegacao|consulta)\.spec\.ts/,
+      grepInvert: /@altera-cadastro/,
     },
   ],
   webServer: [

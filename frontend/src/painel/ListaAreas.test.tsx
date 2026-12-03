@@ -40,6 +40,34 @@ describe('ListaAreas', () => {
     );
   });
 
+  it('mostra as ações só da área selecionada, logo abaixo dela', () => {
+    renderizar(
+      <ListaAreas
+        areas={areas}
+        selecionada={2}
+        aoSelecionar={() => {}}
+        acoes={(area) => <button type="button">Ação de {area.properties.nome}</button>}
+      />,
+    );
+    const acoes = screen.getAllByRole('button', { name: /^Ação de/ });
+    expect(acoes).toHaveLength(1);
+    expect(acoes[0]).toHaveTextContent('Ação de Distrito industrial');
+    const linha = screen.getByRole('button', { name: /^Distrito industrial/ }).closest('li');
+    expect(linha).toContainElement(acoes[0]!);
+  });
+
+  it('sem área selecionada, nenhuma linha mostra ações', () => {
+    renderizar(
+      <ListaAreas
+        areas={areas}
+        selecionada={null}
+        aoSelecionar={() => {}}
+        acoes={() => <button type="button">Ação</button>}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Ação' })).not.toBeInTheDocument();
+  });
+
   it('convida a desenhar a primeira área quando não há nenhuma', () => {
     renderizar(<ListaAreas areas={[]} selecionada={null} aoSelecionar={() => {}} />);
     expect(screen.getByText('Nenhuma área cadastrada ainda.')).toBeInTheDocument();

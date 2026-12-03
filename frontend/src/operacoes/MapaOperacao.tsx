@@ -12,6 +12,7 @@ import { ROTULO_TIPO } from '../dominio/classes';
 import { CENTRO_JACAREI, ESTILO_MUNICIPIO, htmlMarcador, ZOOM_INICIAL } from '../mapa/estilos';
 import { FundoDoMapa } from '../mapa/FundoDoMapa';
 import { limitesDasAreas } from '../mapa/geometria';
+import { AjusteDeTamanho } from '../mapa/AjusteDeTamanho';
 import { ControlesDoMapa } from '../mapa/ControlesDoMapa';
 import { escaparHtml } from '../utilitarios/html';
 
@@ -138,6 +139,7 @@ export function MapaOperacao({
           });
         }}
       />
+      <AjusteDeTamanho />
       <ControlesDoMapa />
     </MapContainer>
   );

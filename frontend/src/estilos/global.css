@@ -101,7 +101,7 @@
 
 /* Movimento só em resposta a uma ação: um resultado que acabou de chegar. */
 @utility animar-surgir {
-  animation: surgir 180ms var(--ease-suave) both;
+  animation: surgir var(--duracao-media) var(--ease-suave) both;
 }
 
 @keyframes surgir-fundo {
@@ -111,14 +111,142 @@
 }
 
 @utility animar-fundo {
-  animation: surgir-fundo 150ms var(--ease-suave) both;
+  animation: surgir-fundo var(--duracao-curta) var(--ease-suave) both;
 }
 
-/* Avisos embaixo e ao centro. Nas telas com painel ao lado do mapa, o centro é o do mapa, para o
-   aviso não cobrir a lista do painel. */
-@media (width >= 48rem) {
-  body:has([data-painel-lateral]) .regiao-avisos {
-    left: var(--largura-painel);
+/* Bordas do aparelho (viewport-fit=cover): o fundo vai até a borda, e o conteúdo fica fora do
+   entalhe e da barra de gestos. As telas com mapa cuidam das próprias bordas (abaixo); as outras
+   recuam o conteúdo inteiro. */
+main:not(:has(.painel-com-mapa)) {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.regiao-avisos {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+/* Avisos embaixo e ao centro. Com o painel ao lado do mapa, o centro é o do mapa, para o aviso
+   não cobrir a lista do painel. Na folha, o painel ocupa a parte de baixo da tela: os avisos
+   descem do alto, sobre o mapa. */
+body:has(.painel-com-mapa[data-forma='lado']) .regiao-avisos {
+  left: var(--largura-painel);
+}
+body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
+  top: calc(var(--altura-cabecalho) + 0.75rem);
+  bottom: auto;
+}
+
+/* Telas com mapa (layout/PainelComMapa.tsx), nas três formas de layout/painel-com-mapa.ts. Em
+   "lado" e "folha" a página não rola: o painel rola por dentro, e arrastar o mapa não disputa
+   com a rolagem. Em "pilha" rola a página, na mesma ordem do DOM: painel e depois mapa. */
+@layer components {
+  .painel-com-mapa {
+    display: grid;
+    height: calc(100dvh - var(--altura-cabecalho));
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .painel-com-mapa[data-forma='lado'] {
+    grid-template-columns: var(--largura-painel) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'painel mapa';
+  }
+  /* A folha: o mapa termina onde o painel começa, e a atribuição do mapa base fica à vista. */
+  .painel-com-mapa[data-forma='folha'] {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'mapa' 'painel';
+  }
+  .painel-com-mapa[data-forma='folha'][data-parada='espiar'] {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .painel-com-mapa[data-forma='folha'][data-arrastando] {
+    grid-template-rows: minmax(0, 1fr) var(--altura-folha);
+  }
+  /* Em tela cheia, o painel cobre o mapa, que fica invisível com o tamanho da metade: um
+     enquadramento pedido agora já sai certo quando o mapa voltar. Num mapa de 0 px, ele cairia
+     no zoom-limite. Durante o arraste vale a altura da barra, e o mapa aparece aos poucos. */
+  .painel-com-mapa[data-forma='folha'][data-parada='cheia']:not([data-arrastando]) > .pcm-painel {
+    grid-row: 1 / -1;
+  }
+  .painel-com-mapa[data-forma='folha'][data-parada='cheia']:not([data-arrastando]) > .pcm-mapa {
+    visibility: hidden;
+  }
+  .painel-com-mapa[data-forma='pilha'] {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .pcm-painel {
+    grid-area: painel;
+    position: relative;
+    z-index: var(--z-painel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background-color: var(--color-superficie);
+  }
+  [data-forma='lado'] > .pcm-painel {
+    border-right: 1px solid var(--color-linha);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
+  [data-forma='folha'] > .pcm-painel {
+    border-top: 1px solid var(--color-linha);
+    box-shadow: 0 -4px 16px rgb(16 25 35 / 0.12);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  [data-forma='pilha'] > .pcm-painel {
+    border-bottom: 1px solid var(--color-linha);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  /* Posicionado: os textos só para leitor de tela (sr-only) são absolutos e, sem um ancestral
+     posicionado dentro da área que rola, escapam do recorte e esticam a página. */
+  .pcm-corpo {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  [data-forma='pilha'] .pcm-corpo {
+    overflow: visible;
+  }
+  /* Só a barra arrasta a folha: o resto do painel rola, e o mapa continua do mapa. */
+  .pcm-barra {
+    flex: none;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  [data-arrastando] .pcm-barra {
+    cursor: grabbing;
+  }
+
+  /* Recortada: o atalho "Voltar ao painel" vem depois do mapa e, escondido, ainda ocupa a
+     altura do próprio espaçamento abaixo dele. */
+  .pcm-mapa {
+    grid-area: mapa;
+    position: relative;
+    min-height: 0;
+    overflow: clip;
+    isolation: isolate;
+  }
+  [data-forma='pilha'] > .pcm-mapa {
+    flex: none;
+    height: max(15rem, calc(100dvh - 2rem));
+  }
+  /* O mapa vai até a borda do aparelho; os controles dele recuam das áreas seguras nas bordas
+     que o mapa toca: a direita sempre, a esquerda sem o painel ao lado, embaixo sem a folha. */
+  .pcm-mapa .leaflet-right {
+    right: env(safe-area-inset-right);
+  }
+  [data-forma='folha'] .leaflet-left,
+  [data-forma='pilha'] .leaflet-left {
+    left: env(safe-area-inset-left);
+  }
+  [data-forma='lado'] .leaflet-bottom,
+  [data-forma='pilha'] .leaflet-bottom {
+    bottom: env(safe-area-inset-bottom);
   }
 }
 

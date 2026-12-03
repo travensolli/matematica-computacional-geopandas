@@ -10,12 +10,13 @@ import {
 } from '../api/consultas';
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
 import { Botao } from '../componentes/Botao';
-import { Anuncio } from '../componentes/Anuncio';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
+import { PainelComMapa } from '../layout/PainelComMapa';
+import { usePainelComMapa } from '../layout/painel-com-mapa';
 import { MapaOperacao } from '../operacoes/MapaOperacao';
 import { OPERACOES, ORDEM_OPERACOES } from '../operacoes/operacoes';
 import { ProdutoCartesiano } from '../operacoes/ProdutoCartesiano';
@@ -23,10 +24,17 @@ import { RelacoesAreas } from '../operacoes/RelacoesAreas';
 import { ResultadoOperacaoCartao } from '../operacoes/ResultadoOperacao';
 import { contar, formatarNumero } from '../utilitarios/formatar';
 
+/* O símbolo e o nome à vista; o leitor de tela lê só o nome, sem soletrar o símbolo antes. */
 const OPCOES = ORDEM_OPERACOES.map((op) => ({
   valor: op,
-  rotulo: <span className="notacao text-[1.05rem]">{OPERACOES[op].simbolo}</span>,
-  rotuloAcessivel: OPERACOES[op].nome,
+  rotulo: (
+    <>
+      <span aria-hidden="true" className="notacao text-[1.05rem]">
+        {OPERACOES[op].simbolo}
+      </span>
+      <span>{OPERACOES[op].nome}</span>
+    </>
+  ),
 }));
 
 const CAMPO =
@@ -37,6 +45,7 @@ export default function PaginaOperacoes() {
   const idCampoA = useId();
   const idCampoB = useId();
   const [parametros, mudarParametros] = useParametrosUrl();
+  const painel = usePainelComMapa();
   const { hash } = useLocation();
 
   const areas = useAreas();
@@ -58,13 +67,15 @@ export default function PaginaOperacoes() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, areas.isSuccess]);
 
-  /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. */
+  /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. O
+     resultado muda no mapa: com o painel em tela cheia, ele volta para a metade. */
   function mudar(valores: MudancaParametros) {
     mudarParametros({
       a: parametros.has('a') ? undefined : idA,
       b: parametros.has('b') ? undefined : idB,
       ...valores,
     });
+    painel.mostrarMapa();
   }
 
   const r = resultado.data;
@@ -73,117 +84,13 @@ export default function PaginaOperacoes() {
     : '';
 
   return (
-    <div
-      data-painel-lateral
-      className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
-    >
-      <Anuncio texto={anuncio} />
-      <aside
-        aria-label="Painel de operações"
-        className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"
-      >
-        <div className="space-y-7 p-4">
-          <header>
-            <h1 className="text-xl font-bold">Operações entre áreas</h1>
-            <p className="prosa mt-1 text-sm text-tinta-suave">
-              Escolha duas áreas e uma operação. O backend aplica a operação com o overlay do
-              GeoPandas e devolve o conjunto resultante, desenhado no mapa.
-            </p>
-          </header>
-
-          {areas.isError ? (
-            <EstadoErro erro={areas.error} aoTentarDeNovo={() => void areas.refetch()} />
-          ) : areas.isPending ? (
-            <Esqueleto rotulo="Carregando as áreas" linhas={4} />
-          ) : lista.length < 2 ? (
-            <EstadoVazio titulo="São precisas duas áreas.">
-              Cadastre ao menos duas áreas no mapa para operar com elas.
-            </EstadoVazio>
-          ) : (
-            <section aria-label="Escolha das áreas e da operação" className="space-y-4">
-              <div className="space-y-2">
-                <div>
-                  <label htmlFor={idCampoA} className="text-sm font-semibold">
-                    Conjunto <span className="notacao">A</span>
-                  </label>
-                  <select
-                    id={idCampoA}
-                    className={CAMPO}
-                    value={idA ?? ''}
-                    onChange={(e) => mudar({ a: e.target.value })}
-                  >
-                    {lista.map((a) => (
-                      <option key={a.properties.id} value={a.properties.id}>
-                        {a.properties.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Botao
-                  variante="discreta"
-                  tamanho="pequeno"
-                  icone={ArrowLeftRight}
-                  onClick={() => mudar({ a: idB, b: idA })}
-                  className="-ml-2.5"
-                >
-                  Trocar A e B
-                </Botao>
-                <div>
-                  <label htmlFor={idCampoB} className="text-sm font-semibold">
-                    Conjunto <span className="notacao">B</span>
-                  </label>
-                  <select
-                    id={idCampoB}
-                    className={CAMPO}
-                    value={idB ?? ''}
-                    onChange={(e) => mudar({ b: e.target.value })}
-                  >
-                    {lista.map((a) => (
-                      <option key={a.properties.id} value={a.properties.id}>
-                        {a.properties.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <SeletorSegmentado
-                rotulo="Operação"
-                rotuloVisivel
-                valor={operacao}
-                aoMudar={(op) => mudar({ op })}
-                opcoes={OPCOES}
-              />
-            </section>
-          )}
-
-          {escolhidas ? (
-            <>
-              <ResultadoOperacaoCartao
-                resultado={resultado.data}
-                carregando={resultado.isPending}
-                erro={resultado.error}
-                aoTentarDeNovo={() => void resultado.refetch()}
-                estabelecimentos={estabelecimentos.data?.features}
-              />
-              <RelacoesAreas
-                relacoes={relacoes.data}
-                carregando={relacoes.isPending}
-                erro={relacoes.error}
-                aoTentarDeNovo={() => void relacoes.refetch()}
-              />
-            </>
-          ) : lista.length >= 2 ? (
-            <EstadoVazio titulo="Escolha duas áreas que existam.">
-              O endereço aponta para uma área que não está mais cadastrada.
-            </EstadoVazio>
-          ) : null}
-
-          <ProdutoCartesiano />
-        </div>
-      </aside>
-
-      <div className="relative order-1 h-[50dvh] md:order-2 md:h-auto">
-        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+    <PainelComMapa
+      controle={painel}
+      rotulo="Painel de operações"
+      resumo={anuncio ? <span className="line-clamp-2">{anuncio}</span> : null}
+      anuncio={anuncio}
+      mapa={
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-(--z-sobre-o-mapa)">
           <MapaOperacao
             areaA={areaA}
             areaB={areaB}
@@ -192,7 +99,106 @@ export default function PaginaOperacoes() {
             municipio={municipio.data}
           />
         </LimiteDeErro>
+      }
+    >
+      <div className="space-y-7 p-4">
+        <header>
+          <h1 className="text-xl font-bold">Operações entre áreas</h1>
+          <p className="prosa mt-1 text-sm text-tinta-suave">
+            Escolha duas áreas e uma operação. O backend aplica a operação com o overlay do
+            GeoPandas e devolve o conjunto resultante, desenhado no mapa.
+          </p>
+        </header>
+
+        {areas.isError ? (
+          <EstadoErro erro={areas.error} aoTentarDeNovo={() => void areas.refetch()} />
+        ) : areas.isPending ? (
+          <Esqueleto rotulo="Carregando as áreas" linhas={4} />
+        ) : lista.length < 2 ? (
+          <EstadoVazio titulo="São precisas duas áreas.">
+            Cadastre ao menos duas áreas no mapa para operar com elas.
+          </EstadoVazio>
+        ) : (
+          <section aria-label="Escolha das áreas e da operação" className="space-y-4">
+            <div className="space-y-2">
+              <div>
+                <label htmlFor={idCampoA} className="text-sm font-semibold">
+                  Conjunto <span className="notacao">A</span>
+                </label>
+                <select
+                  id={idCampoA}
+                  className={CAMPO}
+                  value={idA ?? ''}
+                  onChange={(e) => mudar({ a: e.target.value })}
+                >
+                  {lista.map((a) => (
+                    <option key={a.properties.id} value={a.properties.id}>
+                      {a.properties.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Botao
+                variante="discreta"
+                tamanho="pequeno"
+                icone={ArrowLeftRight}
+                onClick={() => mudar({ a: idB, b: idA })}
+                className="-ml-2.5"
+              >
+                Trocar A e B
+              </Botao>
+              <div>
+                <label htmlFor={idCampoB} className="text-sm font-semibold">
+                  Conjunto <span className="notacao">B</span>
+                </label>
+                <select
+                  id={idCampoB}
+                  className={CAMPO}
+                  value={idB ?? ''}
+                  onChange={(e) => mudar({ b: e.target.value })}
+                >
+                  {lista.map((a) => (
+                    <option key={a.properties.id} value={a.properties.id}>
+                      {a.properties.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <SeletorSegmentado
+              rotulo="Operação"
+              rotuloVisivel
+              valor={operacao}
+              aoMudar={(op) => mudar({ op })}
+              opcoes={OPCOES}
+            />
+          </section>
+        )}
+
+        {escolhidas ? (
+          <>
+            <ResultadoOperacaoCartao
+              resultado={resultado.data}
+              carregando={resultado.isPending}
+              erro={resultado.error}
+              aoTentarDeNovo={() => void resultado.refetch()}
+              estabelecimentos={estabelecimentos.data?.features}
+            />
+            <RelacoesAreas
+              relacoes={relacoes.data}
+              carregando={relacoes.isPending}
+              erro={relacoes.error}
+              aoTentarDeNovo={() => void relacoes.refetch()}
+            />
+          </>
+        ) : lista.length >= 2 ? (
+          <EstadoVazio titulo="Escolha duas áreas que existam.">
+            O endereço aponta para uma área que não está mais cadastrada.
+          </EstadoVazio>
+        ) : null}
+
+        <ProdutoCartesiano />
       </div>
-    </div>
+    </PainelComMapa>
   );
 }

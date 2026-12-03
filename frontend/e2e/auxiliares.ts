@@ -9,6 +9,27 @@ export async function abrirMapa(pagina: Page, caminho = '/mapa') {
   await expect(pagina.getByRole('button', { name: /^Residencial Fogaça/ })).toBeVisible();
 }
 
+/**
+ * Uma ação de uma área da lista (Renomear, Redesenhar, Excluir). Seleciona a área antes, como faz
+ * quem usa: as ações são da área escolhida.
+ */
+export async function acaoDaArea(pagina: Page, acao: string, area: string) {
+  const inicio = new RegExp(`^${area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  await pagina.getByRole('button', { name: inicio }).click();
+  return pagina.getByRole('button', { name: `${acao} ${area}` });
+}
+
+/**
+ * Clica no mapa numa fração da largura e da altura, mais um deslocamento em pixels. Traz o mapa
+ * para a tela antes: no celular, focar o painel pode tê-lo rolado para fora.
+ */
+export async function clicarNoMapa(pagina: Page, fx: number, fy: number, dx = 0, dy = 0) {
+  const mapa = pagina.locator('.leaflet-container');
+  await mapa.scrollIntoViewIfNeeded();
+  const caixa = (await mapa.boundingBox())!;
+  await pagina.mouse.click(caixa.x + caixa.width * fx + dx, caixa.y + caixa.height * fy + dy);
+}
+
 /** Some com os marcadores, para que um clique no mapa caia no mapa e não num marcador. */
 export async function ocultarEstabelecimentos(pagina: Page) {
   await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).uncheck();

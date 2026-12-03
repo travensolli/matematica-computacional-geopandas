@@ -140,3 +140,67 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  composicao:
+    name: Composição de produção (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: zoneamento-ci
+      BASE: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - name: Constrói as duas imagens
+        run: docker compose build
+      - name: Sobe a composição e espera os dois serviços ficarem healthy
+        run: docker compose up --detach --wait --wait-timeout 180
+      - name: Confere a interface e a API pelo nginx
+        run: |
+          curl -fsS "$BASE/" | grep -q '<div id="raiz">'
+          curl -fsS "$BASE/mapa" | grep -q '<div id="raiz">'
+          curl -fsS "$BASE/api/saude" | tee /dev/stderr \
+            | jq -e '.status == "ok" and .areas > 0 and .estabelecimentos > 0 and .municipio'
+      - name: Confere os cabeçalhos de segurança e de cache
+        run: |
+          cabecalhos=$(curl -fsSI "$BASE/")
+          echo "$cabecalhos"
+          echo "$cabecalhos" | grep -qi '^content-security-policy: default-src'
+          echo "$cabecalhos" | grep -qi '^referrer-policy: strict-origin-when-cross-origin'
+          echo "$cabecalhos" | grep -qi '^cache-control: no-cache'
+          arquivo=$(curl -fsS "$BASE/" | grep -o '/assets/index-[^"]*\.js' | head -n 1)
+          curl -fsSI -H 'Accept-Encoding: gzip' "$BASE$arquivo" | tee /dev/stderr \
+            | grep -qi '^cache-control: public, max-age=31536000, immutable'
+      - name: Confere que nenhum dos dois processos roda como root
+        run: |
+          for servico in api web; do
+            uid=$(docker compose exec -T "$servico" cat /proc/1/status | awk '/^Uid:/ {print $2}')
+            echo "$servico: uid $uid"
+            if [ -z "$uid" ] || [ "$uid" = 0 ]; then
+              echo "::error::O processo principal de $servico roda como root."
+              exit 1
+            fi
+          done
+      - name: Grava no cadastro, também num volume antigo com arquivos de root
+        run: |
+          criar() {
+            curl -fsS -X POST "$BASE/api/estabelecimentos" -H 'content-type: application/json' \
+              -d "{\"nome\": \"$1\", \"tipo\": \"escola\", \"lat\": -23.3, \"lng\": -45.97}" \
+              | jq -e '.properties.id'
+          }
+          criar 'Gravado pela composição'
+          # Volta o volume ao estado de antes dos contêineres sem root e reinicia a API.
+          docker compose exec -T -u 0 api chown -R 0:0 /dados
+          docker compose restart api
+          docker compose up --detach --wait --wait-timeout 120
+          criar 'Gravado depois do volume antigo'
+          restantes=$(docker compose exec -T api find /dados ! -user zoneamento)
+          if [ -n "$restantes" ]; then
+            echo "::error::Arquivos de /dados sem o dono zoneamento: $restantes"
+            exit 1
+          fi
+      - name: Registros dos contêineres
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Derruba a composição
+        if: always()
+        run: docker compose down --volumes

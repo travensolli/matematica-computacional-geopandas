@@ -49,8 +49,9 @@ gh pr create --base develop                    # o modelo de pull request abre p
 
 O pull request só pode ser mesclado quando:
 
-1. os checks do CI passaram: Fluxo do Gitflow, Mensagens de commit, Backend, Frontend e Ponta a
-   ponta;
+1. os checks do CI passaram: Fluxo do Gitflow, Mensagens de commit, Backend, Frontend, Ponta a
+   ponta e Composição de produção (que constrói as imagens, sobe o `docker compose` e confere a
+   interface e a API pelo nginx);
 2. uma pessoa que não abriu o pull request aprovou (o `CODEOWNERS` pede a revisão
    automaticamente);
 3. todas as conversas da revisão foram resolvidas.

@@ -32,6 +32,36 @@ export class ErroApi extends Error {
   }
 }
 
+/** A resposta não chegou dentro do tempo limite. */
+export class ErroTempoEsgotado extends ErroApi {
+  constructor() {
+    super('O servidor demorou demais para responder. Tente de novo em instantes.', 0);
+    this.name = 'ErroTempoEsgotado';
+  }
+}
+
+/** Quanto uma requisição espera pela resposta antes de desistir. */
+export const TEMPO_LIMITE_MS = 15_000;
+
+/**
+ * Repete uma vez a consulta que falhou por rede ou por erro do servidor, que costumam passar.
+ * Recusa e resposta fora do contrato voltariam iguais; tempo esgotado dobraria a espera, e o
+ * "Tentar de novo" fica com quem usa.
+ */
+export function deveRepetir(falhas: number, erro: unknown): boolean {
+  return (
+    falhas < 1 &&
+    erro instanceof ErroApi &&
+    !(erro instanceof ErroTempoEsgotado) &&
+    (erro.status === 0 || erro.status >= 500)
+  );
+}
+
+/** O sinal com que o TanStack Query cancela uma leitura que ninguém mais espera. */
+export interface OpcoesLeitura {
+  signal?: AbortSignal;
+}
+
 const BASE = import.meta.env.VITE_API_URL ?? '';
 
 function analisarJson(texto: string): unknown {
@@ -48,13 +78,20 @@ async function requisitar<T extends z.ZodType>(
   schema: T,
   init: RequestInit = {},
 ): Promise<z.output<T>> {
+  const limite = AbortSignal.timeout(TEMPO_LIMITE_MS);
   let resposta: Response;
+  let texto: string;
   try {
     resposta = await fetch(`${BASE}${caminho}`, {
       ...init,
+      signal: init.signal ? AbortSignal.any([init.signal, limite]) : limite,
       headers: { accept: 'application/json', 'content-type': 'application/json', ...init.headers },
     });
-  } catch {
+    texto = await resposta.text();
+  } catch (erro) {
+    /* Cancelada por quem pediu: o erro original segue, e o TanStack Query o reconhece. */
+    if (init.signal?.aborted) throw erro;
+    if (limite.aborted) throw new ErroTempoEsgotado();
     throw new ErroApi(
       'Não foi possível falar com o servidor. Confira se o backend está rodando.',
       0,
@@ -62,7 +99,7 @@ async function requisitar<T extends z.ZodType>(
   }
 
   if (resposta.status === 204) return undefined as z.output<T>;
-  const corpo = analisarJson(await resposta.text());
+  const corpo = analisarJson(texto);
 
   if (!resposta.ok) {
     const erro = ErroSchema.safeParse(corpo);
@@ -98,15 +135,16 @@ export interface NovoEstabelecimento {
 }
 
 export const api = {
-  saude: () => requisitar('/api/saude', SaudeSchema),
+  saude: (opcoes?: OpcoesLeitura) => requisitar('/api/saude', SaudeSchema, opcoes),
 
-  areas: () => requisitar('/api/areas', ColecaoAreasSchema),
+  areas: (opcoes?: OpcoesLeitura) => requisitar('/api/areas', ColecaoAreasSchema, opcoes),
   criarArea: (dados: NovaArea) => enviar('POST', '/api/areas', dados, FeatureAreaSchema),
   editarArea: (id: number, dados: Partial<NovaArea>) =>
     enviar('PATCH', `/api/areas/${id}`, dados, FeatureAreaSchema),
   excluirArea: (id: number) => requisitar(`/api/areas/${id}`, Vazio, { method: 'DELETE' }),
 
-  estabelecimentos: () => requisitar('/api/estabelecimentos', ColecaoEstabelecimentosSchema),
+  estabelecimentos: (opcoes?: OpcoesLeitura) =>
+    requisitar('/api/estabelecimentos', ColecaoEstabelecimentosSchema, opcoes),
   criarEstabelecimento: (dados: NovoEstabelecimento) =>
     enviar('POST', '/api/estabelecimentos', dados, FeatureEstabelecimentoSchema),
   editarEstabelecimento: (id: number, dados: Partial<NovoEstabelecimento>) =>
@@ -114,25 +152,29 @@ export const api = {
   excluirEstabelecimento: (id: number) =>
     requisitar(`/api/estabelecimentos/${id}`, Vazio, { method: 'DELETE' }),
 
-  consulta: (lat: number, lng: number) =>
+  consulta: (lat: number, lng: number, opcoes?: OpcoesLeitura) =>
     requisitar(
       `/api/consulta?${new URLSearchParams({ lat: String(lat), lng: String(lng) })}`,
       ConsultaSchema,
+      opcoes,
     ),
-  sobreposicoes: () => requisitar('/api/sobreposicoes', ColecaoSobreposicoesSchema),
-  municipio: () => requisitar('/api/municipio', MunicipioSchema),
+  sobreposicoes: (opcoes?: OpcoesLeitura) =>
+    requisitar('/api/sobreposicoes', ColecaoSobreposicoesSchema, opcoes),
+  municipio: (opcoes?: OpcoesLeitura) => requisitar('/api/municipio', MunicipioSchema, opcoes),
 
-  operacao: (a: number, b: number, op: Operacao) =>
+  operacao: (a: number, b: number, op: Operacao, opcoes?: OpcoesLeitura) =>
     requisitar(
       `/api/conjuntos/operacao?${new URLSearchParams({ a: String(a), b: String(b), op })}`,
       ResultadoOperacaoSchema,
+      opcoes,
     ),
-  relacoes: (a: number, b: number) =>
+  relacoes: (a: number, b: number, opcoes?: OpcoesLeitura) =>
     requisitar(
       `/api/conjuntos/relacoes?${new URLSearchParams({ a: String(a), b: String(b) })}`,
       RelacoesSchema,
+      opcoes,
     ),
-  produto: () => requisitar('/api/conjuntos/produto', ProdutoSchema),
-  partes: () => requisitar('/api/conjuntos/partes', PartesSchema),
-  trechos: () => requisitar('/api/teoria/trechos', TrechosSchema),
+  produto: (opcoes?: OpcoesLeitura) => requisitar('/api/conjuntos/produto', ProdutoSchema, opcoes),
+  partes: (opcoes?: OpcoesLeitura) => requisitar('/api/conjuntos/partes', PartesSchema, opcoes),
+  trechos: (opcoes?: OpcoesLeitura) => requisitar('/api/teoria/trechos', TrechosSchema, opcoes),
 };

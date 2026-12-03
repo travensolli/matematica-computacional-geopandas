@@ -1,7 +1,7 @@
-import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { delay, http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { servidorMock } from '../mocks/servidor';
-import { api, ErroApi } from './cliente';
+import { api, deveRepetir, ErroApi, ErroTempoEsgotado, TEMPO_LIMITE_MS } from './cliente';
 
 describe('cliente da API', () => {
   it('valida e devolve a coleção de áreas', async () => {
@@ -44,5 +44,52 @@ describe('cliente da API', () => {
   it('aceita a resposta vazia de uma exclusão', async () => {
     servidorMock.use(http.delete('/api/areas/1', () => new HttpResponse(null, { status: 204 })));
     await expect(api.excluirArea(1)).resolves.toBeUndefined();
+  });
+});
+
+describe('espera pela resposta', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /* O AbortSignal.timeout do Node não segue os relógios falsos do Vitest: o dublê entrega um
+     sinal que o próprio teste esgota. */
+  it('desiste quando o servidor não responde no tempo limite', async () => {
+    const relogio = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(relogio.signal);
+    servidorMock.use(http.get('/api/areas', () => delay('infinite')));
+
+    const promessa = api.areas();
+    expect(timeout).toHaveBeenCalledWith(TEMPO_LIMITE_MS);
+    relogio.abort(new DOMException('Tempo esgotado.', 'TimeoutError'));
+    await expect(promessa).rejects.toBeInstanceOf(ErroTempoEsgotado);
+  });
+
+  it('repassa o cancelamento de quem pediu, sem trocá-lo por um erro da API', async () => {
+    servidorMock.use(http.get('/api/areas', () => delay('infinite')));
+    const controle = new AbortController();
+    const promessa = api.areas({ signal: controle.signal });
+    controle.abort();
+    const erro = await promessa.catch((e: unknown) => e);
+    expect(erro).not.toBeInstanceOf(ErroApi);
+    expect(erro).toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('deveRepetir', () => {
+  it.each([
+    ['falha de rede', new ErroApi('x', 0), true],
+    ['erro do servidor', new ErroApi('x', 503), true],
+    ['recusa de um campo', new ErroApi('x', 422, 'nome'), false],
+    ['registro inexistente', new ErroApi('x', 404), false],
+    ['resposta fora do contrato', new ErroApi('x', 200), false],
+    ['tempo esgotado', new ErroTempoEsgotado(), false],
+    ['erro de programação', new TypeError('x'), false],
+  ])('%s, na primeira falha: %s', (_, erro, esperado) => {
+    expect(deveRepetir(0, erro)).toBe(esperado);
+  });
+
+  it('repete uma vez só', () => {
+    expect(deveRepetir(1, new ErroApi('x', 0))).toBe(false);
   });
 });

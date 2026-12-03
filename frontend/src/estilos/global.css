@@ -991,3 +991,59 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
     text-shadow: none;
   }
 }
+
+/* Dica "Como se lê" (componentes/Dica.tsx) das fórmulas e notações: o gatilho tem um sublinhado
+   pontilhado discreto e o cursor de ajuda; a dica fica num portal, em posição fixa, acima de tudo
+   menos dos atalhos de teclado. */
+.dica-gatilho {
+  border-radius: 2px;
+  text-decoration: underline dotted var(--color-linha-forte);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  cursor: help;
+}
+div.dica-gatilho,
+span.dica-gatilho:has(> math) {
+  display: inline-block;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--color-linha-forte);
+}
+.dica-gatilho:hover {
+  background: var(--color-superficie-suave);
+}
+.dica {
+  position: fixed;
+  z-index: var(--z-dica);
+  max-width: min(24rem, calc(100vw - 1rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-controle);
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: var(--leading-interface);
+  text-align: left;
+  box-shadow: var(--shadow-flutuante);
+  pointer-events: auto;
+}
+.dica-titulo {
+  display: block;
+  margin-bottom: 0.125rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+@media print {
+  .dica {
+    display: none;
+  }
+  .dica-gatilho,
+  span.dica-gatilho:has(> math) {
+    border-bottom: 0;
+    text-decoration: none;
+  }
+}

@@ -194,6 +194,8 @@
   --z-cabecalho: 1200;
   --z-avisos: 1500;
   --z-dialogo: 2000;
+  /* A dica "Como se lê": acima até de um diálogo, para valer numa fórmula dentro dele. */
+  --z-dica: 2500;
   --z-atalho: 3000;
 }
 

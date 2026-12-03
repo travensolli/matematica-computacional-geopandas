@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { BlocoRolavel } from '../componentes/BlocoRolavel';
+import { Dica } from '../componentes/Dica';
+import { lerFormula } from './leitura';
 
 /* Notação compacta para escrever fórmulas: letras isoladas viram variáveis (itálico),
    palavras e trechos entre aspas viram texto, números (inclusive negativos) viram números,
@@ -69,12 +71,18 @@ export interface FormulaProps {
   className?: string;
 }
 
-/** Fórmula em MathML, que os leitores de tela leem como matemática. */
+/**
+ * Fórmula em MathML, que os leitores de tela leem como matemática. Com o ponteiro, o foco ou o
+ * toque, uma dica mostra como ela se lê por extenso (teoria/leitura.ts), que é também a descrição
+ * acessível dela.
+ */
 export function Formula({ texto, bloco = false, className }: FormulaProps) {
   const formula = (
-    <math className={bloco ? undefined : className}>
-      <mrow>{paraMathMl(texto)}</mrow>
-    </math>
+    <Dica titulo="Como se lê" texto={lerFormula(texto)} className={bloco ? undefined : className}>
+      <math>
+        <mrow>{paraMathMl(texto)}</mrow>
+      </math>
+    </Dica>
   );
   // Em bloco, a fórmula fica numa linha própria alinhada à esquerda, como no material; o
   // display="block" do MathML centralizaria.

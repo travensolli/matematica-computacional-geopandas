@@ -327,8 +327,8 @@ ilustrativos, com a fonte "ilustrativa".
 Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
 (Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
 interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
-roda a cada envio a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os
-tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
+roda em cada pull request e em cada merge a checagem das mensagens de commit, o ruff e o pytest
+do backend, o lint, os tipos, os testes e o build do frontend e a suíte de ponta a ponta. O versionamento segue o Gitflow,
 com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
 fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são protegidas no GitHub: só mudam por pull request, com o
 CI verde e a aprovação de quem não o abriu ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
@@ -529,7 +529,7 @@ No backend, dentro de `backend/`: `uv run pytest`, `uv run ruff check .` e
 backend/      Flask + GeoPandas: domínio, operações de conjuntos, repositório GeoJSON, API e semente
 frontend/     React + Vite + Leaflet: Teoria, Mapa e Operações, com testes unitários e e2e
 docs/         registro de decisões, figuras e o recorte do enunciado
-scripts/      ci-local.sh, que reproduz o CI
+scripts/      ci-local.mjs, que reproduz o CI
 .github/      CI no GitHub Actions, CODEOWNERS e modelo de pull request
 .husky/       ganchos do git: lint-staged, commitlint e as regras do Gitflow
 ```

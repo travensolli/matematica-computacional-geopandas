@@ -618,3 +618,85 @@ sempre a opção mais fiel ao texto original.
 - **Alternativas descartadas:** pedir a medida ao backend a cada vértice, lento e dependente da
   rede; importar uma biblioteca geodésica para uma prévia.
 - **Consequência:** o valor gravado continua sendo o do backend; a prévia é só uma estimativa.
+
+## 2026-12-03: Busca única no painel e lista de locais à vista
+
+- **Contexto:** a lista de locais ficava vazia até alguém digitar, e não havia como achar uma
+  área pelo nome sem rolar a lista.
+- **Decisão:** um campo no topo do painel do mapa procura áreas e locais pelo nome, no cadastro
+  que já está no navegador; os nomes que começam pelo termo vêm antes. A lista de locais aparece
+  desde o começo, de 25 em 25, com filtro por tipo e a contagem de cada tipo, e mantém a busca
+  pelo nome só dentro dela. As sobreposições ganham uma lista em texto, com a área e "Mostrar no
+  mapa".
+- **Alternativas descartadas:** busca por endereço, que depende de um serviço externo e da
+  política de uso dele; uma caixa de combinação (`combobox`) com lista suspensa, mais frágil no
+  leitor de tela que uma lista de botões logo abaixo do campo.
+- **Consequência:** o painel tem dois campos de busca, com rótulos diferentes ("Buscar área ou
+  local" e, na seção dos locais, "Buscar pelo nome").
+
+## 2026-12-03: Compartilhar pela URL, com o mapa base
+
+- **Contexto:** o estado das telas com mapa já estava na URL, mas não havia como entregá-la sem
+  copiar da barra do navegador, e o mapa base, lembrado no `localStorage`, ficava de fora.
+- **Decisão:** "Copiar link" na consulta e na operação; no toque, o botão vira "Compartilhar" e
+  abre a folha do sistema (Web Share). O mapa base vai para a URL (`fundo=`), sem o padrão: ao
+  abrir, o do endereço vence o lembrado e passa a ser o lembrado; depois, cada troca vai para o
+  endereço. O link da operação leva A, B e a operação sempre explícitos.
+- **Alternativas descartadas:** Web Share também no computador, onde a janela do sistema é
+  estranha a quem só quer o link; encurtador de URL, que é serviço externo.
+- **Consequência:** abrir o link de alguém troca o mapa base lembrado neste navegador.
+
+## 2026-12-03: Onde estou pela Geolocation API
+
+- **Contexto:** quem abre o mapa no celular, em Jacareí, procurava a própria posição à mão.
+- **Decisão:** "Mostrar onde estou", abaixo do enquadrar nos dois mapas, usa a Geolocation API do
+  navegador, leva o mapa até a posição e a marca com o círculo de precisão (até 2 km). A recusa da
+  permissão, o tempo esgotado e o endereço sem https viram um aviso que diz o que fazer; fora de
+  Jacareí, o aviso diz que as áreas ficam no município.
+- **Consequência:** no Docker acessado por IP da rede local (http), o navegador recusa a
+  localização; o aviso explica.
+
+## 2026-12-03: Exportar as áreas no navegador
+
+- **Contexto:** o plano pedia baixar as áreas em GeoJSON e CSV.
+- **Decisão:** os arquivos são montados no navegador com o que a API já entregou, sem rota nova.
+  O GeoJSON leva as propriedades do cadastro, sem o ponto do rótulo, que é só de desenho. O CSV
+  segue o costume das planilhas em português: ponto e vírgula, vírgula decimal, "sim" e "não", a
+  marca de UTF-8 para o Excel ler os acentos e a geometria em WKT, que o QGIS importa.
+- **Alternativas descartadas:** rotas de exportação no backend, que repetiriam o que o cliente já
+  tem; CSV com vírgula e ponto decimal, que o Excel em português abre numa coluna só.
+- **Consequência:** a exportação traz todas as áreas, inclusive as de classes desligadas na
+  legenda.
+
+## 2026-12-03: Tema em três estados e impressão sempre clara
+
+- **Contexto:** depois da primeira escolha entre claro e escuro, não havia como voltar a seguir o
+  sistema; e a Teoria impressa no tema escuro gastava tinta e saía com pouco contraste.
+- **Decisão:** o botão do tema abre a escolha entre claro, escuro e automático, em rádios nativos.
+  O automático apaga a escolha guardada, como antes da primeira escolha, e o script de
+  `index.html` não muda. Os tokens do tema escuro valem só em `@media screen`: impressa, qualquer
+  página sai no tema claro. A Teoria impressa esconde o cabeçalho, os botões e o código recolhido.
+- **Alternativas descartadas:** um botão que gira entre os três estados, que esconde o estado
+  seguinte de quem só vê o ícone.
+- **Consequência:** a carta já fixava o tema claro; agora a regra vale para todas as telas.
+
+## 2026-12-03: Estados vazios levam ao próximo passo
+
+- **Contexto:** as listas vazias e o "São precisas duas áreas" de Operações diziam o que faltava,
+  mas não levavam até lá.
+- **Decisão:** cada estado vazio tem o botão do próximo passo. Em Operações, "Desenhar uma área no
+  mapa" abre o Mapa já em "Nova área", pelo estado da navegação do React Router, que não fica na
+  URL.
+- **Alternativas descartadas:** um parâmetro `ferramenta=` na URL, que teria de ser apagado depois
+  de lido para não reabrir a ferramenta a cada recarga.
+- **Consequência:** recarregar o Mapa aberto por esse botão ainda abre em "Nova área", porque o
+  navegador guarda o estado da navegação com a entrada do histórico.
+
+## 2026-12-03: axe em mais estados, com a moderada só anotada
+
+- **Contexto:** o axe rodava só na primeira vista de cada tela, no tema claro.
+- **Decisão:** o ponta a ponta roda o axe em cada tela nos dois temas, na página 404, com o
+  diálogo de exclusão aberto, em cada ferramenta do mapa e no redesenho, com a legenda, a busca e
+  a escolha do tema abertas e, no celular, em cada parada da folha. Violação séria ou crítica
+  reprova; a moderada vira anotação do teste, no relatório, sem reprovar.
+- **Consequência:** a suíte de ponta a ponta fica mais longa; zerar as moderadas fica para depois.

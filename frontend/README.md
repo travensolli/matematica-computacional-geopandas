@@ -21,11 +21,11 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 
 ## Telas
 
-| Tela      | Rota                    | O que faz                                                              |
-| --------- | ----------------------- | ---------------------------------------------------------------------- |
-| Teoria    | `/`                     | A parte teórica: os conceitos das notas de aula ligados ao sistema     |
-| Mapa      | `/mapa?lat=&lng=&area=` | Consulta de ponto, cadastro de áreas e locais, legenda e listas        |
-| Operações | `/operacoes?a=&b=&op=`  | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano |
+| Tela      | Rota                           | O que faz                                                              |
+| --------- | ------------------------------ | ---------------------------------------------------------------------- |
+| Teoria    | `/`                            | A parte teórica: os conceitos das notas de aula ligados ao sistema     |
+| Mapa      | `/mapa?lat=&lng=&area=&fundo=` | Consulta de ponto, cadastro de áreas e locais, busca, legenda e listas |
+| Operações | `/operacoes?a=&b=&op=&fundo=`  | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano |
 
 ## Mapa das pastas
 
@@ -34,11 +34,11 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 | `src/api/`         | Esquemas Zod do contrato, cliente fetch e consultas do TanStack Query                                                                                             |
 | `src/paginas/`     | Uma página por tela                                                                                                                                               |
 | `src/mapa/`        | Mapa do zoneamento, camadas, desenho próprio e redesenho com o Leaflet-Geoman; estado do mapa num redutor, rascunho guardado na sessão e controle que move o mapa |
-| `src/painel/`      | Painel do mapa, testável sem Leaflet: consulta, formulários, navegador de vértices, legenda e listas                                                              |
+| `src/painel/`      | Painel do mapa, testável sem Leaflet: busca, consulta, formulários, navegador de vértices, listas e exportação                                                    |
 | `src/teoria/`      | Conceitos, fórmulas em MathML, diagramas de Venn e trechos de código                                                                                              |
 | `src/operacoes/`   | Laboratório de operações: mapa, resultado, relações e produto cartesiano                                                                                          |
-| `src/componentes/` | Botões, diálogo, seletor, avisos, estados, hachuras e blocos roláveis                                                                                             |
-| `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro) e estilos globais                                                                                               |
+| `src/componentes/` | Botões, diálogo, seletores (inclusive o do tema), compartilhar, avisos, estados, hachuras e blocos roláveis                                                       |
+| `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro; na impressão, sempre o claro) e estilos globais                                                                 |
 | `src/mocks/`       | Respostas simuladas com o MSW, no formato exato do backend                                                                                                        |
 | `e2e/`             | Testes de ponta a ponta com Playwright e axe                                                                                                                      |
 
@@ -53,7 +53,7 @@ pelos diagramas de Venn. Os pares de texto dos dois temas foram conferidos em WC
 
 ```bash
 pnpm --filter @zoneamento/web test   # Vitest, Testing Library e MSW
-pnpm e2e                             # Playwright: backend e interface de verdade, axe em todas as telas
+pnpm e2e                             # Playwright: backend e interface de verdade, axe em telas e estados
 pnpm figuras                         # exporta docs/figuras/ com o app rodando (variável BASE)
 ```
 

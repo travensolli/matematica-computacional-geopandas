@@ -304,6 +304,16 @@ Decisões de usabilidade e acessibilidade:
 - Cada classe tem cor, hachura, ícone e nome escrito; a cor nunca é a única pista.
 - A consulta funciona por clique e também por coordenadas, com "Usar o centro do mapa".
 - O resultado explica o porquê em notação de conjuntos: p ∈ cada área, p ∉ as demais e a união.
+  "O que quer dizer esta notação?" explica cada símbolo ali mesmo e leva ao conceito na Teoria.
+- Um campo só busca áreas e locais pelo nome. A lista de locais aparece inteira, de 25 em 25,
+  com filtro por tipo e a contagem de cada um, e as sobreposições A ∩ B têm uma lista em texto,
+  com a área de cada uma e "Mostrar no mapa".
+- "Mostrar onde estou" leva o mapa à posição do aparelho; a recusa da permissão vira um aviso que
+  diz como liberar.
+- As áreas podem ser baixadas em GeoJSON, para SIG, e em CSV, para planilha (ponto e vírgula,
+  vírgula decimal e a geometria em WKT). A Teoria sai limpa na impressão, sempre no tema claro.
+- Lista vazia não é beco: "Desenhar a primeira área", "Marcar o primeiro local" e, em Operações,
+  "Desenhar uma área no mapa" levam ao próximo passo.
 - Ao salvar ou excluir um local, um aviso diz quais áreas mudaram de classe.
 - Toda exclusão é confirmada num diálogo que prende o foco e deixa o resto da página inerte. Logo
   depois, uma faixa no topo da lista oferece "Desfazer exclusão", que traz o registro de volta com
@@ -313,9 +323,10 @@ Decisões de usabilidade e acessibilidade:
 - Tudo funciona sem mouse: com o foco no mapa, as setas movem a mira, Enter marca um vértice no
   centro e Backspace desfaz o último; o redesenho tem um navegador de vértices; a localização de um
   local pode ser digitada. A área e o perímetro aparecem enquanto se desenha.
-- O endereço guarda o estado: `/mapa?lat=…&lng=…&area=…` e `/operacoes?a=…&b=…&op=…` abrem
-  prontos.
-- Temas claro e escuro, pares de texto conferidos em WCAG AA, foco visível em anel duplo, alvos de
+- O endereço guarda o estado: `/mapa?lat=…&lng=…&area=…&fundo=…` e
+  `/operacoes?a=…&b=…&op=…&fundo=…` abrem prontos, com o mesmo mapa base. "Copiar link" (no
+  celular, "Compartilhar") entrega esse endereço.
+- Temas claro, escuro e automático (segue o sistema), pares de texto conferidos em WCAG AA, foco visível em anel duplo, alvos de
   ao menos 24 px e `prefers-reduced-motion` respeitado.
 - As fontes (Atkinson Hyperlegible Next e Libertinus Math) são servidas pelo próprio app, e as
   fórmulas usam MathML, lido pelos leitores de tela como matemática.

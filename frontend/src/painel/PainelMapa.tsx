@@ -38,6 +38,7 @@ import {
 } from '../mapa/estado';
 import { descreverRascunho } from '../mapa/rascunho-guardado';
 import { AcoesArea } from './AcoesArea';
+import { BuscaNoMapa } from './BuscaNoMapa';
 import { ConsultaPorCoordenada } from './ConsultaPorCoordenada';
 import { erroGeral } from './erros';
 import { FormArea } from './FormArea';
@@ -356,6 +357,15 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
           Cada área é um conjunto de pontos. A classe dela vem dos locais que estão no seu interior.
         </p>
       </header>
+
+      {areas.data && estabelecimentos.data ? (
+        <BuscaNoMapa
+          areas={areas.data.features}
+          locais={estabelecimentos.data.features}
+          aoEscolherArea={selecionarArea}
+          aoEscolherLocal={mostrarLocal}
+        />
+      ) : null}
 
       {oferta && !areas.isPending ? (
         <Faixa

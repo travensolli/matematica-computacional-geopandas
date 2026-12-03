@@ -340,3 +340,28 @@ describe('PainelMapa: sobreposições em texto (5.2)', () => {
     expect(await screen.findByText('Nenhuma área se sobrepõe a outra.')).toBeInTheDocument();
   });
 });
+
+describe('PainelMapa: busca única (5.5)', () => {
+  it('acha uma área ou um local pelo nome e leva ao mapa', async () => {
+    const controle = controleFalso();
+    renderizar(<Banca controle={controle} />, { rota: '/mapa' });
+    const campo = await screen.findByLabelText('Buscar área ou local');
+    await userEvent.type(campo, 'fatec');
+    const resultados = screen.getByRole('list', { name: 'Resultados da busca' });
+    expect(screen.getByText('1 resultado')).toBeInTheDocument();
+    await userEvent.click(within(resultados).getByRole('button', { name: /^Fatec Jacareí/ }));
+    expect(controle.irPara).toHaveBeenCalledWith({ lat: -23.29521, lng: -45.96692 }, 17);
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, 'jardim');
+    await userEvent.click(screen.getByRole('button', { name: /^Jardim Santa Maria Área/ }));
+    expect(controle.enquadrar).toHaveBeenCalled();
+    await conferirEndereco((endereco) => expect(endereco).toHaveTextContent('area=1'));
+  });
+
+  it('diz quando nada tem o nome', async () => {
+    renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    await userEvent.type(await screen.findByLabelText('Buscar área ou local'), 'zzz');
+    expect(screen.getByText('Nenhuma área nem local com esse nome.')).toBeInTheDocument();
+  });
+});

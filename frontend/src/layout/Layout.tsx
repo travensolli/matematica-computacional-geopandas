@@ -1,7 +1,7 @@
 import { BookOpen, Blend, Map as IconeMapa, type LucideIcon } from 'lucide-react';
 import { type RefObject, useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { BotaoTema } from '../componentes/BotaoTema';
+import { SeletorTema } from '../componentes/SeletorTema';
 import { juntarClasses } from '../utilitarios/classes';
 import { Marca } from './Marca';
 
@@ -76,7 +76,7 @@ export function Layout() {
               ))}
             </ul>
           </nav>
-          <BotaoTema />
+          <SeletorTema />
         </div>
       </header>
       <main

@@ -227,3 +227,22 @@ sempre a opção mais fiel ao texto original.
     motivo registrado em "Como o GeoPandas faz o papel do banco", com o cadastro num volume;
   - a interface é o build do Vite no nginx, que encaminha `/api` para a API;
   - o healthcheck usa `127.0.0.1`, e não `localhost`, que pode resolver para IPv6.
+
+## 2026-12-03: uv e scripts que rodam em qualquer sistema
+
+- **Contexto:** os scripts do projeto chamavam `.venv/bin/…`, `sh -c` e `mktemp`, que não existem
+  no Windows, e as dependências do backend não tinham lock: duas instalações podiam terminar com
+  versões diferentes. A entrada "Ambiente de desenvolvimento" registrou que o `uv` não estava
+  instalado; agora está.
+- **Decisão:**
+  - o backend usa o `uv`: o `backend/uv.lock` fixa as versões, e o CI e o Docker instalam com
+    `uv sync --locked`, que falha se o lock não acompanhar o `pyproject.toml`;
+  - as ferramentas de desenvolvimento saem do extra `dev` e vão para o grupo `dev`
+    (`[dependency-groups]`), que o `uv sync` e o `uv run` instalam por padrão;
+  - `pnpm dev:api`, o lint-staged e o Playwright chamam o Flask e o ruff por `uv run`; o
+    diretório temporário do ponta a ponta é criado em Node; o `pnpm ci:local` virou
+    `scripts/ci-local.mjs`;
+  - a action `astral-sh/setup-uv` não publica mais a tag da versão principal (`v10`), então o CI
+    a fixa pelo SHA do commit, com a versão num comentário.
+- **Consequência:** o mesmo `pnpm ci:local` roda em Linux, macOS e Windows. Para mudar uma
+  dependência do backend, edite o `pyproject.toml` e rode `uv lock`.

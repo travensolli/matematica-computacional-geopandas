@@ -21,9 +21,9 @@ cartesiano pelo `merge`. A demonstração usa Jacareí: o limite do IBGE é o un
 32 indústrias reais vêm do OpenStreetMap, a Fatec entra pela coordenada do material de apoio e sete
 áreas cobrem todos os casos do enunciado, inclusive um polo industrial que é também escolar e uma
 cadeia de subconjuntos próprios (Parque da Cidade ⊂ entorno da Fatec ⊂ raio de 1 km). O backend
-Flask tem 121 testes; o frontend React tem 41 testes unitários e 30 de ponta a ponta, com
-acessibilidade WCAG 2.2 AA conferida pelo axe. A tela inicial do sistema é a parte teórica, que liga
-cada conceito do material ao código que o executa.
+Flask e o frontend React têm testes unitários, e os de ponta a ponta conferem a acessibilidade
+WCAG 2.2 AA com o axe. A tela inicial do sistema é a parte teórica, que liga cada conceito do
+material ao código que o executa.
 
 **Palavras-chave:** teoria dos conjuntos; junção espacial; GeoPandas; ponto em polígono;
 zoneamento.
@@ -332,15 +332,17 @@ ilustrativos, com a fonte "ilustrativa".
 
 ### 3.7 Qualidade e versionamento
 
-Os testes cobrem as três camadas: 121 testes do backend (pytest), 41 testes unitários do frontend
-(Vitest, Testing Library e MSW) e 30 testes de ponta a ponta (Playwright), que sobem o backend e a
-interface de verdade e rodam o axe em todas as telas, no desktop e no celular. O GitHub Actions
-roda em cada pull request e em cada merge a checagem das mensagens de commit, o ruff e o pytest
-do backend, o lint, os tipos, os testes e o build do frontend, a suíte de ponta a ponta e a
-composição de produção do Docker, conferida pelo nginx. O versionamento segue o Gitflow,
-com `main`, `develop`, `feature/*` e `release/*`, e Conventional Commits em português com escopos
-fixos (`geo`, `api`, `dados`, `web`, `docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são protegidas no GitHub: só mudam por pull request, com o
-CI verde e a aprovação de quem não o abriu ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
+Os testes cobrem as três camadas: os do backend (pytest), os unitários do frontend (Vitest, Testing
+Library e MSW) e os de ponta a ponta (Playwright), que sobem o backend e a interface de verdade e
+rodam o axe em todas as telas, no desktop e no celular. Os testes de `scripts/` conferem as regras
+do commitlint e dos workflows. O GitHub Actions roda em cada pull request e em cada merge esses
+testes, a checagem das mensagens de commit, o ruff e o pytest do backend, o lint, os tipos, os
+testes e o build do frontend, a suíte de ponta a ponta e a composição de produção do Docker,
+conferida pelo nginx. O versionamento segue o Gitflow, com `main`, `develop`, `feature/*` e
+`release/*`, e Conventional Commits em português com escopos fixos (`geo`, `api`, `dados`, `web`,
+`docs`, `infra`, `repo`), conferidos por hook e pelo CI. Desde a v1.0.0, `main` e `develop` são
+protegidas no GitHub: só mudam por pull request, com o CI verde e a aprovação de quem não o abriu
+([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---
 
@@ -496,7 +498,7 @@ uv run python scripts/montar_semente.py         # remonta dados/semente/
 ### A.4 Testes e figuras
 
 ```bash
-pnpm ci:local    # tudo o que o CI roda: commitlint, ruff, pytest, lint, tipos, testes, build e e2e
+pnpm ci:local    # tudo o que o CI roda: commitlint, regras, ruff, pytest, lint, tipos, testes, build e e2e
 pnpm figuras     # exporta docs/figuras/ com o app rodando (BASE=http://endereço-da-interface)
 ```
 
@@ -517,6 +519,7 @@ Rodados na raiz do repositório:
 | `pnpm test`      | Testes unitários do frontend (Vitest)                                          |
 | `pnpm build`     | Build de produção da interface em `frontend/dist/`                             |
 | `pnpm e2e`       | Testes de ponta a ponta (Playwright e axe), com backend e interface de verdade |
+| `pnpm test:repo` | Testes das regras do commitlint e dos workflows do GitHub Actions              |
 | `pnpm ci:local`  | Tudo o que o CI roda, na mesma ordem                                           |
 | `pnpm figuras`   | Exporta as figuras de `docs/figuras/` com o app rodando                        |
 
@@ -577,7 +580,7 @@ Para o Windows 10 ou 11, no PowerShell.
 backend/      Flask + GeoPandas: domínio, operações de conjuntos, repositório GeoJSON, API e semente
 frontend/     React + Vite + Leaflet: Teoria, Mapa e Operações, com testes unitários e e2e
 docs/         registro de decisões, figuras e o recorte do enunciado
-scripts/      ci-local.mjs, que reproduz o CI
+scripts/      ci-local.mjs, que reproduz o CI, e os testes do commitlint e dos workflows
 .github/      CI e auditoria no GitHub Actions, Dependabot, CODEOWNERS e modelo de pull request
 .husky/       ganchos do git: lint-staged, commitlint e as regras do Gitflow
 ```

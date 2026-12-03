@@ -384,13 +384,13 @@ Três casos merecem destaque, porque saem dos dados reais e não de exemplos mon
 
 ![O mapa de Jacareí com as sete áreas, as escolas e as indústrias](docs/figuras/mapa-jacarei.png)
 
-O mapa se lê como uma carta: a legenda fica dentro dele e também liga e desliga as camadas e
-escolhe o mapa base (Carta do OpenStreetMap, Topográfica, Satélite ou Fundo neutro); há escala
-gráfica, norte, coordenadas em SIRGAS 2000 e gratícula opcional, e cada área tem o nome escrito
-no ponto mais afastado das bordas da sua parte visível. "Sobre o mapa", no rodapé da legenda, diz a
-fonte, a escala, a licença e a data de cada camada (`GET /api/metadados`). "Imprimir carta" abre a
-vista atual numa folha A4 com moldura, legenda, mapa de situação e notas, e o navegador salva o
-PDF vetorial.
+O mapa se lê como uma carta: a legenda fica dentro dele e também liga e desliga as camadas; um
+seletor próprio, à vista no canto de baixo à direita, troca o tipo de mapa (Carta do OpenStreetMap,
+Topográfica, Satélite ou Fundo neutro); há escala gráfica, norte, coordenadas em SIRGAS 2000 e
+gratícula opcional, e cada área tem o nome escrito no ponto mais afastado das bordas da sua parte
+visível. "Sobre o mapa", no rodapé da legenda, diz a fonte, a escala, a licença e a data de cada
+camada (`GET /api/metadados`). "Imprimir carta" abre a vista atual numa folha A4 com moldura,
+legenda, mapa de situação e notas, e o navegador salva o PDF vetorial.
 
 ![A carta impressa: Jacareí com as áreas, a legenda, o mapa de situação e as notas](docs/figuras/carta.png)
 

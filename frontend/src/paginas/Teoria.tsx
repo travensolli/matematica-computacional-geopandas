@@ -11,6 +11,7 @@ import { Formula } from '../teoria/Formula';
 import { LinhaConceito } from '../teoria/LinhaConceito';
 import { NumerosProduto } from '../teoria/NumerosProduto';
 import { TabelaPartes } from '../teoria/TabelaPartes';
+import { Notacao } from '../teoria/Notacao';
 
 const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string }> = [
   {
@@ -60,10 +61,10 @@ export function PaginaTeoria() {
             executadas pelo GeoPandas.
           </p>
           <div className="so-na-tela mt-7 flex flex-wrap gap-3">
-            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa}>
+            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa} novaAba>
               Abrir o mapa
             </BotaoLink>
-            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend}>
+            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend} novaAba>
               Experimentar as operações
             </BotaoLink>
           </div>
@@ -85,7 +86,7 @@ export function PaginaTeoria() {
           <Formula texto="T(a) = { tipo(e) | e ∈ E(a) }" bloco />
         </div>
         <p className="prosa mt-4">
-          A classe da área sai de <span className="notacao">T(a)</span>, como pede o enunciado:
+          A classe da área sai de <Notacao texto="T(a)" />, como pede o enunciado:
         </p>
         <dl className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 md:grid-cols-[repeat(2,minmax(0,1fr))]">
           {DEFINICOES.map((definicao) => (

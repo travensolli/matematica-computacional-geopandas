@@ -1,5 +1,13 @@
 import { expect, test } from './base';
-import { abrirLegenda, abrirMapa, botaoDaLegenda, clicarNoMapa, ocultarLocais } from './auxiliares';
+import {
+  abrirLegenda,
+  abrirMapa,
+  botaoDaLegenda,
+  clicarNoMapa,
+  escolherTipoDeMapa,
+  ocultarLocais,
+  recolherLegenda,
+} from './auxiliares';
 
 /* A cartografia do mapa (fase 3 do plano): legenda com as camadas, mapas base e falhas deles,
    elementos do mapa (escala, norte, coordenadas, gratícula), rótulos e a carta impressa. */
@@ -27,12 +35,81 @@ test('a legenda desliga uma classe no mapa e na lista, e "Mostrar todas" volta',
   await expect(secao.getByText('7 áreas', { exact: true })).toBeVisible();
 });
 
-test('o mapa base troca pela legenda e marca o tom do fundo no mapa', async ({ page }) => {
+test('o tipo de mapa fica à vista fora da legenda, mesmo com ela recolhida', async ({ page }) => {
+  await abrirMapa(page);
+  await recolherLegenda(page);
+  const botao = page.getByRole('button', { name: 'Tipo de mapa: Carta' });
+  await expect(botao).toBeVisible();
+  await expect(botao).toBeInViewport();
+  await botao.click();
+  await expect(botao).toHaveAttribute('aria-expanded', 'true');
+  const opcoes = page.getByRole('group', { name: 'Tipo de mapa' });
+  for (const nome of ['Carta', 'Topográfica', 'Satélite', 'Fundo neutro']) {
+    await expect(opcoes.getByRole('radio', { name: nome })).toBeVisible();
+  }
+  await opcoes.getByRole('radio', { name: 'Satélite' }).click();
+  // Escolhido com o ponteiro, o seletor fecha e mostra o tipo novo.
+  await expect(opcoes).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Tipo de mapa: Satélite' })).toBeFocused();
+  await expect(page.locator('.leaflet-container')).toHaveAttribute('data-fundo', 'satelite');
+  // A legenda não repete o seletor.
+  const legenda = await abrirLegenda(page);
+  await expect(legenda.getByRole('radio')).toHaveCount(0);
+});
+
+test('o seletor de tipo de mapa fecha com o Esc e devolve o foco', async ({ page }) => {
+  await abrirMapa(page);
+  const botao = page.getByRole('button', { name: /^Tipo de mapa/ });
+  await botao.click();
+  const opcoes = page.getByRole('group', { name: 'Tipo de mapa' });
+  await opcoes.getByRole('radio', { name: 'Carta' }).focus();
+  // As setas trocam a opção sem fechar o seletor, como num grupo de rádios.
+  await page.keyboard.press('ArrowDown');
+  await expect(opcoes.getByRole('radio', { name: 'Topográfica' })).toBeChecked();
+  await expect(opcoes).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opcoes).toBeHidden();
+  await expect(botao).toBeFocused();
+});
+
+test('com o seletor aberto, o Tab vai do botão direto para as opções', async ({ page }) => {
+  await abrirMapa(page);
+  const botao = page.getByRole('button', { name: /^Tipo de mapa/ });
+  await botao.focus();
+  await page.keyboard.press('Enter');
+  await expect(botao).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('group', { name: 'Tipo de mapa' }).getByRole('radio', { name: 'Carta' }),
+  ).toBeFocused();
+});
+
+/** Duas caixas na tela se cruzam. */
+function cruzam(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+test('o seletor de tipo de mapa, fechado ou aberto, não cobre as fontes do mapa', async ({
+  page,
+}) => {
+  await abrirMapa(page);
+  const seletor = page.locator('.tipo-de-mapa');
+  const fontes = page.locator('.leaflet-control-attribution');
+  await expect(fontes).toBeVisible();
+  expect(cruzam((await seletor.boundingBox())!, (await fontes.boundingBox())!)).toBe(false);
+  await page.getByRole('button', { name: /^Tipo de mapa/ }).click();
+  await expect(page.getByRole('group', { name: 'Tipo de mapa' })).toBeVisible();
+  expect(cruzam((await seletor.boundingBox())!, (await fontes.boundingBox())!)).toBe(false);
+});
+
+test('o mapa base troca pelo seletor e marca o tom do fundo no mapa', async ({ page }) => {
   await abrirMapa(page);
   const mapa = page.locator('.leaflet-container');
   await expect(mapa).toHaveAttribute('data-fundo', 'carta');
-  const legenda = await abrirLegenda(page);
-  await legenda.getByRole('radio', { name: 'Fundo neutro' }).check();
+  await escolherTipoDeMapa(page, 'Fundo neutro');
   await expect(mapa).toHaveAttribute('data-fundo', 'neutro');
   await expect(page.locator('.leaflet-layer.fundo-neutro')).toHaveCount(1);
   // A escolha vale para Operações: o mesmo mapa base nas duas telas.
@@ -43,13 +120,11 @@ test('o mapa base troca pela legenda e marca o tom do fundo no mapa', async ({ p
 test('se a carta topográfica não responde, o mapa volta para a Carta e avisa', async ({ page }) => {
   await page.route(/opentopomap/, (rota) => rota.abort());
   await abrirMapa(page);
-  const legenda = await abrirLegenda(page);
-  // click, e não check: o mapa volta para a Carta logo depois, e o check veria a troca desfeita.
-  await legenda.getByRole('radio', { name: 'Topográfica' }).click();
+  await escolherTipoDeMapa(page, 'Topográfica');
   await expect(
     page.getByText('A carta topográfica não respondeu. O mapa voltou para a Carta.'),
   ).toBeVisible();
-  await expect(legenda.getByRole('radio', { name: 'Carta' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Tipo de mapa: Carta' })).toBeVisible();
   await expect(page.locator('.leaflet-layer.fundo-carta')).toHaveCount(1);
 });
 
@@ -67,6 +142,21 @@ test('se o mapa base falha, uma faixa avisa e oferece tentar de novo', async ({ 
   falhar = false;
   await faixa.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(faixa).toHaveCount(0);
+});
+
+test('com a faixa de falha à vista, as opções do tipo de mapa continuam clicáveis', async ({
+  page,
+}) => {
+  await page.route(/tile\.openstreetmap\.org/, (rota) => rota.abort());
+  await abrirMapa(page);
+  await expect(page.getByText(/O mapa base \(Carta\) não carregou/)).toBeVisible();
+  await page.getByRole('button', { name: /^Tipo de mapa/ }).click();
+  // Um clique interceptado pela faixa falharia aqui: o Playwright confere o alvo do clique.
+  await page
+    .getByRole('group', { name: 'Tipo de mapa' })
+    .getByRole('radio', { name: 'Fundo neutro' })
+    .click();
+  await expect(page.locator('.leaflet-container')).toHaveAttribute('data-fundo', 'neutro');
 });
 
 test('o mapa tem escala gráfica, norte e coordenadas em SIRGAS 2000', async ({

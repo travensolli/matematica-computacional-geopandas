@@ -552,6 +552,88 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** o script de figuras passa a fotografar a carta. A barra de cima (voltar, mapa
   base, imprimir) some no papel.
 
+## 2026-12-03: Seletor de tipo de mapa à vista, fora da legenda
+
+- **Contexto:** a entrada "Legenda dentro do mapa, que também liga e desliga as camadas" pôs a
+  escolha do mapa base no fim da legenda. No desktop ela ficava abaixo da dobra do quadro, só à
+  vista rolando; no celular, atrás do botão da legenda recolhida. O seletor de camadas da
+  implementação da Andrea (entrada "Mapa base da Esri, com imagem de satélite") era um controle
+  próprio no canto do mapa, e a troca de tipo de mapa precisa continuar evidente.
+- **Decisão:** o tipo de mapa sai da legenda e ganha um controle próprio
+  (`mapa/MenuTipoDeMapa.tsx`), no canto de baixo à direita, acima das fontes, nas telas Mapa e
+  Operações. Fechado, é um botão que diz o tipo atual ("Tipo de mapa: Carta", com o ícone dele);
+  aberto, as quatro opções sobem acima do botão, por cima da legenda. Escolher com o ponteiro
+  troca e fecha; com o teclado, as setas trocam e o Esc fecha e devolve o foco ao botão; um
+  clique fora fecha.
+- **Alternativas descartadas:** o seletor no topo da legenda, porque continuaria escondido com a
+  legenda recolhida no celular; e os quatro botões sempre abertos, que disputariam a borda de
+  baixo com as fontes no celular.
+- **Consequência:** a legenda fica mais curta e só descreve e liga as camadas de dados. A carta
+  impressa mantém o seu próprio seletor na barra de cima.
+
+## 2026-12-03: "Como se lê" em toda fórmula e notação
+
+- **Contexto:** pedido do usuário: ao passar o mouse sobre uma fórmula como
+  `E(a) = {e ∈ E | e ∈ a}`, ver como ela se lê. A Teoria já tinha uma leitura em prosa por
+  conceito, mas não por fórmula, e as notações em linha (`T(a)`, `e ∈ a`, `E × A`) não tinham
+  nenhuma.
+- **Decisão:**
+  - Cada fórmula (`teoria/Formula.tsx`) e cada notação em linha (`teoria/Notacao.tsx`) ganha a
+    dica "Como se lê" (`componentes/Dica.tsx`), com a leitura por extenso em português.
+  - As leituras das fórmulas fixas do app são escritas à mão (`teoria/leitura.ts`); qualquer outra
+    notação passa por um leitor automático da notação compacta, símbolo por símbolo. Um teste
+    garante que toda fórmula dos conceitos e das operações tem leitura escrita à mão e que nenhuma
+    leitura sobra com símbolo cru.
+  - A dica abre com o ponteiro (depois de 250 ms, para não piscar de passagem), com o foco do
+    teclado e com o toque; dá para passar o ponteiro para cima dela; fecha com o Esc, com o toque
+    fora e quando o ponteiro e o foco saem (WCAG 1.4.13). Fica num portal com posição fixa, para
+    um bloco com rolagem não a cortar, e acompanha a rolagem.
+  - O gatilho é focável e não é um botão: dentro de um botão, a fórmula deixaria de ser lida como
+    matemática. A leitura é também a descrição acessível dele (`aria-describedby`), aberta ou
+    fechada.
+- **Alternativas descartadas:** o atributo `title`, que não aparece no toque nem no teclado; e só
+  o leitor automático, que lê "o conjunto dos e de E tais que…" de forma correta, mas dura, nas
+  fórmulas que mais importam.
+- **Consequência:** cada fórmula vira uma parada de Tab na Teoria. As notações do painel do mapa
+  (o resultado da consulta) ganham a dica depois da fase 5, que mexe nesses arquivos.
+
+## 2026-12-03: revisão do seletor de tipo de mapa e da dica "Como se lê"
+
+- **Contexto:** a revisão das duas entregas anteriores achou falhas reais: no mapa estreito, o
+  seletor aberto cobria as fontes do mapa; o Tab do botão aberto não chegava às opções, que
+  vinham antes dele no DOM; a faixa de falha do mapa base ficava por cima das opções. Na dica, o
+  leitor automático lia `∀x (…)` como função ("para todo x de x…"), perdia o agrupamento dos
+  parênteses e não fazia as contrações; a dica subia por cima do cabeçalho fixo, ficava no ar
+  quando a fórmula rolava para fora do painel e fechava ao perder o foco com o ponteiro em cima.
+- **Decisão:**
+  - O seletor de tipo de mapa vai para o canto de cima, à direita, quando o mapa é estreito (a
+    mesma largura em que as fontes vão para a esquerda), e no DOM o botão vem antes das opções;
+    só a ordem visual muda. Aberto, ele fica acima da legenda e da faixa de falha.
+  - O leitor automático divide a fórmula pela precedência (↔, →, ∨, ∧, relações, operações) e lê
+    as operações como frase ("a união de A e B"); lê os quantificadores ("para todo a de A, …",
+    "existe x tal que …"); contrai a preposição só com o artigo que ele mesmo gerou ("pertence à
+    união"), nunca com a variável a; e começa com maiúscula quando a frase começa com uma
+    palavra.
+  - A dica não sobe por cima do cabeçalho, some quando o gatilho sai de vista e não fecha ao
+    perder o foco com o ponteiro sobre ela. O anel de foco do gatilho é desenhado por dentro,
+    porque o bloco com rolagem da fórmula cortaria o de fora. A descrição acessível fica num
+    portal em `body`, fora do conteúdo de quem contém a notação.
+  - As relações de Operações (A = B, A ⊆ B, A ⊂ B, A ∩ B = ∅) e os elementos de P(T) na tabela
+    das partes ganham a dica. Letras soltas (A, B, U) não ganham: a leitura seria a própria letra.
+- **Consequência:** a leitura de "A Δ B" passa a ser "diferença simétrica entre A e B", e as
+  fórmulas novas que alguém escrever sem leitura à mão já saem em português corrido.
+
+## 2026-12-03: links da Teoria para outras telas abrem em nova aba
+
+- **Contexto:** pedido do usuário: quem lê a Teoria e segue um link para o mapa ou para
+  Operações perdia o ponto da leitura.
+- **Decisão:** os botões da Teoria que levam a outra tela ("Abrir o mapa", "Experimentar as
+  operações" e o link de cada conceito) abrem em nova aba, com `rel="noopener"`. O aviso é
+  visível (ícone de seta para fora) e entra no nome acessível ("(abre em nova aba)"), como pede a
+  técnica G201 da WCAG. Os atalhos do índice, para a própria página, continuam na mesma aba.
+- **Consequência:** `BotaoLink` ganha a opção `novaAba`; o resto da aplicação continua abrindo
+  na mesma aba.
+
 ## 2026-12-03: Estado do mapa num redutor e rascunho guardado na sessão
 
 - **Contexto:** a página do mapa guardava o modo, os desenhos, a edição e as camadas em vários

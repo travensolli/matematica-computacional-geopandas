@@ -30,6 +30,19 @@ export async function clicarNoMapa(pagina: Page, fx: number, fy: number, dx = 0,
   await pagina.mouse.click(caixa.x + caixa.width * fx + dx, caixa.y + caixa.height * fy + dy);
 }
 
+/**
+ * Escolhe o tipo de mapa (o mapa base) no seletor próprio do canto de baixo à direita, fora da
+ * legenda: abre o seletor, se fechado, e marca a opção.
+ */
+export async function escolherTipoDeMapa(pagina: Page, nome: string) {
+  const botao = pagina.getByRole('button', { name: /^Tipo de mapa/ });
+  if ((await botao.getAttribute('aria-expanded')) === 'false') await botao.click();
+  await pagina
+    .getByRole('group', { name: 'Tipo de mapa' })
+    .getByRole('radio', { name: nome })
+    .click();
+}
+
 /** O botão que abre e recolhe a legenda sobre o mapa. */
 export const botaoDaLegenda = (pagina: Page) =>
   pagina.getByRole('button', { name: 'Legenda', exact: true });

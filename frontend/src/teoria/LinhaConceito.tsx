@@ -61,6 +61,7 @@ export function LinhaConceito({
             variante="neutra"
             tamanho="pequeno"
             className="so-na-tela"
+            novaAba
           >
             {conceito.link.rotulo}
           </BotaoLink>

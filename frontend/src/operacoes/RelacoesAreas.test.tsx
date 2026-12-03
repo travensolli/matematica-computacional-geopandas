@@ -20,6 +20,30 @@ describe('RelacoesAreas', () => {
     expect(aoTentarDeNovo).toHaveBeenCalledOnce();
   });
 
+  it('cada relação, inclusive a do detalhe, diz como se lê', () => {
+    render(
+      <RelacoesAreas
+        relacoes={{
+          a: { id: 1, nome: 'Raio' },
+          b: { id: 2, nome: 'Entorno' },
+          iguais: false,
+          a_subconjunto_b: true,
+          a_subconjunto_proprio_b: true,
+          b_subconjunto_a: false,
+          b_subconjunto_proprio_a: false,
+          disjuntos: false,
+        }}
+        carregando={false}
+        erro={null}
+        aoTentarDeNovo={() => {}}
+      />,
+    );
+    expect(screen.getByText('A = B')).toHaveAccessibleDescription(/A é igual a B/);
+    expect(screen.getByText('A ⊂ B')).toHaveAccessibleDescription(/subconjunto próprio de B/);
+    expect(screen.getByText('A ∩ B = ∅')).toHaveAccessibleDescription(/conjunto vazio/);
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/^A = B\s*não$/);
+  });
+
   it('mostra o esqueleto enquanto compara', () => {
     render(<RelacoesAreas carregando erro={null} aoTentarDeNovo={() => {}} />);
     expect(screen.getByRole('status', { name: 'Comparando as áreas' })).toBeInTheDocument();

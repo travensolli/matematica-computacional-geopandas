@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useMap } from 'react-leaflet';
 import { juntarClasses } from '../utilitarios/classes';
 import { ControleReact } from './ControleReact';
-import { FUNDOS, useFundoDoMapa } from './fundos';
 import { SobreOMapa } from './SobreOMapa';
 
 const CHAVE = 'legenda-do-mapa';
@@ -106,32 +105,6 @@ export function GrupoDaLegenda({
   );
 }
 
-function SeletorDeFundo() {
-  const [fundo, escolher] = useFundoDoMapa();
-  const nome = useId();
-  return (
-    <fieldset className="legenda-grupo">
-      <legend className="legenda-titulo">Mapa base</legend>
-      <ul>
-        {FUNDOS.map((opcao) => (
-          <li key={opcao.id}>
-            <label className="legenda-linha legenda-interruptor">
-              <input
-                type="radio"
-                name={nome}
-                value={opcao.id}
-                checked={fundo.id === opcao.id}
-                onChange={() => escolher(opcao.id)}
-              />
-              {opcao.nome}
-            </label>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  );
-}
-
 export interface LegendaDoMapaProps {
   children: ReactNode;
   /** Ações ao lado de "Sobre o mapa", no pé do quadro: na tela Mapa, "Imprimir carta". */
@@ -142,7 +115,7 @@ export interface LegendaDoMapaProps {
  * A legenda junto do mapa (3.4): quadro no canto de cima à direita, aberto por padrão quando o
  * mapa é largo e recolhido num botão quando é estreito; a escolha fica guardada. Fica dentro do
  * contêiner e usa as mesmas variáveis do desenho: a amostra é sempre igual ao que está no mapa.
- * É também a lista de camadas e o seletor do mapa base.
+ * É também a lista de camadas; o tipo de mapa tem seletor próprio, à vista (MenuTipoDeMapa).
  */
 export function LegendaDoMapa({ children, rodape }: LegendaDoMapaProps) {
   const mapa = useMap();
@@ -198,7 +171,6 @@ export function LegendaDoMapa({ children, rodape }: LegendaDoMapaProps) {
           className="legenda-corpo rolagem-fina"
         >
           {children}
-          <SeletorDeFundo />
           <div className="legenda-rodape">
             <SobreOMapa />
             {rodape}

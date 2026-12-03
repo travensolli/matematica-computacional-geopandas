@@ -13,6 +13,20 @@ import {
   TRECHOS,
 } from './dados';
 
+/* A lixeira do servidor: devolve o registro excluído com o mesmo id, ou 404 se ele não está lá. */
+function restaurar<T extends { properties: { id: number } }>(lista: readonly T[], rotulo: string) {
+  return ({ params }: { params: Record<string, string | readonly string[] | undefined> }) => {
+    const id = Number(params.id);
+    const registro = lista.find((r) => r.properties.id === id);
+    return registro
+      ? HttpResponse.json(registro)
+      : HttpResponse.json(
+          { erro: `${rotulo} ${id} não está na lixeira.`, campo: null, detalhes: [] },
+          { status: 404 },
+        );
+  };
+}
+
 export const handlers = [
   http.get('/api/saude', () =>
     HttpResponse.json({ status: 'ok', areas: 5, estabelecimentos: 2, municipio: true }),
@@ -31,4 +45,8 @@ export const handlers = [
   }),
   http.get('/api/conjuntos/relacoes', () => HttpResponse.json(RELACOES)),
   http.get('/api/metadados', () => HttpResponse.json(METADADOS)),
+  http.delete('/api/areas/:id', () => new HttpResponse(null, { status: 204 })),
+  http.delete('/api/estabelecimentos/:id', () => new HttpResponse(null, { status: 204 })),
+  http.post('/api/areas/:id/restaurar', restaurar(AREAS.features, 'Área')),
+  http.post('/api/estabelecimentos/:id/restaurar', restaurar(ESTABELECIMENTOS.features, 'Local')),
 ];

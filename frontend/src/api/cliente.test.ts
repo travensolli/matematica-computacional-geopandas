@@ -64,6 +64,17 @@ describe('cliente da API', () => {
     servidorMock.use(http.delete('/api/areas/1', () => new HttpResponse(null, { status: 204 })));
     await expect(api.excluirArea(1)).resolves.toBeUndefined();
   });
+
+  it('restaura da lixeira com o mesmo id, ou traz a recusa do servidor', async () => {
+    const area = await api.restaurarArea(3);
+    expect(area.properties).toMatchObject({ id: 3, nome: 'Corredor misto' });
+    const local = await api.restaurarEstabelecimento(2);
+    expect(local.properties).toMatchObject({ id: 2, nome: 'Metalúrgica' });
+    await expect(api.restaurarArea(99)).rejects.toMatchObject({
+      message: 'Área 99 não está na lixeira.',
+      status: 404,
+    });
+  });
 });
 
 describe('mensagens no site publicado', () => {

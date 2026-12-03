@@ -256,7 +256,7 @@ REFERENCIAL = {
         "entre eles fica abaixo da precisão dos dados."
     ),
     "coordenadas": "Longitude e latitude em graus (EPSG:4326), gravadas com 7 casas decimais.",
-    "conjuntos": "União, interseção, diferença e pertinência calculadas em longitude e latitude.",
+    "conjuntos": "União, intersecção, diferença e pertinência calculadas em longitude e latitude.",
     "medidas": "Área e perímetro medidos no elipsoide WGS 84 (pyproj.Geod).",
     "exibicao": "Web Mercator (EPSG:3857), a projeção dos mapas de fundo.",
 }
@@ -303,8 +303,9 @@ def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoData
     observacao = None
     if osm_locais is None or osm_areas is None:
         observacao = (
-            "A data da extração do OpenStreetMap não foi registrada nesta semente: os dados "
-            "brutos não guardaram o timestamp_osm_base da Overpass."
+            "A data da extração do OpenStreetMap não foi registrada nesta semente: o "
+            "timestamp_osm_base da Overpass não foi copiado dos dados brutos, que não são "
+            "versionados."
         )
     por_fonte = lista_estabelecimentos["fonte"].value_counts()
     do_osm = lista_estabelecimentos[lista_estabelecimentos["fonte"] == "OpenStreetMap"]
@@ -323,7 +324,10 @@ def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoData
                 "origens": [
                     {
                         "fonte": "IBGE, Malha Municipal 2022",
-                        "descricao": "API de malhas v3 do IBGE, na qualidade máxima.",
+                        "descricao": (
+                            "API de malhas v3 do IBGE, na qualidade máxima, com os limites de "
+                            "31/07/2022."
+                        ),
                         "url": URL_MALHA,
                         "periodo": "2022",
                         "escala": "1:250.000",

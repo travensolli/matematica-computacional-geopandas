@@ -91,10 +91,12 @@
   }
 }
 
-/* Largura do painel ao lado do mapa, no Mapa e em Operações a partir de 48rem. Os avisos usam a
-   mesma medida para ficar ao centro do mapa, e não da janela inteira. */
+/* Largura do painel ao lado do mapa, no Mapa e em Operações (forma "lado"): estreita com o
+   celular deitado, até 26rem no desktop. Os avisos usam a mesma medida para ficar ao centro do
+   mapa, e não da janela inteira. A altura do cabeçalho desconta da altura das telas com mapa. */
 :root {
-  --largura-painel: 26rem;
+  --largura-painel: clamp(18rem, 40vw, 26rem);
+  --altura-cabecalho: 3.5rem;
 }
 
 @theme inline {

@@ -47,14 +47,15 @@ test('Esc só recomeça o desenho com o foco no mapa', async ({ page }) => {
   await abrirMapa(page);
   await ocultarEstabelecimentos(page);
   await page.getByRole('radio', { name: 'Nova área' }).click();
-  await clicarNoMapa(page, 0.62, 0.78);
-  await clicarNoMapa(page, 0.62, 0.78, 90, -10);
+  // Acima do meio: no celular, a parte de baixo do mapa é da atribuição do mapa base.
+  await clicarNoMapa(page, 0.62, 0.55);
+  await clicarNoMapa(page, 0.62, 0.55, 90, -10);
   await expect(page.getByText(/^2 vértices marcados/)).toBeVisible();
 
   // Com o foco no painel, o Esc não é com o mapa: o terceiro vértice soma aos dois.
   await page.getByRole('radio', { name: 'Nova área' }).focus();
   await page.keyboard.press('Escape');
-  await clicarNoMapa(page, 0.62, 0.78, 100, 70);
+  await clicarNoMapa(page, 0.62, 0.55, 100, 70);
   await expect(page.getByText(/^3 vértices marcados/)).toBeVisible();
 
   // Com o foco no mapa, que o clique de cada vértice já dá, o Esc recomeça.

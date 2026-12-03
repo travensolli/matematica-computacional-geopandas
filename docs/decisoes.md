@@ -278,3 +278,30 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** o mapa continua dependendo da internet, agora de um servidor da Esri. O
   cinza-claro está em suporte maduro, sem atualização; o plano de melhorias propõe a carta do
   OpenStreetMap em cores como fundo padrão.
+
+## 2026-12-03: Mapa e painel em três formas, com folha no celular
+
+- **Contexto:** no celular, o Mapa e Operações empilhavam o mapa e o painel na rolagem da página.
+  As ações do painel (escolher uma área, mostrar um local) mexiam num mapa que já tinha saído da
+  tela, e arrastar o mapa disputava com a rolagem.
+- **Decisão:** um componente para as duas telas (`layout/PainelComMapa.tsx`), com a forma
+  escolhida pela tela (`layout/painel-com-mapa.ts`):
+  - **lado**, a partir de 48rem de largura ou com o celular deitado: painel à esquerda, de 18rem a
+    26rem;
+  - **folha**, no celular em pé: mapa em cima e painel embaixo, numa folha com três paradas
+    (recolhida, metade e tela cheia). A barra da folha tem dois botões comuns, que também
+    respondem às setas, e só ela arrasta. Recolhida, a barra mostra o resumo da consulta. Em tela
+    cheia o mapa fica invisível com o tamanho da metade, e todo comando que mexe no mapa volta a
+    folha para a metade. No toque, um campo de texto em foco leva a folha à tela cheia, acima do
+    teclado virtual;
+  - **pilha**, em tela estreita e baixa, como o zoom de 400%: painel e depois o mapa, com a
+    rolagem da página.
+  - Em lado e folha a página não rola; cada região rola por dentro. No DOM o painel vem antes do
+    mapa, e os atalhos "Ir para o mapa" e "Voltar ao painel" levam de um ao outro.
+  - O mapa remede o contêiner quando ele muda de tamanho (`mapa/AjusteDeTamanho.tsx`): o Leaflet
+    só escuta o redimensionamento da janela.
+- **Alternativas descartadas:** a folha sobreposta a um mapa em tela cheia, porque o Leaflet trata
+  o contêiner inteiro como visível, e os enquadramentos, o centro do mapa e a atribuição ficariam
+  debaixo da folha; e abas "Mapa" e "Painel", porque todo fluxo vai e volta entre os dois.
+- **Consequência:** a atribuição do mapa base fica sempre à vista, na borda de baixo do mapa. O
+  arraste da folha e o teclado virtual ainda precisam ser conferidos num celular de verdade.

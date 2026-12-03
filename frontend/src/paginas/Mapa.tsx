@@ -15,7 +15,6 @@ import type {
   Poligono,
   TipoEstabelecimento,
 } from '../api/esquemas';
-import { Anuncio } from '../componentes/Anuncio';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
@@ -23,6 +22,8 @@ import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { aparencia } from '../dominio/classes';
 import { useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
+import { PainelComMapa } from '../layout/PainelComMapa';
+import { usePainelComMapa } from '../layout/painel-com-mapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
@@ -90,6 +91,8 @@ export default function PaginaMapa() {
   const sobreposicoes = useSobreposicoes();
   const municipio = useMunicipio();
   const consulta = useConsultaPonto(ponto);
+  const painel = usePainelComMapa();
+  const { mostrarMapa } = painel;
 
   const [modo, setModo] = useState<Modo>('consultar');
   const [camadas, setCamadas] = useState<CamadasVisiveis>({
@@ -146,6 +149,8 @@ export default function PaginaMapa() {
     limparRascunhos();
     setModo(novo);
     setRodada((r) => r + 1);
+    // Desenhar e marcar um local acontecem no mapa.
+    if (novo !== 'consultar') mostrarMapa();
   }
 
   const consultar = useCallback(
@@ -153,14 +158,16 @@ export default function PaginaMapa() {
       setSelecionada(null);
       mudarParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
       mapa.current?.panTo([lat, lng]);
+      mostrarMapa();
     },
-    [mudarParametros],
+    [mudarParametros, mostrarMapa],
   );
 
   function selecionarArea(area: FeatureArea) {
     setSelecionada(area.properties.id);
     const limites = limitesDasAreas([area]);
     if (limites) mapa.current?.fitBounds(limites, { padding: [40, 40], maxZoom: 17 });
+    mostrarMapa();
   }
 
   function editarEstabelecimento(e: FeatureEstabelecimento) {
@@ -171,12 +178,14 @@ export default function PaginaMapa() {
     const [lng = 0, lat = 0] = e.geometry.coordinates;
     setPosicaoNova({ lat, lng });
     mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 16));
+    mostrarMapa();
   }
 
   function mostrarEstabelecimento(e: FeatureEstabelecimento) {
     setEstabelecimentoDestacado(e.properties.id);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
     mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 17));
+    mostrarMapa();
   }
 
   const emRedesenho = redesenho !== null;
@@ -207,193 +216,32 @@ export default function PaginaMapa() {
       ? `Ponto ${formatarCoordenada(consulta.data.ponto.lat)}; ${formatarCoordenada(consulta.data.ponto.lng)}: ${consulta.data.resumo}`
       : '';
 
+  /* Na folha, o resultado de um clique no mapa chega ao painel, que pode estar rolado para baixo:
+     a seção da consulta volta à vista. */
+  const { forma } = painel;
+  const dadosDaConsulta = consulta.data;
+  useEffect(() => {
+    if (forma === 'folha' && dadosDaConsulta) {
+      document.getElementById('consulta')?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [forma, dadosDaConsulta]);
+
+  /* Com a folha recolhida, a barra ainda diz o resultado da consulta. */
+  const resumo =
+    modo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
+      <>
+        <Amostra aparencia={aparencia(consulta.data.classes)} tamanho={20} />
+        <span className="line-clamp-2">{consulta.data.resumo.replace(/.$/, '')}</span>
+      </>
+    ) : null;
+
   return (
-    <div
-      data-painel-lateral
-      className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
-    >
-      <Anuncio texto={anuncio} />
-      <aside
-        aria-label="Painel do mapa"
-        className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"
-      >
-        <div className="space-y-7 p-4">
-          <header>
-            <h1 className="text-xl font-bold">Mapa de Jacareí</h1>
-            <p className="prosa mt-1 text-sm text-tinta-suave">
-              Cada área é um conjunto de pontos. A classe dela vem dos estabelecimentos que estão no
-              seu interior.
-            </p>
-          </header>
-
-          {emRedesenho ? (
-            <FormRedesenho
-              area={redesenho}
-              novaForma={novaForma}
-              aoConcluir={() => {
-                setSelecionada(redesenho.properties.id);
-                limparRascunhos();
-              }}
-            />
-          ) : (
-            <section id="consulta" aria-label="Modo do mapa" className="scroll-mt-16 space-y-5">
-              <SeletorSegmentado
-                rotulo="O que fazer no mapa"
-                valor={modo}
-                aoMudar={trocarModo}
-                opcoes={MODOS}
-              />
-              {modo === 'consultar' ? (
-                <>
-                  {ponto ? (
-                    <ResultadoConsulta
-                      consulta={consulta.data}
-                      carregando={consulta.isPending}
-                      erro={consulta.error}
-                      aoTentarDeNovo={() => void consulta.refetch()}
-                      aoLimpar={() => mudarParametros({ lat: null, lng: null })}
-                    />
-                  ) : (
-                    <div className="rounded-painel border border-dashed border-linha-forte p-4">
-                      <h2 className="font-bold">Consulte um ponto</h2>
-                      <p className="mt-1 text-sm text-tinta-suave">
-                        Clique em qualquer lugar do mapa para saber a que tipo de área o ponto
-                        pertence.
-                      </p>
-                    </div>
-                  )}
-                  <SecaoRecolhivel titulo="Consultar por coordenadas">
-                    <ConsultaPorCoordenada
-                      aoConsultar={consultar}
-                      centroDoMapa={() => {
-                        const centro = mapa.current?.getCenter();
-                        return centro ? { lat: centro.lat, lng: centro.lng } : null;
-                      }}
-                    />
-                  </SecaoRecolhivel>
-                </>
-              ) : modo === 'area' ? (
-                <FormArea
-                  geometria={rascunho}
-                  vertices={vertices}
-                  aoDesfazer={() => setPedidosDesfazer((n) => n + 1)}
-                  aoRecomecar={() => {
-                    setRascunho(null);
-                    setVertices(0);
-                    setRodada((r) => r + 1);
-                  }}
-                  aoSalvar={(area) => {
-                    setSelecionada(area.properties.id);
-                    setRascunho(null);
-                    setVertices(0);
-                    setRodada((r) => r + 1);
-                  }}
-                />
-              ) : (
-                <FormEstabelecimento
-                  key={editandoEstabelecimento?.properties.id ?? 'novo'}
-                  posicao={posicaoNova}
-                  tipo={tipoNovo}
-                  aoMudarTipo={setTipoNovo}
-                  editando={editandoEstabelecimento}
-                  aoConcluir={() => {
-                    setPosicaoNova(null);
-                    setEditandoEstabelecimento(null);
-                  }}
-                />
-              )}
-            </section>
-          )}
-
-          <section aria-labelledby="titulo-legenda">
-            <h2 id="titulo-legenda" className="mb-2 font-bold">
-              Legenda
-            </h2>
-            <Legenda
-              camadas={camadas}
-              aoMudarCamada={(chave, visivel) =>
-                setCamadas((atual) => ({ ...atual, [chave]: visivel }))
-              }
-            />
-            {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
-            {sobreposicoes.isError ? (
-              <EstadoErro
-                titulo="As sobreposições não carregaram."
-                erro={sobreposicoes.error}
-                aoTentarDeNovo={() => void sobreposicoes.refetch()}
-                className="mt-3"
-              />
-            ) : null}
-            {municipio.isError ? (
-              <EstadoErro
-                titulo="O limite do município não carregou."
-                erro={municipio.error}
-                aoTentarDeNovo={() => void municipio.refetch()}
-                className="mt-3"
-              />
-            ) : null}
-          </section>
-
-          <section aria-labelledby="titulo-areas">
-            <h2 id="titulo-areas" className="mb-2 font-bold">
-              Áreas cadastradas
-            </h2>
-            {areas.isError ? (
-              <EstadoErro erro={areas.error} aoTentarDeNovo={() => void areas.refetch()} />
-            ) : areas.isPending ? (
-              <Esqueleto rotulo="Carregando as áreas" linhas={5} />
-            ) : (
-              <ListaAreas
-                areas={areas.data.features}
-                selecionada={selecionada}
-                aoSelecionar={selecionarArea}
-                acoes={(area) => (
-                  <AcoesArea
-                    area={area}
-                    aoRedesenhar={(alvo) => {
-                      limparRascunhos();
-                      setRedesenho(alvo);
-                    }}
-                  />
-                )}
-              />
-            )}
-          </section>
-
-          <section aria-labelledby="titulo-estabelecimentos">
-            <h2 id="titulo-estabelecimentos" className="mb-2 font-bold">
-              Estabelecimentos
-            </h2>
-            {estabelecimentos.isError ? (
-              <EstadoErro
-                erro={estabelecimentos.error}
-                aoTentarDeNovo={() => void estabelecimentos.refetch()}
-              />
-            ) : estabelecimentos.isPending ? (
-              <Esqueleto rotulo="Carregando os estabelecimentos" linhas={3} />
-            ) : (
-              <ListaEstabelecimentos
-                estabelecimentos={estabelecimentos.data.features}
-                destacado={estabelecimentoDestacado}
-                aoMostrar={mostrarEstabelecimento}
-                aoEditar={editarEstabelecimento}
-              />
-            )}
-          </section>
-        </div>
-      </aside>
-
-      <div className="relative order-1 h-[58dvh] md:order-2 md:h-auto">
-        {modo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
-          <a
-            href="#consulta"
-            className="absolute inset-x-3 bottom-7 z-[1000] flex items-center gap-2 rounded-painel border border-linha-forte bg-superficie p-2.5 font-bold text-tinta no-underline shadow-flutuante md:hidden"
-          >
-            <Amostra aparencia={aparencia(consulta.data.classes)} tamanho={24} />
-            <span className="flex-1">{consulta.data.resumo.replace(/\.$/, '')}</span>
-            <span className="text-sm font-semibold text-link">Detalhes</span>
-          </a>
-        ) : null}
+    <PainelComMapa
+      controle={painel}
+      rotulo="Painel do mapa"
+      resumo={resumo}
+      anuncio={anuncio}
+      mapa={
         <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
           <MapaZoneamento
             rotulo="Mapa de Jacareí com as áreas cadastradas"
@@ -438,7 +286,175 @@ export default function PaginaMapa() {
             ) : null}
           </MapaZoneamento>
         </LimiteDeErro>
+      }
+    >
+      <div className="space-y-7 p-4">
+        <header>
+          <h1 className="text-xl font-bold">Mapa de Jacareí</h1>
+          <p className="prosa mt-1 text-sm text-tinta-suave">
+            Cada área é um conjunto de pontos. A classe dela vem dos estabelecimentos que estão no
+            seu interior.
+          </p>
+        </header>
+
+        {emRedesenho ? (
+          <FormRedesenho
+            area={redesenho}
+            novaForma={novaForma}
+            aoConcluir={() => {
+              setSelecionada(redesenho.properties.id);
+              limparRascunhos();
+              mostrarMapa();
+            }}
+          />
+        ) : (
+          <section id="consulta" aria-label="Modo do mapa" className="space-y-5">
+            <SeletorSegmentado
+              rotulo="O que fazer no mapa"
+              valor={modo}
+              aoMudar={trocarModo}
+              opcoes={MODOS}
+            />
+            {modo === 'consultar' ? (
+              <>
+                {ponto ? (
+                  <ResultadoConsulta
+                    consulta={consulta.data}
+                    carregando={consulta.isPending}
+                    erro={consulta.error}
+                    aoTentarDeNovo={() => void consulta.refetch()}
+                    aoLimpar={() => mudarParametros({ lat: null, lng: null })}
+                  />
+                ) : (
+                  <div className="rounded-painel border border-dashed border-linha-forte p-4">
+                    <h2 className="font-bold">Consulte um ponto</h2>
+                    <p className="mt-1 text-sm text-tinta-suave">
+                      Clique em qualquer lugar do mapa para saber a que tipo de área o ponto
+                      pertence.
+                    </p>
+                  </div>
+                )}
+                <SecaoRecolhivel titulo="Consultar por coordenadas">
+                  <ConsultaPorCoordenada
+                    aoConsultar={consultar}
+                    centroDoMapa={() => {
+                      const centro = mapa.current?.getCenter();
+                      return centro ? { lat: centro.lat, lng: centro.lng } : null;
+                    }}
+                  />
+                </SecaoRecolhivel>
+              </>
+            ) : modo === 'area' ? (
+              <FormArea
+                geometria={rascunho}
+                vertices={vertices}
+                aoDesfazer={() => setPedidosDesfazer((n) => n + 1)}
+                aoRecomecar={() => {
+                  setRascunho(null);
+                  setVertices(0);
+                  setRodada((r) => r + 1);
+                }}
+                aoSalvar={(area) => {
+                  setSelecionada(area.properties.id);
+                  mostrarMapa();
+                  setRascunho(null);
+                  setVertices(0);
+                  setRodada((r) => r + 1);
+                }}
+              />
+            ) : (
+              <FormEstabelecimento
+                key={editandoEstabelecimento?.properties.id ?? 'novo'}
+                posicao={posicaoNova}
+                tipo={tipoNovo}
+                aoMudarTipo={setTipoNovo}
+                editando={editandoEstabelecimento}
+                aoConcluir={() => {
+                  setPosicaoNova(null);
+                  setEditandoEstabelecimento(null);
+                }}
+              />
+            )}
+          </section>
+        )}
+
+        <section aria-labelledby="titulo-legenda">
+          <h2 id="titulo-legenda" className="mb-2 font-bold">
+            Legenda
+          </h2>
+          <Legenda
+            camadas={camadas}
+            aoMudarCamada={(chave, visivel) =>
+              setCamadas((atual) => ({ ...atual, [chave]: visivel }))
+            }
+          />
+          {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
+          {sobreposicoes.isError ? (
+            <EstadoErro
+              titulo="As sobreposições não carregaram."
+              erro={sobreposicoes.error}
+              aoTentarDeNovo={() => void sobreposicoes.refetch()}
+              className="mt-3"
+            />
+          ) : null}
+          {municipio.isError ? (
+            <EstadoErro
+              titulo="O limite do município não carregou."
+              erro={municipio.error}
+              aoTentarDeNovo={() => void municipio.refetch()}
+              className="mt-3"
+            />
+          ) : null}
+        </section>
+
+        <section aria-labelledby="titulo-areas">
+          <h2 id="titulo-areas" className="mb-2 font-bold">
+            Áreas cadastradas
+          </h2>
+          {areas.isError ? (
+            <EstadoErro erro={areas.error} aoTentarDeNovo={() => void areas.refetch()} />
+          ) : areas.isPending ? (
+            <Esqueleto rotulo="Carregando as áreas" linhas={5} />
+          ) : (
+            <ListaAreas
+              areas={areas.data.features}
+              selecionada={selecionada}
+              aoSelecionar={selecionarArea}
+              acoes={(area) => (
+                <AcoesArea
+                  area={area}
+                  aoRedesenhar={(alvo) => {
+                    limparRascunhos();
+                    setRedesenho(alvo);
+                    mostrarMapa();
+                  }}
+                />
+              )}
+            />
+          )}
+        </section>
+
+        <section aria-labelledby="titulo-estabelecimentos">
+          <h2 id="titulo-estabelecimentos" className="mb-2 font-bold">
+            Estabelecimentos
+          </h2>
+          {estabelecimentos.isError ? (
+            <EstadoErro
+              erro={estabelecimentos.error}
+              aoTentarDeNovo={() => void estabelecimentos.refetch()}
+            />
+          ) : estabelecimentos.isPending ? (
+            <Esqueleto rotulo="Carregando os estabelecimentos" linhas={3} />
+          ) : (
+            <ListaEstabelecimentos
+              estabelecimentos={estabelecimentos.data.features}
+              destacado={estabelecimentoDestacado}
+              aoMostrar={mostrarEstabelecimento}
+              aoEditar={editarEstabelecimento}
+            />
+          )}
+        </section>
       </div>
-    </div>
+    </PainelComMapa>
   );
 }

@@ -43,7 +43,7 @@ export function Layout() {
       >
         Ir para o conteúdo
       </a>
-      <header className="sticky top-0 z-[1200] h-14 border-b border-linha bg-superficie">
+      <header className="sticky top-0 z-[1200] h-(--altura-cabecalho) border-b border-linha bg-superficie">
         <div className="mx-auto flex h-full max-w-[90rem] items-center gap-3 px-4">
           <Link
             to="/"

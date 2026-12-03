@@ -4,24 +4,25 @@ import {
   armazenamentoDaSessao,
   guardarRascunho,
   lerRascunho,
-  rascunhoDoEstado,
+  rascunhoParaGuardar,
   textoDoRascunho,
 } from './rascunho-guardado';
 
 /**
  * O estado da tela Mapa, com o rascunho guardado na sessão a cada mudança. Enquanto a oferta de
- * continuar um rascunho anterior espera resposta, nada é gravado por cima dele. `modoInicial` é a
- * ferramenta pedida por quem trouxe a pessoa até aqui ("Desenhar uma área no mapa", em Operações).
+ * continuar um rascunho anterior espera resposta, o que se grava é o trabalho desta visita somado
+ * à oferta (rascunhoParaGuardar): recarregar sem responder não perde nenhum dos dois.
+ * `modoInicial` é a ferramenta pedida por quem trouxe a pessoa até aqui ("Desenhar uma área no
+ * mapa", em Operações).
  */
 export function useEstadoDoMapa(modoInicial?: Modo) {
   const [estado, despachar] = useReducer(reduzirMapa, null, () => {
     const inicial = estadoInicial(lerRascunho(armazenamentoDaSessao()));
     return modoInicial ? reduzirMapa(inicial, { tipo: 'trocar-modo', modo: modoInicial }) : inicial;
   });
-  const pendente = estado.oferta !== null;
-  const texto = textoDoRascunho(rascunhoDoEstado(estado));
+  const texto = textoDoRascunho(rascunhoParaGuardar(estado));
   useEffect(() => {
-    if (!pendente) guardarRascunho(armazenamentoDaSessao(), texto);
-  }, [pendente, texto]);
+    guardarRascunho(armazenamentoDaSessao(), texto);
+  }, [texto]);
   return [estado, despachar] as const;
 }

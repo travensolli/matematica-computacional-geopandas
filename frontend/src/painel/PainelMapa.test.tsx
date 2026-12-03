@@ -116,6 +116,47 @@ describe('PainelMapa: o rascunho não se perde', () => {
     expect(radio('Consultar')).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('o trabalho feito com a oferta aberta também é guardado (4.2.2)', async () => {
+    const primeira = renderizar(<Banca controle={controleFalso(VERTICES)} />, { rota: '/mapa' });
+    await userEvent.click(radio('Novo local'));
+    await userEvent.type(screen.getByLabelText('Nome'), 'Padaria');
+    await waitFor(() => expect(sessionStorage.getItem(CHAVE_RASCUNHO)).not.toBeNull());
+    primeira.unmount();
+
+    // A oferta fica sem resposta, e um desenho novo começa.
+    const segunda = renderizar(<Banca controle={controleFalso(VERTICES)} />, { rota: '/mapa' });
+    await screen.findByRole('group', { name: /^Você deixou um rascunho/ });
+    await userEvent.click(radio('Nova área'));
+    await marcarNoCentro(3);
+    await waitFor(() => expect(sessionStorage.getItem(CHAVE_RASCUNHO)).toContain('"vertices":[{'));
+    segunda.unmount();
+
+    renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    await screen.findByRole('group', {
+      name: 'Você deixou um rascunho nesta tela: um desenho com 3 vértices e escola “Padaria”.',
+    });
+  });
+
+  it('a edição de um local com mudanças volta depois de sair da tela (4.2.2)', async () => {
+    const primeira = renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Fatec Jacareí' }));
+    const nome = screen.getByLabelText('Nome');
+    await userEvent.clear(nome);
+    await userEvent.type(nome, 'Fatec Jacareí II');
+    await waitFor(() =>
+      expect(sessionStorage.getItem(CHAVE_RASCUNHO)).toContain('Fatec Jacareí II'),
+    );
+    primeira.unmount();
+
+    renderizar(<Banca controle={controleFalso()} />, { rota: '/mapa' });
+    const oferta = await screen.findByRole('group', {
+      name: 'Você deixou um rascunho nesta tela: a edição de “Fatec Jacareí”.',
+    });
+    await userEvent.click(within(oferta).getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('heading', { name: 'Editar “Fatec Jacareí”' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome')).toHaveValue('Fatec Jacareí II');
+  });
+
   it('recomeçar com três vértices pede confirmação (4.2.3)', async () => {
     renderizar(<Banca controle={controleFalso(VERTICES)} />, { rota: '/mapa' });
     await userEvent.click(radio('Nova área'));

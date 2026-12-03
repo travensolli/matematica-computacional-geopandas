@@ -292,6 +292,7 @@ describe('redutor do Mapa: exclusão e rascunho guardado', () => {
     area: { vertices: [p(0, 0), p(1, 0)], fechado: false, nome: 'Vila' },
     local: { posicao: p(5, 5), tipo: 'industria', nome: '' },
     redesenho: null,
+    edicao: null,
   };
 
   it('retoma o rascunho oferecido no modo em que estava', () => {
@@ -317,6 +318,26 @@ describe('redutor do Mapa: exclusão e rascunho guardado', () => {
     const estado = reduzirMapa(estadoInicial(oferta), { tipo: 'retomar', area: jardim });
     expect(modoAtivo(estado)).toBe('redesenho');
     expect(estado.redesenho).toMatchObject({ vertices, alterado: true });
+  });
+
+  it('retoma a edição guardada de um local, se ele ainda existe (4.2.2)', () => {
+    const edicao = { posicao: p(1, 1), tipo: 'escola' as const, nome: 'Fatec II' };
+    const oferta = {
+      ...guardado,
+      edicao: { id: fatec.properties.id, nome: 'Fatec', local: edicao },
+    };
+    const estado = reduzirMapa(estadoInicial(oferta), {
+      tipo: 'retomar',
+      area: null,
+      local: fatec,
+    });
+    expect(modoAtivo(estado)).toBe('edicao');
+    expect(rascunhoLocalAtivo(estado)).toEqual(edicao);
+    expect(edicaoAlterada(estado)).toBe(true);
+    expect(estado.localDestacado).toBe(fatec.properties.id);
+    // Sem o local (excluído nesse meio tempo), o resto do rascunho volta assim mesmo.
+    const semLocal = reduzirMapa(estadoInicial(oferta), { tipo: 'retomar', area: null });
+    expect(modoAtivo(semLocal)).toBe('area');
   });
 
   it('descartar a oferta não muda os rascunhos', () => {

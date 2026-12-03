@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { TipoSchema } from '../api/esquemas';
 import { ROTULO_TIPO } from '../dominio/classes';
 import { listarComE } from '../utilitarios/formatar';
-import type { EstadoMapa } from './estado';
+import { edicaoAlterada, type EstadoMapa } from './estado';
 
 /*
  * O rascunho do Mapa guardado na sessão do navegador: sobrevive a sair da tela, a recarregar e a
@@ -15,6 +15,11 @@ export const CHAVE_RASCUNHO = 'zoneamento:rascunho-do-mapa';
 
 const PosicaoSchema = z.object({ lat: z.number(), lng: z.number() });
 const NomeSchema = z.string().max(120);
+const LocalSchema = z.object({
+  posicao: PosicaoSchema.nullable(),
+  tipo: TipoSchema,
+  nome: NomeSchema,
+});
 
 export const RascunhoGuardadoSchema = z.object({
   versao: z.literal(1),
@@ -22,17 +27,31 @@ export const RascunhoGuardadoSchema = z.object({
   area: z
     .object({ vertices: z.array(PosicaoSchema), fechado: z.boolean(), nome: NomeSchema })
     .refine((area) => !area.fechado || area.vertices.length >= 3),
-  local: z.object({ posicao: PosicaoSchema.nullable(), tipo: TipoSchema, nome: NomeSchema }),
+  local: LocalSchema,
   redesenho: z
     .object({ id: z.number().int(), nome: z.string(), vertices: z.array(PosicaoSchema).min(3) })
     .nullable(),
+  /** A edição alterada de um local que existe: `nome` é o de antes, para a oferta dizer qual.
+      Os rascunhos guardados antes dela não a têm. */
+  edicao: z
+    .object({ id: z.number().int(), nome: z.string(), local: LocalSchema })
+    .nullable()
+    .default(null),
 });
 
 export type RascunhoGuardado = z.infer<typeof RascunhoGuardadoSchema>;
 
 /** O que vale guardar do estado, ou nulo se não há trabalho em curso. */
 export function rascunhoDoEstado(estado: EstadoMapa): RascunhoGuardado | null {
-  const { area, local, ferramenta, redesenho } = estado;
+  const { area, local, ferramenta, redesenho, edicao } = estado;
+  const edicaoDoLocal =
+    ferramenta.tipo === 'estabelecimento' && ferramenta.editando && edicao && edicaoAlterada(estado)
+      ? {
+          id: ferramenta.editando.properties.id,
+          nome: ferramenta.editando.properties.nome,
+          local: edicao,
+        }
+      : null;
   const redesenhoAlterado =
     ferramenta.tipo === 'redesenho' && redesenho?.alterado
       ? {
@@ -43,8 +62,37 @@ export function rascunhoDoEstado(estado: EstadoMapa): RascunhoGuardado | null {
       : null;
   const temArea = area.vertices.length > 0 || area.nome.trim() !== '';
   const temLocal = local.posicao !== null || local.nome.trim() !== '';
-  if (!temArea && !temLocal && !redesenhoAlterado) return null;
-  return { versao: 1, modo: estado.modo, area, local, redesenho: redesenhoAlterado };
+  if (!temArea && !temLocal && !redesenhoAlterado && !edicaoDoLocal) return null;
+  return {
+    versao: 1,
+    modo: estado.modo,
+    area,
+    local,
+    redesenho: redesenhoAlterado,
+    edicao: edicaoDoLocal,
+  };
+}
+
+/**
+ * O que gravar agora. Enquanto a oferta de um rascunho anterior espera resposta, o trabalho desta
+ * visita entra por cima dela, fatia por fatia, e as fatias vazias ficam com a oferta: recarregar
+ * ou sair sem responder não perde nem o rascunho antigo nem o novo. Respondida a oferta, vale só o
+ * estado. A edição em curso (redesenho ou local) é uma só: a desta visita vence a da oferta.
+ */
+export function rascunhoParaGuardar(estado: EstadoMapa): RascunhoGuardado | null {
+  const atual = rascunhoDoEstado(estado);
+  const { oferta } = estado;
+  if (!oferta || !atual) return atual ?? oferta;
+  const areaVazia = atual.area.vertices.length === 0 && atual.area.nome.trim() === '';
+  const localVazio = atual.local.posicao === null && atual.local.nome.trim() === '';
+  const editando = atual.redesenho !== null || atual.edicao !== null;
+  return {
+    ...atual,
+    area: areaVazia ? oferta.area : atual.area,
+    local: localVazio ? oferta.local : atual.local,
+    redesenho: editando ? atual.redesenho : oferta.redesenho,
+    edicao: editando ? atual.edicao : oferta.edicao,
+  };
 }
 
 /** O armazenamento da sessão, se o navegador o oferece (pode estar bloqueado). */
@@ -101,5 +149,6 @@ export function descreverRascunho(rascunho: RascunhoGuardado): string {
     partes.push(local.nome.trim() ? `${tipo} “${local.nome.trim()}”` : `${tipo} sem nome`);
   }
   if (redesenho) partes.push(`o redesenho de “${redesenho.nome}”`);
+  if (rascunho.edicao) partes.push(`a edição de “${rascunho.edicao.nome}”`);
   return listarComE(partes);
 }

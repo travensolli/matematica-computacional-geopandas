@@ -318,8 +318,12 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
     const area = oferta.redesenho
       ? (areas.data?.features.find((a) => a.properties.id === oferta.redesenho?.id) ?? null)
       : null;
-    despachar({ tipo: 'retomar', area });
+    const local = oferta.edicao
+      ? (estabelecimentos.data?.features.find((l) => l.properties.id === oferta.edicao?.id) ?? null)
+      : null;
+    despachar({ tipo: 'retomar', area, local });
     if (area) levarAoMapa({ tipo: 'redesenhar', area });
+    else if (local) levarAoMapa({ tipo: 'editar-local', local });
     else {
       if (oferta.modo !== 'consultar') mostrarMapa();
       pedirFoco(FOCO.modo);
@@ -384,7 +388,7 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
         />
       ) : null}
 
-      {oferta && !areas.isPending ? (
+      {oferta && !areas.isPending && !estabelecimentos.isPending ? (
         <Faixa
           acoes={
             <>

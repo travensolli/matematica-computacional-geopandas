@@ -124,8 +124,9 @@ export type Acao =
   | { tipo: 'dispensar-exclusao' }
   | { tipo: 'confirmar' }
   | { tipo: 'desistir' }
-  /** Continua o rascunho oferecido; `area` é a do redesenho guardado, se ainda existe. */
-  | { tipo: 'retomar'; area: FeatureArea | null }
+  /** Continua o rascunho oferecido; `area` é a do redesenho guardado e `local` o da edição
+      guardada, se ainda existem. */
+  | { tipo: 'retomar'; area: FeatureArea | null; local?: FeatureEstabelecimento | null }
   | { tipo: 'descartar-oferta' };
 
 export const RECUSAS = {
@@ -290,7 +291,11 @@ function trocarModo(estado: EstadoMapa, modo: Modo): EstadoMapa {
   };
 }
 
-function retomar(estado: EstadoMapa, area: FeatureArea | null): EstadoMapa {
+function retomar(
+  estado: EstadoMapa,
+  area: FeatureArea | null,
+  local: FeatureEstabelecimento | null,
+): EstadoMapa {
   const { oferta } = estado;
   if (!oferta) return estado;
   /* Só preenche o que está vazio: o que já foi feito nesta visita, antes de responder à oferta,
@@ -316,6 +321,13 @@ function retomar(estado: EstadoMapa, area: FeatureArea | null): EstadoMapa {
         alterado: true,
         atual: 0,
       },
+    };
+  } else if (oferta.edicao && local && !emEdicao) {
+    novo = {
+      ...novo,
+      ferramenta: { tipo: 'estabelecimento', editando: local },
+      edicao: oferta.edicao.local,
+      localDestacado: local.properties.id,
     };
   }
   return novo;
@@ -471,7 +483,7 @@ export function reduzirMapa(estado: EstadoMapa, acao: Acao): EstadoMapa {
       return { ...estado, confirmacao: null };
 
     case 'retomar':
-      return retomar(estado, acao.area);
+      return retomar(estado, acao.area, acao.local ?? null);
     case 'descartar-oferta':
       return { ...estado, oferta: null };
   }

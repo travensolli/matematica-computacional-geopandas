@@ -486,20 +486,20 @@ Rodados na raiz do repositório:
 | `pnpm ci:local`  | Tudo o que o CI roda, na mesma ordem                                           |
 | `pnpm figuras`   | Exporta as figuras de `docs/figuras/` com o app rodando                        |
 
-No backend, dentro de `backend/`: `.venv/bin/pytest`, `.venv/bin/ruff check .` e
-`.venv/bin/ruff format .`.
+No backend, dentro de `backend/`: `uv run pytest`, `uv run ruff check .` e
+`uv run ruff format .`.
 
 ### A.6 Variáveis de ambiente
 
-| Variável             | Padrão                    | Onde vale                                                    |
-| -------------------- | ------------------------- | ------------------------------------------------------------ |
-| `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Backend: o cadastro em uso                                   |
-| `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | Backend: o cadastro inicial                                  |
-| `VITE_PROXY_API`     | `http://127.0.0.1:5000`   | Vite: para onde ele encaminha `/api`                         |
-| `VITE_API_URL`       | vazio (mesma origem)      | Interface: prefixo das chamadas à API, sem encaminhamento    |
-| `PORTA_WEB`          | `8080`                    | Docker Compose: porta da interface na máquina                |
-| `FLASK`              | `.venv/bin/flask`         | Testes de ponta a ponta: executável do Flask; no CI, `flask` |
-| `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada   |
+| Variável             | Padrão                    | Onde vale                                                  |
+| -------------------- | ------------------------- | ---------------------------------------------------------- |
+| `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Backend: o cadastro em uso                                 |
+| `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | Backend: o cadastro inicial                                |
+| `VITE_PROXY_API`     | `http://127.0.0.1:5000`   | Vite: para onde ele encaminha `/api`                       |
+| `VITE_API_URL`       | vazio (mesma origem)      | Interface: prefixo das chamadas à API, sem encaminhamento  |
+| `PORTA_WEB`          | `8080`                    | Docker Compose: porta da interface na máquina              |
+| `FLASK`              | `uv run flask`            | Testes de ponta a ponta: comando que sobe o Flask          |
+| `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada |
 
 ---
 

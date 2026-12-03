@@ -15,7 +15,7 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 | ---------------- | ----------------------- | ---------------------------------------------------------------------- |
 | `VITE_PROXY_API` | `http://127.0.0.1:5000` | Para onde o Vite (dev e preview) encaminha `/api`                      |
 | `VITE_API_URL`   | vazio (mesma origem)    | Prefixo das chamadas à API, para servir a interface sem encaminhamento |
-| `FLASK`          | `.venv/bin/flask`       | Executável do Flask nos testes de ponta a ponta; no CI, `flask`        |
+| `FLASK`          | `uv run flask`          | Comando que sobe o Flask nos testes de ponta a ponta                   |
 | `BASE`           | `http://127.0.0.1:5173` | Endereço da interface que o `pnpm figuras` fotografa                   |
 
 ## Telas

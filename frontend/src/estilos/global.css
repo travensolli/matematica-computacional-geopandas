@@ -1038,6 +1038,17 @@ span.dica-gatilho:has(> math) {
 }
 /* Anel de foco por dentro: a fórmula em bloco fica num contêiner com rolagem horizontal, que
    cortaria o anel global, desenhado por fora. */
+/* Termo do glossário: o sublinhado pontilhado diz que há uma definição. */
+.termo {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+.termo:hover {
+  text-decoration-style: solid;
+}
 .dica-gatilho:focus-visible {
   outline: 2px solid var(--color-tinta);
   outline-offset: -2px;

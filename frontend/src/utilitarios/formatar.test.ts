@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatarArea } from './formatar';
+import { formatarArea, formatarComprimento } from './formatar';
 
 const NBSP = ' ';
 
@@ -27,5 +27,20 @@ describe('formatarArea', () => {
   it('separa o número da unidade com espaço que não quebra', () => {
     expect(formatarArea(36_226.4)).toContain(`3,62${NBSP}ha`);
     expect(formatarArea(36_226.4)).not.toContain(' ');
+  });
+});
+
+describe('formatarComprimento', () => {
+  it.each([
+    [0, '0 m'],
+    [850.4, '850 m'],
+    [999.4, '999 m'],
+    // A unidade é escolhida depois de arredondar: 999,6 m arredonda para 1 km.
+    [999.6, '1 km'],
+    [4444.4, '4,44 km'],
+    [12_345, '12,3 km'],
+    [123_456, '123 km'],
+  ])('%d m → %s', (metros, esperado) => {
+    expect(formatarComprimento(metros)).toBe(esperado.replace(' ', NBSP));
   });
 });

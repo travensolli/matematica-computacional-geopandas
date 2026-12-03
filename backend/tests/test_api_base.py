@@ -2,12 +2,17 @@
 
 
 def test_saude(cliente):
-    assert cliente.get("/api/saude").get_json() == {
+    saude = cliente.get("/api/saude").get_json()
+    assert saude == {
         "status": "ok",
         "areas": 4,
         "estabelecimentos": 9,
         "municipio": True,
+        "versao": saude["versao"],
     }
+    # A versão do cadastro cresce a cada gravação.
+    cliente.delete("/api/areas/1")
+    assert cliente.get("/api/saude").get_json()["versao"] == saude["versao"] + 1
 
 
 def test_rotas_e_metodos_desconhecidos_em_json(cliente):
@@ -23,7 +28,7 @@ def test_erro_nao_previsto_em_portugues_e_no_log(cliente, monkeypatch, caplog):
     def falhar(*_):
         raise RuntimeError("detalhe interno")
 
-    monkeypatch.setattr("zoneamento.api.areas.areas_classificadas", falhar)
+    monkeypatch.setattr("zoneamento.servicos.leitura.classificar_areas", falhar)
     r = cliente.get("/api/areas")
     assert r.status_code == 500
     assert r.get_json() == {

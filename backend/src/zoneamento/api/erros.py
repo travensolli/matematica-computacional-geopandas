@@ -6,7 +6,8 @@ from flask import Flask, current_app, jsonify, request
 from pydantic import ValidationError
 from werkzeug.exceptions import HTTPException
 
-from zoneamento.dominio.erros import ErroValidacao, NaoEncontrado
+from zoneamento.dominio.erros import Conflito, ErroValidacao, NaoEncontrado
+from zoneamento.servicos.porta import RepositorioIndisponivel
 
 #: Mensagens em português para os tipos de erro mais comuns do pydantic.
 MENSAGENS_PYDANTIC = {
@@ -29,6 +30,9 @@ MENSAGENS_HTTP = {
     404: "Rota não encontrada.",
     405: "Método não permitido nesta rota.",
 }
+
+#: O que a API responde quando o cadastro não abre; o motivo fica no log do servidor.
+INDISPONIVEL = "O cadastro está indisponível no momento. Tente de novo em instantes."
 
 
 def resposta_erro(
@@ -62,6 +66,17 @@ def registrar_erros(app: Flask) -> None:
     @app.errorhandler(ErroValidacao)
     def _validacao(erro: ErroValidacao):
         return resposta_erro(erro.mensagem, 422, erro.campo)
+
+    @app.errorhandler(Conflito)
+    def _conflito(erro: Conflito):
+        return resposta_erro(erro.mensagem, 409, erro.campo)
+
+    @app.errorhandler(RepositorioIndisponivel)
+    def _indisponivel(erro: RepositorioIndisponivel):
+        # O motivo traz caminhos do servidor, o texto do leitor de arquivos e conselhos para
+        # quem opera o servidor: vai para o log. Quem chamou recebe uma mensagem fixa.
+        current_app.logger.error("Cadastro indisponível: %s", erro)
+        return resposta_erro(INDISPONIVEL, 503)
 
     @app.errorhandler(ValidationError)
     def _pydantic(erro: ValidationError):

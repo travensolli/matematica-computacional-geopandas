@@ -8,6 +8,7 @@ from typing import Any
 
 import geopandas as gpd
 import pandas as pd
+from shapely.geometry import Point
 
 from zoneamento.dominio.classificacao import (
     classes_da_area,
@@ -20,7 +21,6 @@ from zoneamento.geo import conjuntos
 from zoneamento.geo.camada import camada_vazia
 from zoneamento.geo.crs import CRS_GEOGRAFICO
 from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2, medidas
-from zoneamento.geo.validacao import validar_ponto
 
 TIPOS = [tipo.value for tipo in TipoEstabelecimento]
 
@@ -82,13 +82,15 @@ def classificar_areas(
     return resultado
 
 
-def consultar_ponto(areas_classificadas: gpd.GeoDataFrame, lat: Any, lng: Any) -> dict[str, Any]:
+def consultar_ponto(
+    areas_classificadas: gpd.GeoDataFrame, lat: float, lng: float
+) -> dict[str, Any]:
     """Classes do ponto p: A(p) = {a ∈ A | p ∈ a} e classes(p) = ⋃ classes(a), com a ∈ A(p).
 
     Como as áreas podem se sobrepor, o ponto pode pertencer a várias delas ao mesmo tempo, e a
-    resposta é a união das classes de todas.
+    resposta é a união das classes de todas. A latitude e a longitude chegam já validadas.
     """
-    p = validar_ponto(lat, lng)
+    p = Point(lng, lat)
     ponto = gpd.GeoDataFrame({"consulta": [1]}, geometry=[p], crs=CRS_GEOGRAFICO)
 
     contem: list[dict[str, Any]] = []

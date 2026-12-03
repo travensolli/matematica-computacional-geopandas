@@ -25,7 +25,13 @@ prod = ["gunicorn>=23.0"]
 # Ferramentas de desenvolvimento. O `uv sync` e o `uv run` instalam o grupo `dev` por padrão; com
 # o pip 25.1 ou mais novo, `pip install -e . --group dev`.
 [dependency-groups]
-dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8"]
+dev = [
+    "hypothesis>=6.170.27",
+    "mypy>=2.4.1",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+]
 
 [tool.uv]
 # A versão que gerou o uv.lock. O CI instala a mais nova que atenda a este mínimo.
@@ -40,14 +46,23 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PT", "RUF"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PT", "RUF", "S", "PERF", "C90"]
 # Símbolos matemáticos (∪, ∩, −, ⊆) são intencionais em docstrings e mensagens, e as
 # exceções têm nomes do domínio em português (ErroValidacao, NaoEncontrado).
 ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 
+[tool.ruff.lint.per-file-ignores]
+# O pytest usa assert; o teste da trava sobe um Python filho com um script fixo.
+"tests/**" = ["S101", "S603"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+# Aviso de depreciação vira erro: a mudança de comportamento aparece no teste, não em produção.
+filterwarnings = ["error"]
 
 [tool.coverage.run]
 source = ["zoneamento"]
@@ -56,3 +71,20 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+
+# Tipos estritos nas camadas sem HTTP nem GeoPandas na interface: o domínio, os casos de uso e o
+# repositório. O GeoPandas, o pandas e o Shapely não publicam tipos; os valores que vêm deles são
+# Any. A geo e a API são conferidas só onde os módulos estritos as usam.
+[tool.mypy]
+python_version = "3.12"
+files = ["src/zoneamento/dominio", "src/zoneamento/servicos", "src/zoneamento/repositorio"]
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["geopandas.*", "pandas.*", "shapely.*", "pyogrio.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["zoneamento.geo.*", "zoneamento.api.*", "zoneamento.config", "zoneamento.registro"]
+follow_imports = "silent"

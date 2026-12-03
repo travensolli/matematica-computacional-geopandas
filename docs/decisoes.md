@@ -648,3 +648,159 @@ sempre a opção mais fiel ao texto original.
   um botão que abre um quadro com link dentro, que pediria um segundo Tab para chegar à Teoria.
 - **Consequência:** um teste confere que todo termo aponta para um conceito que existe. Os textos
   dos conceitos, que são texto simples em `conceitos.ts`, continuam sem marcação.
+
+## 2026-12-03: Repositório com porta, trava de arquivo, gravação durável e ids únicos
+
+- **Contexto:** os serviços importavam o `RepositorioGeo` direto; a gravação não chegava ao disco
+  com `fsync` nem guardava a versão anterior; nada impedia dois processos no mesmo diretório (o
+  `semear --reset` com o servidor no ar era desfeito em silêncio pela gravação seguinte); e o id
+  novo era o maior existente mais um, o que reaproveitava o id da área excluída por último.
+- **Decisão:**
+  - `servicos/porta.py` define a porta `Repositorio` (um `Protocol`) com as operações que os
+    casos de uso usam, `Instantaneo` (áreas, locais, município e versão lidos numa única
+    aquisição da trava) e `Resumo` (tamanhos e versão, sem copiar as camadas). É o ponto de troca
+    para o PostgreSQL do PRJ.17.
+  - Gravação: temporário com nome único, `fsync`, cópia `.bak` da versão anterior e `os.replace`;
+    no POSIX, `fsync` também do diretório. Um arquivo que não se lê na abertura vai para
+    `*.corrompido-<instante>` e o cadastro abre pelo `.bak`, com uma linha de erro no log.
+  - Trava de arquivo (`.trava`, `fcntl.flock` no POSIX e `msvcrt.locking` no Windows), pega na
+    **primeira operação** e não ao criar a aplicação: o processo vigia do recarregamento do Flask
+    (`--debug`), que cria a aplicação e nunca atende, fica sem ela. Outro processo recebe 503; o
+    `semear --reset` recusa com mensagem. O servidor espera até 5 s pela trava, o que cobre o
+    processo antigo terminando num reinício.
+  - `meta.json` guarda o esquema, a versão do cadastro e o último id dado em cada camada. A
+    versão cresce a cada gravação e a cada abertura; o contador nunca desce, nem ao voltar à
+    semente. Num diretório sem `meta.json` (o volume do Docker de antes), o contador parte do
+    maior id existente e o arquivo é criado. A gravação reserva o id no `meta.json` antes de
+    gravar a camada: uma falha no meio deixa um id sem uso, nunca um id repetido.
+- **Alternativas descartadas:**
+  - Trava pega na criação da aplicação: com `--debug`, o vigia do recarregamento a pegaria e o
+    processo que atende não subiria.
+  - Biblioteca `filelock`: são trinta linhas sobre a biblioteca padrão, sem dependência nova.
+  - `.bak` por `os.replace` do arquivo atual: deixaria um instante sem o arquivo em uso.
+- **Consequência:** o cadastro só tem um dono por vez; dois `RepositorioGeo` no mesmo diretório,
+  mesmo no mesmo processo, também se recusam, e os testes fecham um antes de abrir outro. O
+  usuário do gunicorn precisa poder criar `.trava`, `meta.json` e os `.bak` no volume.
+
+## 2026-12-03: Desfazer exclusão com lixeira em memória e o mesmo id
+
+- **Contexto:** o item 4.2.4 troca "não pode ser desfeita" por "Desfazer exclusão", sem prazo. O
+  `DELETE` adiado deixaria a classificação errada durante a espera; recriar por `POST` mudaria o
+  id, e os links `/operacoes?a=…&b=…` passariam a apontar para outra área.
+- **Decisão:** o repositório guarda numa lixeira em memória o registro inteiro de cada exclusão
+  (até 100 por camada, os mais antigos saem primeiro). `POST /api/areas/<id>/restaurar` e
+  `POST /api/estabelecimentos/<id>/restaurar` devolvem o registro com o mesmo id e a mesma data
+  de criação, na ordem dos ids, e respondem 200 com o mesmo corpo do `GET` do registro, rota que
+  passa a existir. Fora da lixeira, 404 ("Área 5 não está na lixeira.", "Local 5 não está na
+  lixeira."); se outra área com exatamente os mesmos limites foi cadastrada depois da exclusão,
+  409, pela mesma regra de igualdade do cadastro (que, no cadastro, segue 422).
+- **Consequência:** a lixeira some quando o processo reinicia e quando o cadastro volta à
+  semente; desfazer depois disso responde 404, e a interface mostra o erro. O id excluído nunca
+  é dado a outro registro (o contador do `meta.json`), então restaurar não colide.
+
+## 2026-12-03: Leitura por versão, ETag e Location
+
+- **Contexto:** cada clique de consulta reclassificava todas as áreas, refazia o A ⊆ U unindo o
+  município a cada vez e, nas listagens, recalculava o ponto do rótulo; a API misturava HTTP e
+  cálculo, e a latitude e a longitude eram validadas dentro de `geo`.
+- **Decisão:**
+  - `servicos/leitura.py` reúne os casos de uso de leitura. `Leitura.atual()` devolve os
+    derivados da versão em uso (classificação, A ⊆ U, ponto do rótulo, sobreposições, produto e
+    o município medido), cada um calculado na primeira vez que é pedido naquela versão. A API só
+    traduz HTTP; a coordenada da consulta é validada na borda.
+  - As listagens (`/api/areas`, `/api/estabelecimentos`, `/api/sobreposicoes`, `/api/municipio`
+    e `/api/conjuntos/produto`) mandam `ETag` com a versão e uma marca sorteada a cada início do
+    servidor, e `Cache-Control: no-cache`. `If-None-Match` igual, em comparação fraca (o gzip do
+    nginx enfraquece o ETag), responde 304 sem calcular nada.
+  - O `POST` que cria responde com `Location`.
+- **Alternativas descartadas:** ETag só pela versão. A versão persiste entre reinícios; depois de
+  uma atualização do sistema, o navegador receberia 304 para um corpo no formato antigo.
+- **Consequência:** o `fetch` do navegador trata o 304 sozinho e entrega à página o corpo
+  guardado, com status 200; a página nunca vê corpo vazio. Os derivados guardados são
+  compartilhados entre requisições e não podem ser alterados por quem os lê.
+
+## 2026-12-03: Log com id da requisição e saúde sem cópia
+
+- **Contexto:** o log não tinha formato nem ligava uma linha à requisição; o gunicorn não
+  escrevia log de acesso; `/api/saude`, chamada pelo Docker a cada dez segundos, copiava as
+  camadas para contá-las.
+- **Decisão:** a fábrica configura o log do pacote (nível em `ZONEAMENTO_LOG`), com o id da
+  requisição em cada linha. O id vem do `X-Request-ID` de um proxy, se for curto e sem espaços, ou
+  é sorteado, e volta no mesmo cabeçalho. O gunicorn escreve o log de acesso com o tempo de
+  resposta e o mesmo id. `/api/saude` lê o `Resumo` do repositório e informa a versão do
+  cadastro.
+- **Consequência:** quem relata um erro 500 pode passar o id do cabeçalho, e a linha com o detalhe
+  se acha por ele. A saúde ganhou a chave `versao`; o esquema do frontend aceita chaves a mais.
+
+## 2026-12-03: Contrato de saída em pydantic e openapi.json versionado
+
+- **Contexto:** o frontend valida cada resposta com zod, mas nada conferia que os dados simulados
+  dos testes (`mocks/dados.ts`) seguem o formato que o backend manda de fato.
+- **Decisão:**
+  - `api/respostas.py` descreve a saída de cada rota em pydantic, com as propriedades de áreas,
+    locais e município abertas a chaves a mais e o resto fechado. Cada rota declara o seu
+    contrato com `@contrato(...)`, e `flask --app zoneamento openapi` grava
+    `backend/openapi.json` (OpenAPI 3.1), versionado.
+  - As rotas não passam a resposta pelo modelo em produção, para não validar milhares de
+    coordenadas a cada leitura. Os testes do backend chamam cada rota e validam a resposta real
+    contra o modelo, conferem que toda rota sob `/api` tem contrato e que o `openapi.json` está em
+    dia (comparando o conteúdo, porque o prettier o reformata no commit).
+  - No frontend, `src/mocks/contrato.test.ts` (Vitest e `ajv`, só nos testes) valida cada
+    exportação de `mocks/dados.ts` contra o esquema da resposta da rota que ela imita, e falha se
+    uma exportação nova não tiver rota no mapa do teste.
+- **Alternativas descartadas:** gerar o OpenAPI com uma extensão do Flask (flask-smorest,
+  apiflask): trocaria os blueprints e o tratamento de erros por outra convenção. Validar os
+  dados simulados num script Python: exigiria executar TypeScript fora do Vitest.
+- **Consequência:** mudar uma resposta exige regravar o `openapi.json`; se os dados simulados
+  ficarem para trás, o teste do frontend falha no CI.
+
+## 2026-12-03: mypy estrito, Hypothesis, ruff mais amplo e Python 3.12 no CI
+
+- **Contexto:** o backend não tinha checagem de tipos; as leis de conjuntos eram conferidas com
+  dois quadrados fixos; o ruff não olhava segurança, desempenho nem complexidade; o
+  `requires-python` dizia 3.12 e só o 3.14 era testado.
+- **Decisão:**
+  - mypy em modo estrito sobre `dominio`, `servicos` e `repositorio`, no CI e no `ci:local`. O
+    GeoPandas, o pandas e o Shapely não publicam tipos e entram como `Any`.
+  - Hypothesis sorteia polígonos convexos e côncavos para comutatividade, idempotência, inclusão e
+    exclusão, a partição de A em A − B e A ∩ B, a diferença simétrica e a junção espacial igual à
+    seleção sobre o produto.
+  - ruff com `S`, `PERF` e `C90` (complexidade até 10); `assert` e `subprocess` liberados só nos
+    testes. `filterwarnings = error` no pytest.
+  - O `requires-python` continua `>=3.12`: um job novo do CI, "Backend no Python 3.12
+    (pytest)", roda a suíte na versão mínima, e o job de sempre segue no 3.14 do Docker e do
+    `.python-version`, com o mesmo nome, que a proteção das branches pode exigir.
+- **Alternativas descartadas:** subir o `requires-python` para 3.14, a única versão testada até
+  aqui: a suíte inteira passa no 3.12, e a máquina de quem desenvolve tem as duas. Matriz no job
+  de sempre: mudaria o nome da verificação.
+- **Consequência:** o `conjunto_das_partes` passa a declarar elementos com nome (`T: str`), o que
+  aparece no trecho exibido na Teoria.
+
+## 2026-12-03: Saída para o cadastro ilegível e 503 sem detalhes internos
+
+- **Contexto:** a revisão da fase 6 achou três defeitos de borda na recuperação do cadastro. O
+  `semear --reset` lia as camadas atuais antes de copiar a semente, e por isso falhava justamente
+  com uma camada ilegível e sem `.bak` (o volume do Docker de antes desta versão não tem `.bak`).
+  Um arquivo de camada ausente com o `.bak` ao lado era tratado como corrompido e voltava pela
+  cópia: a camada que a semente não tem, apagada pelo reset, ressuscitava em seguida, e quem
+  apagasse o arquivo à mão para zerar a camada recebia a penúltima versão. E o 503 levava ao
+  navegador o caminho do arquivo no servidor, o texto do leitor GDAL e o conselho de terminal
+  "Pare o servidor e tente de novo.".
+- **Decisão:**
+  - Com o repositório fechado, o `voltar_a_semente` só pega a trava, copia a semente e então lê.
+    Uma falha no meio solta a trava. A mensagem de arquivo ilegível ensina a saída: parar o
+    servidor e rodar `flask --app zoneamento semear --reset`. No Docker, os READMEs mandam parar
+    a API (`docker compose stop api`), rodar o comando num contêiner avulso
+    (`docker compose run --rm api flask --app zoneamento semear --reset`) e subir de novo.
+  - Arquivo de camada ausente é camada vazia, com ou sem `.bak`: a gravação troca o arquivo com
+    `os.replace` e nunca o deixa faltando, então a falta é de propósito. O `.bak` só socorre um
+    arquivo que existe e não se lê. O reset apaga, junto com a camada que a semente não tem, a
+    cópia dela.
+  - O 503 responde sempre "O cadastro está indisponível no momento. Tente de novo em
+    instantes."; o motivo, com o caminho e o texto do leitor, vai para o log, como já faz o 500.
+    O comando `semear` continua mostrando o motivo inteiro no terminal.
+- **Alternativas descartadas:** apagar o `.bak` órfão ao abrir uma camada ausente: apagaria a
+  única cópia de dados que alguém pode querer recuperar à mão.
+- **Consequência:** a entrada "Referencial, plano de cálculo e metadados das camadas", que manda
+  resolver o município antigo do volume com `flask semear --reset`, vale com a API parada; no
+  Docker, pelos comandos acima. O frontend mostra a mensagem fixa no lugar do texto interno.

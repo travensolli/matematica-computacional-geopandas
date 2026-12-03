@@ -9,9 +9,12 @@ vazias, em vez de falhar.
 import json
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from flask import Blueprint, current_app
 from pydantic import BaseModel, ConfigDict
+
+from zoneamento.api.contrato import contrato
 
 ARQUIVO = "metadados.json"
 
@@ -82,7 +85,8 @@ def ler_metadados(diretorio_semente: Path | None) -> Metadados:
 
 
 @bp.get("/metadados")
-def metadados():
+@contrato(Metadados)
+def metadados() -> dict[str, Any]:
     """GET /api/metadados: fonte, data, escala e licença de cada camada, e o referencial."""
     dados: Metadados = current_app.extensions["metadados"]
     return dados.model_dump(mode="json")

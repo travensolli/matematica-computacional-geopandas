@@ -39,7 +39,7 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 | `src/operacoes/`   | Laboratório de operações: mapa, resultado, relações e produto cartesiano |
 | `src/componentes/` | Botões, diálogo, seletor, avisos, estados, hachuras e blocos roláveis    |
 | `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro) e estilos globais      |
-| `src/mocks/`       | Respostas simuladas com o MSW, no formato exato do backend               |
+| `src/mocks/`       | Respostas simuladas com o MSW, conferidas contra o `openapi.json`        |
 | `e2e/`             | Testes de ponta a ponta com Playwright e axe                             |
 
 ## Identidade visual

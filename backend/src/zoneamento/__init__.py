@@ -1,7 +1,7 @@
 """Backend do PRJ.15: cadastro e classificação de áreas com GeoPandas.
 
 flask --app zoneamento run              # servidor de desenvolvimento
-flask --app zoneamento semear --reset   # volta o cadastro à semente
+flask --app zoneamento semear --reset   # volta o cadastro à semente (com o servidor parado)
 """
 
 import click
@@ -11,6 +11,7 @@ from zoneamento.api import registrar_api
 from zoneamento.api.metadados import ler_metadados
 from zoneamento.config import Config
 from zoneamento.repositorio.camadas import RepositorioGeo
+from zoneamento.servicos.porta import RepositorioIndisponivel
 
 #: Teto do corpo das requisições, em bytes. Um polígono no teto de vértices da validação, com as
 #: coordenadas em precisão dupla, ocupa uns 42 KB; a maior área da semente, 2,4 KB.
@@ -32,12 +33,17 @@ def create_app(config: Config | None = None) -> Flask:
     @app.cli.command("semear")
     @click.option("--reset", is_flag=True, help="Descarta o cadastro atual e volta à semente.")
     def semear(reset: bool) -> None:
-        """Mostra o cadastro em uso e, com --reset, o restaura a partir da semente."""
+        """Mostra o cadastro em uso e, com --reset, o restaura a partir da semente.
+
+        Recusa com o servidor no ar: o cadastro fica travado pelo processo que o abriu.
+        """
         repo: RepositorioGeo = app.extensions["repositorio"]
-        if reset:
-            repo.restaurar()
-        click.echo(
-            f"{len(repo.areas())} áreas e {len(repo.estabelecimentos())} locais em {repo.diretorio}"
-        )
+        try:
+            if reset:
+                repo.voltar_a_semente()
+            resumo = repo.resumo()
+        except RepositorioIndisponivel as erro:
+            raise click.ClickException(str(erro)) from None
+        click.echo(f"{resumo.areas} áreas e {resumo.estabelecimentos} locais em {repo.diretorio}")
 
     return app

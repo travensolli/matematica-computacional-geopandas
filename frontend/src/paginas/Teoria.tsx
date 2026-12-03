@@ -57,10 +57,10 @@ export function PaginaTeoria() {
             executadas pelo GeoPandas.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa}>
+            <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa} novaAba>
               Abrir o mapa
             </BotaoLink>
-            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend}>
+            <BotaoLink to="/operacoes" variante="neutra" tamanho="grande" icone={Blend} novaAba>
               Experimentar as operações
             </BotaoLink>
           </div>

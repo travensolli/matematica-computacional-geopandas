@@ -622,3 +622,14 @@ sempre a opção mais fiel ao texto original.
     das partes ganham a dica. Letras soltas (A, B, U) não ganham: a leitura seria a própria letra.
 - **Consequência:** a leitura de "A Δ B" passa a ser "diferença simétrica entre A e B", e as
   fórmulas novas que alguém escrever sem leitura à mão já saem em português corrido.
+
+## 2026-12-03: links da Teoria para outras telas abrem em nova aba
+
+- **Contexto:** pedido do usuário: quem lê a Teoria e segue um link para o mapa ou para
+  Operações perdia o ponto da leitura.
+- **Decisão:** os botões da Teoria que levam a outra tela ("Abrir o mapa", "Experimentar as
+  operações" e o link de cada conceito) abrem em nova aba, com `rel="noopener"`. O aviso é
+  visível (ícone de seta para fora) e entra no nome acessível ("(abre em nova aba)"), como pede a
+  técnica G201 da WCAG. Os atalhos do índice, para a própria página, continuam na mesma aba.
+- **Consequência:** `BotaoLink` ganha a opção `novaAba`; o resto da aplicação continua abrindo
+  na mesma aba.

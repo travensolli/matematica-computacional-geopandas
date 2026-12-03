@@ -16,9 +16,17 @@ test('o código exibido é o do backend', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('a teoria leva ao laboratório com o exemplo de subconjunto', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Comparar duas áreas' }).click();
+test('a teoria leva ao laboratório numa nova aba, com o exemplo de subconjunto', async ({
+  page,
+}) => {
+  await page.goto('/#subconjunto');
+  const [aba] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByRole('link', { name: 'Comparar duas áreas (abre em nova aba)' }).click(),
+  ]);
+  // A Teoria fica onde estava, na aba de origem.
+  await expect(page).toHaveURL(/\/#subconjunto$/);
+  page = aba;
   await expect(page).toHaveURL(/\/operacoes\?a=1&b=2&op=interseccao/);
   await expect(
     page.getByText('A = Entorno da Fatec Jacareí; B = Raio de 1 km da Fatec'),

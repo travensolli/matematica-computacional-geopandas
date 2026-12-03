@@ -11,11 +11,28 @@ describe('PaginaTeoria', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Cada área do mapa é um conjunto.' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir o mapa' })).toHaveAttribute('href', '/mapa');
-    expect(screen.getByRole('link', { name: 'Experimentar as operações' })).toHaveAttribute(
-      'href',
-      '/operacoes',
-    );
+    const mapa = screen.getByRole('link', { name: 'Abrir o mapa (abre em nova aba)' });
+    expect(mapa).toHaveAttribute('href', '/mapa');
+    expect(
+      screen.getByRole('link', { name: 'Experimentar as operações (abre em nova aba)' }),
+    ).toHaveAttribute('href', '/operacoes');
+  });
+
+  it('os links para outras telas abrem em nova aba; os do índice, na mesma', () => {
+    renderizar(<PaginaTeoria />);
+    const externos = screen
+      .getAllByRole('link')
+      .filter((link) => !link.getAttribute('href')?.startsWith('#'));
+    expect(externos.length).toBeGreaterThan(2);
+    for (const link of externos) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener');
+      expect(link).toHaveAccessibleName(/\(abre em nova aba\)$/);
+    }
+    const indice = screen.getByRole('navigation', { name: 'Conceitos desta página' });
+    for (const link of within(indice).getAllByRole('link')) {
+      expect(link).not.toHaveAttribute('target');
+    }
   });
 
   it('lista os conceitos do material na ordem, cada um com a referência', () => {

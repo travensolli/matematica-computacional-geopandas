@@ -55,7 +55,7 @@ export function LinhaConceito({
           erro={erroTrechos}
         />
         {conceito.link ? (
-          <BotaoLink to={conceito.link.para} variante="neutra" tamanho="pequeno">
+          <BotaoLink to={conceito.link.para} variante="neutra" tamanho="pequeno" novaAba>
             {conceito.link.rotulo}
           </BotaoLink>
         ) : null}

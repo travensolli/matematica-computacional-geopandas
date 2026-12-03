@@ -69,13 +69,15 @@ def pontos_de_rotulo(areas: gpd.GeoDataFrame) -> pd.Series:
     """O ponto do rótulo, [lng, lat], de cada área, considerando as desenhadas por cima dela.
 
     A ordem de desenho é a da área em m² com uma casa, a mesma que a API entrega, decrescente,
-    e o id crescente no empate: b fica por cima de a se for menor, ou igual e de id maior.
+    e o id crescente no empate: b fica por cima de a se for menor, ou igual e de id maior. Se
+    as áreas já vierem classificadas, a coluna `area_m2` é usada e nada é medido de novo.
     """
     if len(areas) == 0:
         return pd.Series(dtype="object", index=areas.index)
     geograficas = areas if areas.crs is None else areas.to_crs(CRS_GEOGRAFICO)
     geometrias = list(geograficas.geometry)
-    ordem = list(zip((-area_m2(geograficas).round(1)).tolist(), areas["id"].tolist(), strict=True))
+    tamanho = areas["area_m2"] if "area_m2" in areas else area_m2(geograficas)
+    ordem = list(zip((-tamanho.round(1)).tolist(), areas["id"].tolist(), strict=True))
     vizinhas = geograficas.sindex.query(geograficas.geometry, predicate="intersects")
 
     por_cima: dict[int, list[int]] = {i: [] for i in range(len(geometrias))}

@@ -131,3 +131,34 @@ def test_api_entrega_o_ponto_e_nao_o_grava(cliente, app):
     for feature in gravado["features"]:
         assert "ponto_do_rotulo" not in feature["properties"]
         assert "area_m2" not in feature["properties"]
+
+
+def test_area_medida_uma_vez_por_geometria(monkeypatch):
+    # Área e perímetro saem da mesma chamada ao elipsoide, e o rótulo usa a área já medida.
+    from zoneamento.geo import medidas
+    from zoneamento.geo.zoneamento import classificar_areas
+
+    chamadas = []
+    original = medidas.area_e_perimetro
+
+    def contar(geometria):
+        chamadas.append(geometria)
+        return original(geometria)
+
+    monkeypatch.setattr(medidas, "area_e_perimetro", contar)
+    areas = gpd.read_file(SEMENTE / "areas.geojson")
+    estabelecimentos = gpd.read_file(SEMENTE / "estabelecimentos.geojson")
+    classificadas = classificar_areas(areas, estabelecimentos)
+    pontos = pontos_de_rotulo(classificadas)
+    assert len(chamadas) == len(areas)
+    assert pontos.tolist() == pontos_de_rotulo(areas).tolist()
+
+
+def test_consulta_de_ponto_nao_calcula_rotulos(cliente, monkeypatch):
+    def falhar(*_, **__):
+        raise AssertionError("a consulta de ponto não usa o rótulo")
+
+    monkeypatch.setattr("zoneamento.geo.rotulos.polylabel", falhar)
+    r = cliente.get("/api/consulta", query_string={"lat": -23.3, "lng": -45.97})
+    assert r.status_code == 200
+    assert cliente.get("/api/areas").status_code == 500

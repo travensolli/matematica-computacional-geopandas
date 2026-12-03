@@ -45,23 +45,27 @@ def area_e_perimetro(geometria: BaseGeometry | None) -> tuple[float, float]:
     return float(area), float(perimetro)
 
 
-def _medir(gdf: gpd.GeoDataFrame | gpd.GeoSeries, indice: int) -> pd.Series:
+def medidas(gdf: gpd.GeoDataFrame | gpd.GeoSeries) -> pd.DataFrame:
+    """Área (m²) e perímetro (m) de cada geometria, com uma chamada ao elipsoide por geometria.
+
+    Colunas `area_m2` e `perimetro_m`, no índice de `gdf`.
+    """
+    colunas = ["area_m2", "perimetro_m"]
     if len(gdf) == 0:
-        return pd.Series(dtype="float64", index=gdf.index)
+        return pd.DataFrame(columns=colunas, index=gdf.index, dtype="float64")
     geometrias = gdf.geometry if gdf.crs is None else gdf.geometry.to_crs(CRS_GEOGRAFICO)
-    return pd.Series(
-        [area_e_perimetro(g)[indice] for g in geometrias], index=gdf.index, dtype="float64"
-    )
+    valores = [area_e_perimetro(g) for g in geometrias]
+    return pd.DataFrame(valores, columns=colunas, index=gdf.index, dtype="float64")
 
 
 def area_m2(gdf: gpd.GeoDataFrame | gpd.GeoSeries) -> pd.Series:
     """Área de cada geometria em m², um número real positivo (ℝ₊), medida no elipsoide."""
-    return _medir(gdf, 0)
+    return medidas(gdf)["area_m2"].rename(None)
 
 
 def perimetro_m(gdf: gpd.GeoDataFrame | gpd.GeoSeries) -> pd.Series:
     """Perímetro do contorno externo de cada geometria em m, medido no elipsoide."""
-    return _medir(gdf, 1)
+    return medidas(gdf)["perimetro_m"].rename(None)
 
 
 def area_km2(gdf: gpd.GeoDataFrame | gpd.GeoSeries, casas: int = 3) -> pd.Series:

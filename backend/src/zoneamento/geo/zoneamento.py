@@ -19,7 +19,7 @@ from zoneamento.dominio.tipos import TipoEstabelecimento
 from zoneamento.geo import conjuntos
 from zoneamento.geo.camada import camada_vazia
 from zoneamento.geo.crs import CRS_GEOGRAFICO
-from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2, perimetro_m
+from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2, medidas
 from zoneamento.geo.validacao import validar_ponto
 
 TIPOS = [tipo.value for tipo in TipoEstabelecimento]
@@ -74,10 +74,11 @@ def classificar_areas(
     resultado["estabelecimentos"] = _coluna_objeto(
         [elementos[int(i)] for i in ids_area], resultado.index
     )
-    area = area_m2(resultado)
+    medidas_das_areas = medidas(resultado)
+    area = medidas_das_areas["area_m2"]
     resultado["area_m2"] = area.round(1)
     resultado["area_km2"] = (area / METROS_QUADRADOS_POR_KM2).round(3)
-    resultado["perimetro_m"] = perimetro_m(resultado).round(1)
+    resultado["perimetro_m"] = medidas_das_areas["perimetro_m"].round(1)
     return resultado
 
 

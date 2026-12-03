@@ -4,7 +4,6 @@ import geopandas as gpd
 from flask import current_app
 
 from zoneamento.geo import conjuntos
-from zoneamento.geo.rotulos import pontos_de_rotulo
 from zoneamento.geo.zoneamento import classificar_areas
 from zoneamento.repositorio.camadas import RepositorioGeo
 
@@ -15,7 +14,7 @@ def repositorio() -> RepositorioGeo:
 
 
 def areas_classificadas() -> gpd.GeoDataFrame:
-    """Áreas com a classificação, o teste A ⊆ U e o ponto do rótulo, tudo derivado."""
+    """Áreas com a classificação e o teste A ⊆ U, tudo derivado."""
     repo = repositorio()
     classificadas = classificar_areas(repo.areas(), repo.estabelecimentos())
     municipio = repo.municipio()
@@ -26,5 +25,4 @@ def areas_classificadas() -> gpd.GeoDataFrame:
         classificadas["dentro_do_municipio"] = [
             conjuntos.subconjunto(area, universo) for area in classificadas.geometry
         ]
-    classificadas["ponto_do_rotulo"] = pontos_de_rotulo(classificadas)
     return classificadas

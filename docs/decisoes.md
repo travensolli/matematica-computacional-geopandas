@@ -782,3 +782,67 @@ sempre a opção mais fiel ao texto original.
   a escolha do tema abertas e, no celular, em cada parada da folha. Violação séria ou crítica
   reprova; a moderada vira anotação do teste, no relatório, sem reprovar.
 - **Consequência:** a suíte de ponta a ponta fica mais longa; zerar as moderadas fica para depois.
+
+## 2026-12-03: Rascunho gravado também enquanto a oferta espera, com a edição de um local
+
+- **Contexto:** enquanto a faixa "Você deixou um rascunho" esperava resposta, nada era gravado, e
+  o que se fazia nesse meio tempo sumia ao recarregar. A edição alterada de um local que existe
+  também não ia para a sessão.
+- **Decisão:** o que se grava é o trabalho desta visita somado à oferta, fatia por fatia
+  (`rascunhoParaGuardar`): as fatias vazias ficam com a oferta, e a edição em curso (redesenho ou
+  local) é uma só, a desta visita vencendo a da oferta. O rascunho guardado ganha a fatia
+  `edicao`, com o id e o nome de antes do local; "Continuar" a reabre se o local ainda existe. Os
+  rascunhos sem essa fatia continuam válidos. Trocar de ferramenta com uma edição alterada, pelos
+  botões das listas vazias, pede a mesma confirmação de "Descartar as mudanças".
+- **Alternativas descartadas:** uma segunda chave na sessão só para a oferta, que deixaria duas
+  ofertas para conciliar na volta.
+- **Consequência:** recarregar sem responder à oferta não perde nem o rascunho antigo nem o novo; a
+  descrição da oferta passa a citar "a edição de “nome”".
+
+## 2026-12-03: CSV exportado sem fórmulas
+
+- **Contexto:** os nomes das áreas são digitados por qualquer pessoa, sem autenticação, e um nome
+  que comece com =, +, - ou @ vira fórmula ao abrir o CSV no Excel ou no LibreOffice.
+- **Decisão:** todo texto que começa com =, +, -, @, tabulação ou retorno ganha um apóstrofo na
+  frente, como recomenda a OWASP (CSV injection). Números ficam fora: -2,5 continua número. O
+  GeoJSON não muda, porque nenhum SIG avalia fórmulas.
+- **Alternativas descartadas:** recusar esses nomes no backend, que impediria nomes legítimos como
+  "-Centro antigo".
+- **Consequência:** a planilha mostra o nome como foi digitado, precedido do apóstrofo nos casos
+  raros em que ele começaria uma fórmula.
+
+## 2026-12-03: Onde estou confere o polígono do município
+
+- **Contexto:** o aviso "Você está fora de Jacareí" usava o retângulo que envolve o município, que
+  pega pedaços dos vizinhos.
+- **Decisão:** o ponto é testado no polígono do município, que o cliente já tem, pela regra
+  par-ímpar em graus (`pontoNaGeometria`, com furos e multipolígonos). Sem o contorno carregado,
+  ninguém é dado como fora.
+- **Alternativas descartadas:** perguntar ao backend (`/api/consulta`), uma ida ao servidor a mais
+  para algo que o cliente já sabe responder.
+- **Consequência:** o aviso vale para quem está nos municípios vizinhos dentro do retângulo.
+
+## 2026-12-03: Teclado até o fim do desenho e pelo Tab nos testes
+
+- **Contexto:** o foco só ia para "Nome da área" quando o polígono fechava pelo botão; quem fechava
+  com Enter no primeiro vértice ficava no mapa, onde Enter já não fazia nada. `controle.focar()`
+  não tinha uso, e o teste "só com o teclado" chegava aos controles por `focus()`.
+- **Decisão:** o desenho diz se o vértice veio do clique ou do teclado, e o Enter que fecha leva o
+  foco ao nome; o clique que fecha deixa o foco onde estava. O formulário ganha "Desenhar com o
+  teclado no mapa", que põe o foco no mapa pelo `controle.focar()`. O ponta a ponta tecla Tab até
+  cada alvo (`tabAte`) e falha se ele estiver fora da ordem do Tab.
+- **Consequência:** o desenho inteiro, do modo ao nome, se faz só com o teclado, e o teste quebra
+  se algum controle sair do alcance do Tab.
+
+## 2026-12-03: Revisão da interface do estado
+
+- **Contexto:** a revisão da fase 4 e 5 achou defeitos pequenos fora do redutor.
+- **Decisão:** os parâmetros da URL mudam navegando com o caminho, a busca nova, a âncora e o estado
+  da navegação atuais: o `setSearchParams` do React Router apagaria os dois, e com eles a rolagem
+  até `/operacoes#produto` vinda da Teoria quando o mapa base lembrado não é a Carta. O seletor de
+  tema fecha quando o foco vai para outro elemento, e não quando sai sem destino, como no mousedown
+  do Chrome sobre o texto de uma opção. O filtro da lista de locais passa a se chamar "Filtrar
+  locais por tipo", distinto do "Tipo de local" do formulário. Na legenda, U e A ∩ B levam ao
+  conceito na Teoria, com o link fora do rótulo do interruptor.
+- **Consequência:** a entrada "Estados vazios levam ao próximo passo" passa a valer também com um
+  mapa base lembrado: o estado `{ modo: 'area' }` sobrevive à URL reescrita com o fundo.

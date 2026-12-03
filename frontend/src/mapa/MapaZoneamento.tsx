@@ -7,6 +7,7 @@ import type {
   FeatureEstabelecimento,
   Municipio,
 } from '../api/esquemas';
+import { AjusteDeTamanho } from './AjusteDeTamanho';
 import { ControlesDoMapa } from './ControlesDoMapa';
 import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
 import { formatarNumero } from '../utilitarios/formatar';
@@ -231,6 +232,7 @@ export function MapaZoneamento({
         />
       ) : null}
       <OuvinteDeClique aoClicar={aoClicar} />
+      <AjusteDeTamanho />
       <ControlesDoMapa />
       {children}
     </MapContainer>

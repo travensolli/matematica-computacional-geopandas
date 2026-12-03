@@ -31,6 +31,9 @@ MENSAGENS_HTTP = {
     405: "Método não permitido nesta rota.",
 }
 
+#: O que a API responde quando o cadastro não abre; o motivo fica no log do servidor.
+INDISPONIVEL = "O cadastro está indisponível no momento. Tente de novo em instantes."
+
 
 def resposta_erro(
     mensagem: str, status: int, campo: str | None = None, detalhes: list[dict] | None = None
@@ -70,8 +73,10 @@ def registrar_erros(app: Flask) -> None:
 
     @app.errorhandler(RepositorioIndisponivel)
     def _indisponivel(erro: RepositorioIndisponivel):
+        # O motivo traz caminhos do servidor, o texto do leitor de arquivos e conselhos para
+        # quem opera o servidor: vai para o log. Quem chamou recebe uma mensagem fixa.
         current_app.logger.error("Cadastro indisponível: %s", erro)
-        return resposta_erro(str(erro), 503)
+        return resposta_erro(INDISPONIVEL, 503)
 
     @app.errorhandler(ValidationError)
     def _pydantic(erro: ValidationError):

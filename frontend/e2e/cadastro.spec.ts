@@ -44,6 +44,28 @@ test('desenha uma área, salva e exclui com confirmação', async ({ page }) => 
   await expect(page.getByRole('button', { name: /^Área do teste e2e/ })).toHaveCount(0);
 });
 
+test('Esc só recomeça o desenho com o foco no mapa', async ({ page }) => {
+  await abrirMapa(page);
+  await ocultarEstabelecimentos(page);
+  await page.getByRole('radio', { name: 'Nova área' }).click();
+  const mapa = (await page.locator('.leaflet-container').boundingBox())!;
+  const x = mapa.x + mapa.width * 0.62;
+  const y = mapa.y + mapa.height * 0.78;
+  await page.mouse.click(x, y);
+  await page.mouse.click(x + 90, y - 10);
+  await expect(page.getByText(/^2 vértices marcados/)).toBeVisible();
+
+  // Com o foco no painel, o Esc não é com o mapa: o terceiro vértice soma aos dois.
+  await page.getByRole('radio', { name: 'Nova área' }).focus();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(x + 100, y + 70);
+  await expect(page.getByText(/^3 vértices marcados/)).toBeVisible();
+
+  // Com o foco no mapa, que o clique de cada vértice já dá, o Esc recomeça.
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Nenhum vértice marcado.')).toBeVisible();
+});
+
 test('a falha ao excluir aparece dentro do diálogo', async ({ page }) => {
   const mensagem = 'Erro interno no servidor. Tente de novo em instantes.';
   await abrirMapa(page);

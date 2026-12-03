@@ -38,6 +38,7 @@ function Banca({
       aoFechar={() => setRascunho((r) => ({ ...r, fechado: r.vertices.length >= 3 }))}
       aoDesfazer={() => setRascunho((r) => ({ ...r, vertices: r.vertices.slice(0, -1) }))}
       aoRecomecar={() => setRascunho((r) => ({ ...r, vertices: [], fechado: false }))}
+      aoDesenharPeloTeclado={() => {}}
       aoSalvar={aoSalvar}
     />
   );

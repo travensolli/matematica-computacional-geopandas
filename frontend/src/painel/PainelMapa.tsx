@@ -468,6 +468,10 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
               aoFechar={() => despachar({ tipo: 'fechar-poligono' })}
               aoDesfazer={() => despachar({ tipo: 'desfazer-vertice' })}
               aoRecomecar={() => despachar({ tipo: 'pedir-recomecar' })}
+              aoDesenharPeloTeclado={() => {
+                mostrarMapa();
+                controle.focar();
+              }}
               aoSalvar={(area) => {
                 despachar({ tipo: 'area-salva' });
                 selecionar(area.properties.id);

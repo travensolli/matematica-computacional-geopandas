@@ -1,4 +1,4 @@
-import { Crosshair, Pentagon, RotateCcw, Undo2 } from 'lucide-react';
+import { Crosshair, Keyboard, Pentagon, RotateCcw, Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { useCriarArea } from '../api/consultas';
 import type { FeatureArea } from '../api/esquemas';
@@ -21,6 +21,8 @@ export interface FormAreaProps {
   aoFechar: () => void;
   aoDesfazer: () => void;
   aoRecomecar: () => void;
+  /** Leva o foco ao mapa, onde as setas deslocam a mira e Enter marca o vértice. */
+  aoDesenharPeloTeclado: () => void;
   aoSalvar: (area: FeatureArea) => void;
 }
 
@@ -56,6 +58,7 @@ export function FormArea({
   aoFechar,
   aoDesfazer,
   aoRecomecar,
+  aoDesenharPeloTeclado,
   aoSalvar,
 }: FormAreaProps) {
   const id = useId();
@@ -65,8 +68,9 @@ export function FormArea({
   const focarNome = useRef(false);
   const { vertices, fechado, nome } = rascunho;
 
-  /* Fechado pelo botão, o próximo passo é o nome: o foco vai para ele. Fechado com o clique no
-     mapa, o foco fica onde quem usa o mouse o deixou. */
+  /* Fechado pelo botão, o próximo passo é o nome: o foco vai para ele (fechado com Enter no mapa,
+     quem leva o foco ao nome é a página, que ouve o mapa). Fechado com o clique no mapa, o foco
+     fica onde quem usa o mouse o deixou. */
   useEffect(() => {
     if (fechado && focarNome.current) campoNome.current?.focus();
     focarNome.current = false;
@@ -151,6 +155,15 @@ export function FormArea({
           Com o foco no mapa, as setas deslocam a mira, Enter marca o vértice no centro, Backspace
           desfaz e Esc recomeça.
         </p>
+        <Botao
+          variante="neutra"
+          tamanho="pequeno"
+          icone={Keyboard}
+          onClick={aoDesenharPeloTeclado}
+          disabled={fechado}
+        >
+          Desenhar com o teclado no mapa
+        </Botao>
         {erroGeometria ? (
           <p role="alert" className="text-sm font-semibold text-erro">
             {erroGeometria}
@@ -159,6 +172,7 @@ export function FormArea({
       </div>
       <CampoTexto
         ref={campoNome}
+        data-campo="nome-da-area"
         rotulo="Nome da área"
         placeholder="Ex.: Jardim Santa Maria"
         maxLength={120}

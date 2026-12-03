@@ -185,6 +185,14 @@ describe('PainelMapa: o rascunho não se perde', () => {
 });
 
 describe('PainelMapa: seleção na URL e comandos ao mapa', () => {
+  it('"Desenhar com o teclado no mapa" põe o foco no mapa (4.1.3, 4.3.2)', async () => {
+    const controle = controleFalso();
+    renderizar(<Banca controle={controle} />, { rota: '/mapa' });
+    await userEvent.click(radio('Nova área'));
+    await userEvent.click(screen.getByRole('button', { name: 'Desenhar com o teclado no mapa' }));
+    expect(controle.focar).toHaveBeenCalledOnce();
+  });
+
   it('a área escolhida vai para a URL e o mapa a enquadra (4.1.2, 4.1.3)', async () => {
     const controle = controleFalso();
     renderizar(<Banca controle={controle} />, { rota: '/mapa' });

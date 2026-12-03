@@ -43,7 +43,9 @@ export interface DesenhoAreaProps {
   fechado: boolean;
   /** Vértices das áreas cadastradas, onde o clique encaixa. */
   encaixes: readonly Posicao[];
-  aoMarcar: (ponto: Posicao) => void;
+  /** `origem` diz se veio do clique ou do Enter no mapa: fechado pelo teclado, o foco segue para
+      o nome da área (4.3.2); fechado pelo clique, fica onde quem usa o mouse o deixou. */
+  aoMarcar: (ponto: Posicao, origem: 'clique' | 'teclado') => void;
   aoDesfazer: () => void;
   aoRecomecar: () => void;
 }
@@ -87,7 +89,7 @@ export function DesenhoArea({
     };
     const aoClicar = (evento: L.LeafletMouseEvent) => {
       if (atual.current.fechado) return;
-      atual.current.aoMarcar(resolver(evento.latlng));
+      atual.current.aoMarcar(resolver(evento.latlng), 'clique');
     };
     const aoMover = (evento: L.LeafletMouseEvent) => {
       const { vertices: marcados, fechado: pronto } = atual.current;
@@ -99,7 +101,7 @@ export function DesenhoArea({
       // A tecla dada num controle do mapa (a legenda, por exemplo) é dele, não do desenho.
       if (evento.target !== conteiner) return;
       if (evento.key === 'Enter') {
-        if (!atual.current.fechado) atual.current.aoMarcar(resolver(mapa.getCenter()));
+        if (!atual.current.fechado) atual.current.aoMarcar(resolver(mapa.getCenter()), 'teclado');
       } else if (evento.key === 'Backspace') {
         atual.current.aoDesfazer();
       } else if (evento.key === 'Escape') {

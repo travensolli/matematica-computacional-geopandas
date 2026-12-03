@@ -25,17 +25,37 @@ vi.mock('../mapa/MapaZoneamento', () => ({
     </div>
   ),
 }));
-vi.mock('../mapa/Desenho', () => ({
-  DesenhoArea: () => null,
-  EdicaoPoligono: () => null,
-  VerticeAtual: () => null,
-  MiraDoCentro: () => null,
-  MarcadorNovo: ({ posicao }: { posicao: { lat: number; lng: number } }) => (
-    <p>
-      Marcador em {posicao.lat}; {posicao.lng}
-    </p>
-  ),
-}));
+/* No desenho, um botão faz o papel de uma tecla ou de um clique no mapa, marcando os vértices de
+   um triângulo e, no quarto, o primeiro de novo, que fecha o polígono. */
+vi.mock('../mapa/Desenho', () => {
+  const pontos = [
+    { lat: -23.3, lng: -45.95 },
+    { lat: -23.3, lng: -45.94 },
+    { lat: -23.29, lng: -45.94 },
+    { lat: -23.3, lng: -45.95 },
+  ];
+  type Marcar = (ponto: (typeof pontos)[number], origem: 'clique' | 'teclado') => void;
+  return {
+    DesenhoArea: ({ vertices, aoMarcar }: { vertices: unknown[]; aoMarcar: Marcar }) => (
+      <>
+        <button type="button" onClick={() => aoMarcar(pontos[vertices.length]!, 'teclado')}>
+          Enter no mapa
+        </button>
+        <button type="button" onClick={() => aoMarcar(pontos[vertices.length]!, 'clique')}>
+          Clique no desenho
+        </button>
+      </>
+    ),
+    EdicaoPoligono: () => null,
+    VerticeAtual: () => null,
+    MiraDoCentro: () => null,
+    MarcadorNovo: ({ posicao }: { posicao: { lat: number; lng: number } }) => (
+      <p>
+        Marcador em {posicao.lat}; {posicao.lng}
+      </p>
+    ),
+  };
+});
 
 async function editarAFatec() {
   await userEvent.type(await screen.findByLabelText('Buscar pelo nome'), 'fatec');
@@ -82,6 +102,26 @@ describe('PaginaMapa, na edição de um local', () => {
       'true',
     );
     expect(screen.getByRole('heading', { name: 'Consulte um ponto' })).toBeInTheDocument();
+  });
+});
+
+describe('PaginaMapa, desenho pelo teclado (4.3.2)', () => {
+  it('fechado com Enter no mapa, o foco vai para o nome da área', async () => {
+    renderizar(<PaginaMapa />, { rota: { pathname: '/mapa', state: { modo: 'area' } } });
+    const enter = await screen.findByRole('button', { name: 'Enter no mapa' });
+    for (let i = 0; i < 3; i++) await userEvent.click(enter);
+    expect(screen.getByLabelText('Nome da área')).not.toHaveFocus();
+    await userEvent.click(enter);
+    expect(screen.getByText('Polígono fechado com 3 vértices.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome da área')).toHaveFocus();
+  });
+
+  it('fechado com o clique no mapa, o foco fica onde estava', async () => {
+    renderizar(<PaginaMapa />, { rota: { pathname: '/mapa', state: { modo: 'area' } } });
+    const clique = await screen.findByRole('button', { name: 'Clique no desenho' });
+    for (let i = 0; i < 4; i++) await userEvent.click(clique);
+    expect(screen.getByText('Polígono fechado com 3 vértices.')).toBeInTheDocument();
+    expect(clique).toHaveFocus();
   });
 });
 

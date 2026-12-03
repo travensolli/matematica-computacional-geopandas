@@ -13,6 +13,7 @@ import { ImprimirCarta } from '../carta/ImprimirCarta';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia } from '../dominio/classes';
+import { useFocoPendente } from '../hooks/foco';
 import { useFundoNaUrl } from '../hooks/fundo-na-url';
 import { useSelecaoNoMapa } from '../hooks/selecao-no-mapa';
 import { useTituloPagina } from '../hooks/titulo-pagina';
@@ -27,7 +28,7 @@ import {
   MiraDoCentro,
   VerticeAtual,
 } from '../mapa/Desenho';
-import { type Modo, modoAtivo, rascunhoLocalAtivo } from '../mapa/estado';
+import { type Modo, modoAtivo, rascunhoLocalAtivo, reduzirMapa } from '../mapa/estado';
 import { useEstadoDoMapa } from '../mapa/estado-do-mapa';
 import { LegendaZoneamento } from '../mapa/LegendaZoneamento';
 import { MapaZoneamento } from '../mapa/MapaZoneamento';
@@ -35,6 +36,7 @@ import { PainelMapa } from '../painel/PainelMapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 
 const SEM_DESTAQUE: readonly number[] = [];
+const FOCO_NOME_DA_AREA = '[data-campo="nome-da-area"]';
 
 /** A ferramenta pedida no estado da navegação: `<Link to="/mapa" state={{ modo: 'area' }}>`. */
 function modoPedido(estado: unknown): Modo | undefined {
@@ -67,6 +69,7 @@ export default function PaginaMapa() {
   const municipio = useMunicipio();
   const consulta = useConsultaPonto(ponto);
   const { mostrarMapa } = painel;
+  const pedirFoco = useFocoPendente();
 
   const modo = modoAtivo(estado);
   const consultando = modo === 'consultar';
@@ -104,6 +107,16 @@ export default function PaginaMapa() {
     },
     [controle, enquadrarInicio, ligar, listaAreas, ponto],
   );
+
+  /** O vértice marcado no mapa. O Enter que fecha o polígono leva o foco ao nome da área, o
+      próximo passo de quem desenha pelo teclado (4.3.2); no mapa, Enter já não faria nada. */
+  function marcarVertice(pontoMarcado: Posicao, origem: 'clique' | 'teclado') {
+    const acao = { tipo: 'marcar-vertice', ponto: pontoMarcado } as const;
+    const fecha =
+      origem === 'teclado' && !estado.area.fechado && reduzirMapa(estado, acao).area.fechado;
+    despachar(acao);
+    if (fecha) pedirFoco(FOCO_NOME_DA_AREA);
+  }
 
   const aoClicarMapa =
     modo === 'area' || modo === 'redesenho'
@@ -192,7 +205,7 @@ export default function PaginaMapa() {
                 vertices={estado.area.vertices}
                 fechado={estado.area.fechado}
                 encaixes={encaixes}
-                aoMarcar={(ponto) => despachar({ tipo: 'marcar-vertice', ponto })}
+                aoMarcar={marcarVertice}
                 aoDesfazer={() => despachar({ tipo: 'desfazer-vertice' })}
                 aoRecomecar={() => despachar({ tipo: 'pedir-recomecar' })}
               />

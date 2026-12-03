@@ -211,6 +211,9 @@ test('edita o nome de um local achado pela busca', ALTERA_CADASTRO, async ({ pag
   try {
     await page.getByLabel('Buscar pelo nome').fill('adatex');
     await page.getByRole('button', { name: 'Editar Adatex', exact: true }).click();
+    // A edição não é um cadastro novo: o seletor de modo some e um título diz o que muda.
+    await expect(page.getByRole('heading', { name: 'Editar “Adatex”' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Novo local' })).toHaveCount(0);
     const nome = page.getByRole('textbox', { name: 'Nome', exact: true });
     await expect(nome).toHaveValue('Adatex');
     await nome.fill('Adatex do teste e2e');
@@ -219,6 +222,8 @@ test('edita o nome de um local achado pela busca', ALTERA_CADASTRO, async ({ pag
     await expect(
       page.getByRole('button', { name: 'Editar Adatex do teste e2e', exact: true }),
     ).toBeVisible();
+    // Concluída a edição, o painel volta ao modo em que estava.
+    await expect(page.getByRole('radio', { name: 'Consultar' })).toBeChecked();
   } finally {
     await page.request.patch(`/api/estabelecimentos/${ADATEX}`, { data: { nome: 'Adatex' } });
   }

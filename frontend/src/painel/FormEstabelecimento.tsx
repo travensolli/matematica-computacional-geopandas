@@ -34,7 +34,10 @@ export interface FormEstabelecimentoProps {
   aoConcluir: () => void;
 }
 
-/** Cadastro e edição de um local: tipo e nome aqui, localização no mapa. */
+/**
+ * Cadastro e edição de um local: tipo e nome aqui, localização no mapa. Na edição, um título diz
+ * qual local muda, porque o seletor de modo do mapa some.
+ */
 export function FormEstabelecimento({
   posicao,
   tipo,
@@ -76,6 +79,7 @@ export function FormEstabelecimento({
 
   return (
     <form onSubmit={salvar} noValidate className="space-y-4">
+      {editando ? <h2 className="text-lg font-bold">Editar “{editando.properties.nome}”</h2> : null}
       <SeletorSegmentado
         rotulo="Tipo de local"
         rotuloVisivel

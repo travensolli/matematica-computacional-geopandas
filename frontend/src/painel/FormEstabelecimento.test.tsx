@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { useAreas } from '../api/consultas';
+import { ColecaoEstabelecimentosSchema } from '../api/esquemas';
 import { AREAS, ESTABELECIMENTOS } from '../mocks/dados';
 import { servidorMock } from '../mocks/servidor';
 import { renderizar } from '../testes/renderizar';
@@ -68,5 +69,37 @@ describe('FormEstabelecimento', () => {
     );
     expect(screen.getByText('Clique no mapa para marcar o local.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar local' })).toBeDisabled();
+  });
+
+  it('na edição, diz qual local muda e deixa cancelar', async () => {
+    const fatec = ColecaoEstabelecimentosSchema.parse(ESTABELECIMENTOS).features[0]!;
+    const aoConcluir = vi.fn();
+    renderizar(
+      <FormEstabelecimento
+        posicao={{ lat: -23.29521, lng: -45.96692 }}
+        tipo="escola"
+        aoMudarTipo={() => {}}
+        editando={fatec}
+        aoConcluir={aoConcluir}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Editar “Fatec Jacareí”' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveValue('Fatec Jacareí');
+    expect(screen.queryByRole('button', { name: 'Salvar local' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar edição' }));
+    expect(aoConcluir).toHaveBeenCalledOnce();
+  });
+
+  it('no cadastro, não tem título de edição', () => {
+    renderizar(
+      <FormEstabelecimento
+        posicao={null}
+        tipo="escola"
+        aoMudarTipo={() => {}}
+        editando={null}
+        aoConcluir={() => {}}
+      />,
+    );
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

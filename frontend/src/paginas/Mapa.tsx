@@ -170,9 +170,10 @@ export default function PaginaMapa() {
     mostrarMapa();
   }
 
+  /* A edição não troca o modo: o seletor some, como no redesenho, e quem conclui volta ao modo em
+     que estava. Com o modo "Novo local" escolhido, a edição pareceria um cadastro novo. */
   function editarEstabelecimento(e: FeatureEstabelecimento) {
     limparRascunhos();
-    setModo('estabelecimento');
     setEditandoEstabelecimento(e);
     setTipoNovo(e.properties.tipo);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
@@ -189,10 +190,13 @@ export default function PaginaMapa() {
   }
 
   const emRedesenho = redesenho !== null;
+  const emEdicao = editandoEstabelecimento !== null;
+  // Na edição de um local, o mapa age como no modo "Novo local".
+  const modoAtivo: Modo = emEdicao ? 'estabelecimento' : modo;
   const aoClicarMapa =
-    emRedesenho || modo === 'area'
+    emRedesenho || modoAtivo === 'area'
       ? undefined
-      : modo === 'estabelecimento'
+      : modoAtivo === 'estabelecimento'
         ? (lat: number, lng: number) => setPosicaoNova({ lat, lng })
         : consultar;
 
@@ -201,18 +205,18 @@ export default function PaginaMapa() {
   const areasDaConsulta = consulta.data?.areas;
   const destacadas = useMemo(
     () =>
-      modo === 'consultar' && areasDaConsulta
+      modoAtivo === 'consultar' && areasDaConsulta
         ? areasDaConsulta.map((a) => a.id)
         : selecionada !== null
           ? [selecionada]
           : SEM_DESTAQUE,
-    [modo, areasDaConsulta, selecionada],
+    [modoAtivo, areasDaConsulta, selecionada],
   );
 
   /* O resumo da consulta para o leitor de tela. Com o ponto no texto, duas consultas seguidas de
      mesmo resultado também são anunciadas. */
   const anuncio =
-    modo === 'consultar' && !emRedesenho && consulta.data
+    modoAtivo === 'consultar' && !emRedesenho && consulta.data
       ? `Ponto ${formatarCoordenada(consulta.data.ponto.lat)}; ${formatarCoordenada(consulta.data.ponto.lng)}: ${consulta.data.resumo}`
       : '';
 
@@ -228,7 +232,7 @@ export default function PaginaMapa() {
 
   /* Com a folha recolhida, a barra ainda diz o resultado da consulta. */
   const resumo =
-    modo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
+    modoAtivo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
       <>
         <Amostra aparencia={aparencia(consulta.data.classes)} tamanho={20} />
         <span className="line-clamp-2">{consulta.data.resumo.replace(/.$/, '')}</span>
@@ -254,10 +258,10 @@ export default function PaginaMapa() {
             municipio={municipio.data}
             camadas={camadas}
             destacadas={destacadas}
-            pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
+            pontoConsulta={modoAtivo === 'consultar' && !emRedesenho ? ponto : null}
             aoClicar={aoClicarMapa}
             aoClicarEstabelecimento={
-              modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
+              modoAtivo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
             }
             estabelecimentoDestacado={estabelecimentoDestacado}
             cursorDeMira={!emRedesenho}
@@ -267,7 +271,7 @@ export default function PaginaMapa() {
               enquadrar(instancia, listaAreas);
             }}
           >
-            {modo === 'area' && !emRedesenho && !rascunho ? (
+            {modoAtivo === 'area' && !emRedesenho && !rascunho ? (
               <DesenhoPoligono
                 rodada={rodada}
                 pedidosDesfazer={pedidosDesfazer}
@@ -275,13 +279,13 @@ export default function PaginaMapa() {
                 aoMudarVertices={setVertices}
               />
             ) : null}
-            {modo === 'area' && rascunho ? (
+            {modoAtivo === 'area' && rascunho ? (
               <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
             ) : null}
             {emRedesenho ? (
               <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
             ) : null}
-            {modo === 'estabelecimento' && posicaoNova ? (
+            {modoAtivo === 'estabelecimento' && posicaoNova ? (
               <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
             ) : null}
           </MapaZoneamento>
@@ -309,13 +313,15 @@ export default function PaginaMapa() {
           />
         ) : (
           <section id="consulta" aria-label="Modo do mapa" className="space-y-5">
-            <SeletorSegmentado
-              rotulo="O que fazer no mapa"
-              valor={modo}
-              aoMudar={trocarModo}
-              opcoes={MODOS}
-            />
-            {modo === 'consultar' ? (
+            {emEdicao ? null : (
+              <SeletorSegmentado
+                rotulo="O que fazer no mapa"
+                valor={modo}
+                aoMudar={trocarModo}
+                opcoes={MODOS}
+              />
+            )}
+            {modoAtivo === 'consultar' ? (
               <>
                 {ponto ? (
                   <ResultadoConsulta
@@ -344,7 +350,7 @@ export default function PaginaMapa() {
                   />
                 </SecaoRecolhivel>
               </>
-            ) : modo === 'area' ? (
+            ) : modoAtivo === 'area' ? (
               <FormArea
                 geometria={rascunho}
                 vertices={vertices}

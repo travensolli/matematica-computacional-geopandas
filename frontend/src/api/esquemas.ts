@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+/* Sem o compilador de validadores do zod, que testa `new Function` na primeira validação: a CSP
+   do nginx proíbe eval, e o teste, mesmo recusado em silêncio, vira um aviso de violação no
+   console a cada página. Com poucas centenas de registros, a diferença de tempo não aparece. */
+z.config({ jitless: true });
+
 /* Contrato das respostas do backend (zoneamento/api). O frontend valida tudo o que recebe:
    uma mudança de formato no servidor vira um erro claro, e não uma tela quebrada. */
 

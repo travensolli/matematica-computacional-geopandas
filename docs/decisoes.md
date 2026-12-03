@@ -621,3 +621,38 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** `docker compose exec api` entra como root, como antes; o processo da API não.
   Comandos avulsos, como `docker compose run --rm api flask --app zoneamento semear --reset`,
   passam pelo mesmo script e gravam com o dono certo.
+
+## 2026-12-03: Cabeçalhos de segurança no nginx
+
+- **Contexto:** o nginx de produção só servia os arquivos e encaminhava `/api/`, sem compressão,
+  sem política de cache para o `index.html`, sem tempo limite próprio para a API e sem cabeçalhos
+  de segurança.
+- **Decisão:** o `frontend/nginx.conf` passa a ter compressão gzip, cache longo e `immutable` só
+  para `/assets/` (com hash no nome), `no-cache` no resto, `client_max_body_size` de 1 MB (acima
+  do teto de 256 KB da API, que responde com a mensagem dela), `X-Forwarded-*` e tempos de espera
+  do proxy coerentes com os 15 s da interface e os 30 s do gunicorn. Os cabeçalhos ficam todos no
+  nível do `server`: um `add_header` num `location` descartaria os de cima. A CSP permite:
+  - `default-src 'self'`, `connect-src 'self'`: a API é da mesma origem;
+  - `script-src 'self'` e o hash do script de tema do `index.html`; nada de `unsafe-inline` nem
+    `unsafe-eval`. O zod roda com `jitless`, porque o teste de `new Function` que ele faz seria
+    recusado e apareceria como violação no console a cada página;
+  - `style-src-elem 'self'`: só as folhas de estilo do build. `style-src-attr 'unsafe-inline'`:
+    os marcadores do Leaflet levam a cor em `style="--cor:..."` dentro do HTML do ícone. React e
+    Leaflet aplicam o resto dos estilos pelo CSSOM, que a CSP não bloqueia. `style-src 'self'
+'unsafe-inline'` é só o recuo de navegadores sem as diretivas separadas;
+  - `img-src 'self' data:` e os servidores de blocos de `src/mapa/fundos.ts`
+    (`tile.openstreetmap.org`, `tile.opentopomap.org`, `server.arcgisonline.com`), sem
+    subdomínios a/b/c, que o projeto não usa. `data:` cobre as imagens do Leaflet e do Geoman
+    embutidas no CSS e o GIF vazio dos blocos que faltam;
+  - `font-src 'self'`: as fontes vêm do build; `object-src 'none'`, `base-uri 'self'`,
+    `form-action 'self'` e `frame-ancestors 'none'` (com `X-Frame-Options: DENY`).
+  - Os demais: `Referrer-Policy: strict-origin-when-cross-origin` (a política do OpenStreetMap
+    exige o `Referer`; `no-referrer` faria os blocos serem recusados), `nosniff` no
+    `X-Content-Type-Options`, `Cross-Origin-Opener-Policy: same-origin` e `Permissions-Policy`
+    com a geolocalização só para a própria página.
+- **Alternativas descartadas:** sem `upgrade-insecure-requests` nem HSTS, porque a composição
+  serve HTTP em `localhost`; quem publicar atrás de HTTPS acrescenta os dois no proxy da frente.
+- **Consequência:** o teste `src/seguranca.test.ts` falha se o script de tema mudar sem o hash
+  novo, se um mapa base vier de um servidor fora do `img-src` ou se um `add_header` entrar num
+  `location`. Trocar o endereço dos blocos por `VITE_FUNDO_*_URL` num build de produção pede o
+  servidor novo no `img-src`; o Docker ignora o `.env` e constrói sempre com os padrões.

@@ -29,6 +29,10 @@ test('consulta por coordenadas, sem usar o mouse', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText('∀ a ∈ A: p ∉ a')).toBeVisible();
   await expect(page).toHaveURL(/lat=-23\.342000&lng=-45\.930000/);
+  // O resultado também chega ao leitor de tela, por uma região viva que existe desde o início.
+  await expect(
+    page.getByRole('status').filter({ hasText: 'O ponto não está em nenhuma área cadastrada' }),
+  ).toHaveCount(1);
 });
 
 test('consultar vários pontos não enche o histórico: Voltar sai do mapa', async ({ page }) => {

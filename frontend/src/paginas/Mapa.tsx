@@ -15,6 +15,7 @@ import type {
   Poligono,
   TipoEstabelecimento,
 } from '../api/esquemas';
+import { Anuncio } from '../componentes/Anuncio';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
@@ -22,6 +23,7 @@ import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { aparencia } from '../dominio/classes';
 import { useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
+import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
 import { type CamadasVisiveis, MapaZoneamento } from '../mapa/MapaZoneamento';
@@ -198,11 +200,19 @@ export default function PaginaMapa() {
     [modo, areasDaConsulta, selecionada],
   );
 
+  /* O resumo da consulta para o leitor de tela. Com o ponto no texto, duas consultas seguidas de
+     mesmo resultado também são anunciadas. */
+  const anuncio =
+    modo === 'consultar' && !emRedesenho && consulta.data
+      ? `Ponto ${formatarCoordenada(consulta.data.ponto.lat)}; ${formatarCoordenada(consulta.data.ponto.lng)}: ${consulta.data.resumo}`
+      : '';
+
   return (
     <div
       data-painel-lateral
       className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
     >
+      <Anuncio texto={anuncio} />
       <aside
         aria-label="Painel do mapa"
         className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"

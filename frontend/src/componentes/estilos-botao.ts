@@ -4,7 +4,7 @@ export type VarianteBotao = 'primaria' | 'neutra' | 'discreta' | 'perigo';
 export type TamanhoBotao = 'pequeno' | 'medio' | 'grande';
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-controle font-semibold whitespace-nowrap select-none transition-colors duration-150 ease-suave disabled:cursor-not-allowed disabled:opacity-55';
+  'inline-flex items-center justify-center gap-2 rounded-controle font-semibold whitespace-nowrap select-none transition-colors duration-150 ease-suave disabled:cursor-not-allowed disabled:opacity-55 aria-busy:cursor-progress';
 
 const VARIANTES: Record<VarianteBotao, string> = {
   primaria: 'bg-acao text-acao-contraste hover:bg-acao-hover',

@@ -1,5 +1,6 @@
 import { BookOpen, Blend, Map as IconeMapa, type LucideIcon } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { type RefObject, useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BotaoTema } from '../componentes/BotaoTema';
 import { juntarClasses } from '../utilitarios/classes';
 import { Marca } from './Marca';
@@ -16,7 +17,24 @@ const ITENS: Item[] = [
   { para: '/operacoes', rotulo: 'Operações', icone: Blend },
 ];
 
+/* Ao trocar de tela, o foco vai para o conteúdo novo: quem usa teclado ou leitor de tela começa
+   pelo título da tela, e não pelo link que acabou de sumir. Na primeira tela o foco fica onde o
+   navegador o põe, para o primeiro Tab chegar ao atalho "Ir para o conteúdo". A comparação com o
+   caminho anterior, e não uma marca de "primeira vez", resiste ao StrictMode, que roda o efeito
+   duas vezes ao montar. */
+function useFocoAoTrocarDeTela(principal: RefObject<HTMLElement | null>) {
+  const { pathname } = useLocation();
+  const anterior = useRef(pathname);
+  useEffect(() => {
+    if (anterior.current === pathname) return;
+    anterior.current = pathname;
+    principal.current?.focus({ preventScroll: true });
+  }, [pathname, principal]);
+}
+
 export function Layout() {
+  const principal = useRef<HTMLElement>(null);
+  useFocoAoTrocarDeTela(principal);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -60,7 +78,12 @@ export function Layout() {
           <BotaoTema />
         </div>
       </header>
-      <main id="conteudo" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+      <main
+        ref={principal}
+        id="conteudo"
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col outline-none"
+      >
         <Outlet />
       </main>
     </div>

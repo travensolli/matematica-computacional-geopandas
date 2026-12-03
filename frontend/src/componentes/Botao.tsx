@@ -23,15 +23,27 @@ export function Botao({
   className,
   children,
   disabled,
+  onClick,
   type = 'button',
   ...resto
 }: BotaoProps) {
+  /* Carregando, o botão fica com aria-disabled e não com disabled: o navegador tiraria o foco
+     de um botão desabilitado, e quem usa teclado ou leitor de tela perderia o lugar no meio do
+     envio. O clique é ignorado, inclusive o envio do formulário. */
   return (
     <button
       type={type}
       className={classesBotao({ variante, tamanho, largo, className })}
-      disabled={disabled || carregando}
+      disabled={disabled}
+      aria-disabled={carregando || undefined}
       aria-busy={carregando || undefined}
+      onClick={(evento) => {
+        if (carregando) {
+          evento.preventDefault();
+          return;
+        }
+        onClick?.(evento);
+      }}
       {...resto}
     >
       {carregando ? (

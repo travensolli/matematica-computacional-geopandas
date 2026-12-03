@@ -305,8 +305,16 @@ Decisões de usabilidade e acessibilidade:
 - A consulta funciona por clique e também por coordenadas, com "Usar o centro do mapa".
 - O resultado explica o porquê em notação de conjuntos: p ∈ cada área, p ∉ as demais e a união.
 - Ao salvar ou excluir um local, um aviso diz quais áreas mudaram de classe.
-- Toda exclusão é confirmada num diálogo que prende o foco e deixa o resto da página inerte.
-- O endereço guarda o estado: `/mapa?lat=…&lng=…` e `/operacoes?a=…&b=…&op=…` abrem prontos.
+- Toda exclusão é confirmada num diálogo que prende o foco e deixa o resto da página inerte. Logo
+  depois, uma faixa no topo da lista oferece "Desfazer exclusão", que traz o registro de volta com
+  o mesmo id.
+- Nada se perde: o desenho e o local em andamento sobrevivem à troca de modo e à saída da tela, e
+  recomeçar ou cancelar um redesenho alterado pede confirmação.
+- Tudo funciona sem mouse: com o foco no mapa, as setas movem a mira, Enter marca um vértice no
+  centro e Backspace desfaz o último; o redesenho tem um navegador de vértices; a localização de um
+  local pode ser digitada. A área e o perímetro aparecem enquanto se desenha.
+- O endereço guarda o estado: `/mapa?lat=…&lng=…&area=…` e `/operacoes?a=…&b=…&op=…` abrem
+  prontos.
 - Temas claro e escuro, pares de texto conferidos em WCAG AA, foco visível em anel duplo, alvos de
   ao menos 24 px e `prefers-reduced-motion` respeitado.
 - As fontes (Atkinson Hyperlegible Next e Libertinus Math) são servidas pelo próprio app, e as

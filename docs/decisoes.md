@@ -551,3 +551,70 @@ sempre a opção mais fiel ao texto original.
     `-webkit-text-stroke` duplicavam o texto no PDF (cinco e duas cópias de cada nome).
 - **Consequência:** o script de figuras passa a fotografar a carta. A barra de cima (voltar, mapa
   base, imprimir) some no papel.
+
+## 2026-12-03: Estado do mapa num redutor e rascunho guardado na sessão
+
+- **Contexto:** a página do mapa guardava o modo, os desenhos, a edição e as camadas em vários
+  `useState` espalhados, e trocar de modo ou sair da tela apagava o desenho em andamento. O painel
+  não podia ser testado sem o Leaflet.
+- **Decisão:** um redutor puro (`mapa/estado.ts`) com a ferramenta ativa como união discriminada e
+  um rascunho independente por ferramenta (área, local, redesenho); as confirmações também são
+  estado. O rascunho vai para o `sessionStorage`, validado com Zod ao voltar, e a tela oferece
+  "Continuar" ou "Descartar"; enquanto a oferta está aberta, nada é gravado por cima. A área
+  escolhida vai para a URL (`area`). Os comandos que movem o mapa ficam num controle
+  (`mapa/controle.ts`) que respeita `prefers-reduced-motion`, e o painel (`painel/PainelMapa.tsx`)
+  recebe o estado, o despacho e o controle, sem importar o Leaflet.
+- **Alternativas descartadas:** `localStorage`, que manteria um rascunho velho entre dias e abas;
+  uma biblioteca de estado global, desnecessária para uma tela.
+- **Consequência:** o redutor e o painel têm testes em jsdom; o rascunho some ao fechar a aba.
+
+## 2026-12-03: Desenho próprio, Geoman só no redesenho
+
+- **Contexto:** o desenho de áreas pelo Geoman só funcionava com mouse, não marcava pelo teclado,
+  não media ao vivo e fechava o polígono num clique duplo difícil no toque. As alças de edição do
+  Geoman são marcadores com `keyboard: true`: cada uma entra no Tab sem nome (162 paradas no Polo
+  industrial).
+- **Decisão:** o desenho de uma área nova é próprio (`mapa/Desenho.tsx`), com a geometria em
+  funções puras e testadas (`mapa/anel.ts`): clique ou Enter no centro (com uma mira) marca um
+  vértice, Backspace desfaz, o primeiro vértice ou "Fechar polígono" fecha, segmentos que se cruzam
+  são recusados e o clique perto de um vértice existente se encaixa nele. O Geoman fica só no
+  redesenho, com as alças fora do Tab (`tabindex=-1` e `aria-hidden`) e um navegador de vértices
+  no painel como o caminho do teclado. A versão do Geoman é fixada em 2.20.8.
+- **Alternativas descartadas:** manter o Geoman no desenho e só esconder as alças, que deixaria o
+  desenho sem teclado; trocar o Geoman no redesenho também, trabalho sem ganho para o usuário.
+- **Consequência:** uma atualização do Geoman passa por revisão, porque mexemos no DOM que ele
+  cria. O teste de ponta a ponta `e2e/teclado.spec.ts` confere as alças.
+
+## 2026-12-03: Desfazer exclusão numa faixa, com a lixeira no backend
+
+- **Contexto:** excluir uma área ou um local era definitivo, e o diálogo dizia "não pode ser
+  desfeita". Um clique errado custava redesenhar a área.
+- **Decisão:** depois de excluir, uma faixa no topo da lista diz "“X” foi excluída." com
+  "Desfazer exclusão" e "Dispensar", sem prazo; o foco vai para "Desfazer exclusão". O desfazer
+  chama `POST /api/areas/<id>/restaurar` ou `POST /api/estabelecimentos/<id>/restaurar`, que
+  devolvem o registro com o mesmo id; a lixeira fica na memória do backend.
+- **Alternativas descartadas:** adiar o `DELETE` por alguns segundos no frontend, que perde a
+  exclusão se a aba fecha e põe um prazo que o leitor de tela não acompanha; recriar por `POST`,
+  que muda o id e quebra os endereços que apontam para a área.
+- **Consequência:** a lixeira se perde quando o processo reinicia; a faixa diz o erro do backend
+  nesse caso.
+
+## 2026-12-03: Foco depois de cada ação
+
+- **Contexto:** depois de salvar, excluir ou cancelar, o foco caía no `body` e quem usa teclado ou
+  leitor de tela perdia o lugar.
+- **Decisão:** cada ação pede o foco para onde o trabalho continua: salvar uma área foca o botão
+  dela na lista; abrir uma edição foca o título do formulário; excluir foca "Desfazer exclusão";
+  desfazer volta ao registro. O pedido é feito no evento e aplicado quando o alvo existe
+  (`hooks/foco.ts`), com prazo de 5 s.
+- **Consequência:** os testes do painel conferem o foco depois de cada ação.
+
+## 2026-12-03: Medida ao vivo no desenho
+
+- **Contexto:** a área e o perímetro só apareciam depois de salvar, calculados pelo backend.
+- **Decisão:** o painel mostra a área e o comprimento enquanto se desenha (`mapa/medida.ts`),
+  numa esfera com o raio médio de Gauss do GRS80 na latitude do desenho. Fica a menos de 0,1 % do
+  cálculo geodésico do backend no Entorno da Fatec (1.251.866 m² e 4.246,65 m).
+- **Alternativas descartadas:** pedir a medida ao backend a cada vértice, lento e dependente da
+  rede; importar uma biblioteca geodésica para uma prévia.
+- **Consequência:** o valor gravado continua sendo o do backend; a prévia é só uma estimativa.

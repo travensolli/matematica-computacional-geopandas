@@ -21,26 +21,26 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 
 ## Telas
 
-| Tela      | Rota                   | O que faz                                                              |
-| --------- | ---------------------- | ---------------------------------------------------------------------- |
-| Teoria    | `/`                    | A parte teórica: os conceitos das notas de aula ligados ao sistema     |
-| Mapa      | `/mapa?lat=&lng=`      | Consulta de ponto, cadastro de áreas e locais, legenda e listas        |
-| Operações | `/operacoes?a=&b=&op=` | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano |
+| Tela      | Rota                    | O que faz                                                              |
+| --------- | ----------------------- | ---------------------------------------------------------------------- |
+| Teoria    | `/`                     | A parte teórica: os conceitos das notas de aula ligados ao sistema     |
+| Mapa      | `/mapa?lat=&lng=&area=` | Consulta de ponto, cadastro de áreas e locais, legenda e listas        |
+| Operações | `/operacoes?a=&b=&op=`  | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano |
 
 ## Mapa das pastas
 
-| Pasta              | Responsabilidade                                                         |
-| ------------------ | ------------------------------------------------------------------------ |
-| `src/api/`         | Esquemas Zod do contrato, cliente fetch e consultas do TanStack Query    |
-| `src/paginas/`     | Uma página por tela                                                      |
-| `src/mapa/`        | Mapa do zoneamento, estilos das camadas e o desenho com o Leaflet-Geoman |
-| `src/painel/`      | Painel do mapa: resultado da consulta, formulários, legenda e listas     |
-| `src/teoria/`      | Conceitos, fórmulas em MathML, diagramas de Venn e trechos de código     |
-| `src/operacoes/`   | Laboratório de operações: mapa, resultado, relações e produto cartesiano |
-| `src/componentes/` | Botões, diálogo, seletor, avisos, estados, hachuras e blocos roláveis    |
-| `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro) e estilos globais      |
-| `src/mocks/`       | Respostas simuladas com o MSW, no formato exato do backend               |
-| `e2e/`             | Testes de ponta a ponta com Playwright e axe                             |
+| Pasta              | Responsabilidade                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/api/`         | Esquemas Zod do contrato, cliente fetch e consultas do TanStack Query                                                                                             |
+| `src/paginas/`     | Uma página por tela                                                                                                                                               |
+| `src/mapa/`        | Mapa do zoneamento, camadas, desenho próprio e redesenho com o Leaflet-Geoman; estado do mapa num redutor, rascunho guardado na sessão e controle que move o mapa |
+| `src/painel/`      | Painel do mapa, testável sem Leaflet: consulta, formulários, navegador de vértices, legenda e listas                                                              |
+| `src/teoria/`      | Conceitos, fórmulas em MathML, diagramas de Venn e trechos de código                                                                                              |
+| `src/operacoes/`   | Laboratório de operações: mapa, resultado, relações e produto cartesiano                                                                                          |
+| `src/componentes/` | Botões, diálogo, seletor, avisos, estados, hachuras e blocos roláveis                                                                                             |
+| `src/estilos/`     | Tokens de cor e tipografia (temas claro e escuro) e estilos globais                                                                                               |
+| `src/mocks/`       | Respostas simuladas com o MSW, no formato exato do backend                                                                                                        |
+| `e2e/`             | Testes de ponta a ponta com Playwright e axe                                                                                                                      |
 
 ## Identidade visual
 

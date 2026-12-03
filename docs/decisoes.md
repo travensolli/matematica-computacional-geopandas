@@ -570,3 +570,29 @@ sempre a opção mais fiel ao texto original.
   baixo com as fontes no celular.
 - **Consequência:** a legenda fica mais curta e só descreve e liga as camadas de dados. A carta
   impressa mantém o seu próprio seletor na barra de cima.
+
+## 2026-12-03: "Como se lê" em toda fórmula e notação
+
+- **Contexto:** pedido do usuário: ao passar o mouse sobre uma fórmula como
+  `E(a) = {e ∈ E | e ∈ a}`, ver como ela se lê. A Teoria já tinha uma leitura em prosa por
+  conceito, mas não por fórmula, e as notações em linha (`T(a)`, `e ∈ a`, `E × A`) não tinham
+  nenhuma.
+- **Decisão:**
+  - Cada fórmula (`teoria/Formula.tsx`) e cada notação em linha (`teoria/Notacao.tsx`) ganha a
+    dica "Como se lê" (`componentes/Dica.tsx`), com a leitura por extenso em português.
+  - As leituras das fórmulas fixas do app são escritas à mão (`teoria/leitura.ts`); qualquer outra
+    notação passa por um leitor automático da notação compacta, símbolo por símbolo. Um teste
+    garante que toda fórmula dos conceitos e das operações tem leitura escrita à mão e que nenhuma
+    leitura sobra com símbolo cru.
+  - A dica abre com o ponteiro (depois de 250 ms, para não piscar de passagem), com o foco do
+    teclado e com o toque; dá para passar o ponteiro para cima dela; fecha com o Esc, com o toque
+    fora e quando o ponteiro e o foco saem (WCAG 1.4.13). Fica num portal com posição fixa, para
+    um bloco com rolagem não a cortar, e acompanha a rolagem.
+  - O gatilho é focável e não é um botão: dentro de um botão, a fórmula deixaria de ser lida como
+    matemática. A leitura é também a descrição acessível dele (`aria-describedby`), aberta ou
+    fechada.
+- **Alternativas descartadas:** o atributo `title`, que não aparece no toque nem no teclado; e só
+  o leitor automático, que lê "o conjunto dos e de E tais que…" de forma correta, mas dura, nas
+  fórmulas que mais importam.
+- **Consequência:** cada fórmula vira uma parada de Tab na Teoria. As notações do painel do mapa
+  (o resultado da consulta) ganham a dica depois da fase 5, que mexe nesses arquivos.

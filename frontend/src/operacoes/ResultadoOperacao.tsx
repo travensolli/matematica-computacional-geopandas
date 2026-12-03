@@ -5,6 +5,7 @@ import { DiagramaVenn } from '../teoria/DiagramaVenn';
 import { Formula } from '../teoria/Formula';
 import { contar, formatarArea, listarComE } from '../utilitarios/formatar';
 import { OPERACOES } from './operacoes';
+import { Notacao } from '../teoria/Notacao';
 
 export interface ResultadoOperacaoProps {
   resultado?: ResultadoOperacao;
@@ -36,7 +37,7 @@ export function ResultadoOperacaoCartao({
     <section aria-labelledby="titulo-operacao" className="animar-surgir space-y-4">
       <div>
         <h2 id="titulo-operacao" className="text-lg font-bold">
-          {descricao.nome}: <span className="notacao">{descricao.simbolo}</span>
+          {descricao.nome}: <Notacao texto={descricao.simbolo} />
         </h2>
         <p className="text-sm text-tinta-suave">
           A = {resultado.a.nome}; B = {resultado.b.nome}
@@ -53,7 +54,7 @@ export function ResultadoOperacaoCartao({
         <div>
           <dt className="text-xs font-semibold text-tinta-suave">Área do resultado</dt>
           <dd className="text-xl font-bold tabular-nums">
-            {resultado.vazio ? <span className="notacao">∅</span> : formatarArea(resultado.area_m2)}
+            {resultado.vazio ? <Notacao texto="∅" /> : formatarArea(resultado.area_m2)}
           </dd>
         </div>
         <div>

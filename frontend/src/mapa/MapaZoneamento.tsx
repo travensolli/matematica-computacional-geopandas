@@ -9,7 +9,7 @@ import type {
 } from '../api/esquemas';
 import { DefinicoesHachurasDoMapa } from '../componentes/Hachuras';
 import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
-import { formatarNumero } from '../utilitarios/formatar';
+import { formatarArea } from '../utilitarios/formatar';
 import { escaparHtml } from '../utilitarios/html';
 import { AjusteDeTamanho } from './AjusteDeTamanho';
 import { areaVisivel, type CamadasVisiveis } from './camadas';
@@ -242,7 +242,7 @@ export function MapaZoneamento({
           onEachFeature={(feature, camada) => {
             const p = (feature as ColecaoSobreposicoes['features'][number]).properties;
             camada.bindTooltip(
-              `<span class="notacao">${escaparHtml(p.nome_1)} ∩ ${escaparHtml(p.nome_2)}</span><br>${formatarNumero(p.area_m2 / 10_000)} ha`,
+              `<span class="notacao">${escaparHtml(p.nome_1)} ∩ ${escaparHtml(p.nome_2)}</span><br>${formatarArea(p.area_m2)}`,
               { sticky: true, className: 'rotulo-mapa' },
             );
           }}

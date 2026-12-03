@@ -16,16 +16,10 @@ export function limitesDoMunicipio(municipio: Municipio | undefined): L.LatLngBo
 }
 
 /**
- * Onde escrever o nome da área: o ponto de rótulo do backend, o mais afastado das bordas da parte
- * visível dela. Sem ele (uma resposta antiga), o centro do retângulo.
+ * Onde escrever o nome da área: o ponto de rótulo do backend (geo/rotulos.py), o mais afastado das
+ * bordas da parte visível dela, em [lng, lat] como no GeoJSON.
  */
 export function pontoDoRotulo(area: FeatureArea): LatLngTuple {
-  const ponto = (area.properties as { ponto_do_rotulo?: unknown }).ponto_do_rotulo;
-  if (Array.isArray(ponto) && typeof ponto[0] === 'number' && typeof ponto[1] === 'number') {
-    return [ponto[1], ponto[0]];
-  }
-  const centro = L.geoJSON(area.geometry as never)
-    .getBounds()
-    .getCenter();
-  return [centro.lat, centro.lng];
+  const [lng, lat] = area.properties.ponto_do_rotulo;
+  return [lat, lng];
 }

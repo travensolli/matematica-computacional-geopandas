@@ -81,14 +81,15 @@ export const ESTILO_SOBREPOSICAO: PathOptions = {
   className: 'sobreposicao',
 };
 
-/** Da maior para a menor: as menores, desenhadas por último, ficam por cima e recebem o clique. */
+/**
+ * Da maior para a menor, com o id no empate: as menores, desenhadas por último, ficam por cima e
+ * recebem o clique. É a mesma ordem que o backend supõe ao calcular o ponto do rótulo na parte
+ * visível de cada área (geo/rotulos.py).
+ */
 export function ordemDeDesenho(areas: readonly FeatureArea[]): FeatureArea[] {
-  return [...areas].sort((a, b) => medida(b) - medida(a) || a.properties.id - b.properties.id);
-}
-
-function medida(area: FeatureArea): number {
-  const p = area.properties as FeatureArea['properties'] & { area_m2?: unknown };
-  return typeof p.area_m2 === 'number' ? p.area_m2 : p.area_km2 * 1_000_000;
+  return [...areas].sort(
+    (a, b) => b.properties.area_m2 - a.properties.area_m2 || a.properties.id - b.properties.id,
+  );
 }
 
 const ICONES: Record<TipoEstabelecimento, string> = {

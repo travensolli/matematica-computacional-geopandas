@@ -232,7 +232,7 @@ export function MapaOperacao({
       <LetrasDosConjuntos areas={conjuntos} />
       {resultado?.geometria ? (
         <GeoJSON
-          key={`r-${resultado.operacao}-${idA}-${idB}-${resultado.area_km2}`}
+          key={`r-${resultado.operacao}-${idA}-${idB}-${resultado.area_m2}`}
           data={resultado.geometria}
           style={ESTILO_RESULTADO}
           pane="destaque"

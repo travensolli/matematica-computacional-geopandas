@@ -33,7 +33,7 @@ export function RotulosDasAreas({ areas, selecionada = null }: RotulosDasAreasPr
       }
       const { x, y } = mapa.latLngToContainerPoint(marcador.getLatLng());
       const area = areas.find((a) => a.properties.id === id);
-      return [{ id, x, y, ...tamanho, area: area ? area.properties.area_km2 : 0 }];
+      return [{ id, x, y, ...tamanho, area: area ? area.properties.area_m2 : 0 }];
     });
     const visiveis = rotulosVisiveis(caixas, selecionada);
     for (const [id, marcador] of marcadores.current) {

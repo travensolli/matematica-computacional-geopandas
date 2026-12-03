@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { FeatureArea } from '../api/esquemas';
+import { ordemDeDesenho } from './estilos';
+import { pontoDoRotulo } from './geometria';
 import { estadoDoGrupo, todosIguais } from './camadas';
 import { formatarGms, formatarPar } from './formato-coordenadas';
 import { margensDoMapa } from './enquadramento';
@@ -107,6 +110,32 @@ describe('generalização por escala', () => {
       'bairro',
       'rua',
       'rua',
+    ]);
+  });
+});
+
+function area(id: number, area_m2: number, ponto: [number, number] = [-45.96, -23.3]) {
+  return {
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: [] },
+    properties: { id, nome: `Área ${id}`, area_m2, ponto_do_rotulo: ponto },
+  } as unknown as FeatureArea;
+}
+
+describe('ordem de desenho e ponto do rótulo', () => {
+  it('desenha da maior para a menor, com o id no empate, como o backend supõe', () => {
+    const ids = ordemDeDesenho([
+      area(1, 1_251_866),
+      area(2, 3_138_297),
+      area(7, 36_226),
+      area(3, 36_226),
+    ]).map((a) => a.properties.id);
+    expect(ids).toEqual([2, 1, 3, 7]);
+  });
+
+  it('o ponto do rótulo vem em [lng, lat] e vai para o Leaflet em [lat, lng]', () => {
+    expect(pontoDoRotulo(area(1, 1, [-45.9697378, -23.2971612]))).toEqual([
+      -23.2971612, -45.9697378,
     ]);
   });
 });

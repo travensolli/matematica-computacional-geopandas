@@ -6,10 +6,12 @@ import { lerId, type MudancaParametros, useParametrosUrl } from './parametros-ur
 
 function Sonda({ mudancas }: { mudancas: MudancaParametros }) {
   const [, mudar] = useParametrosUrl();
-  const { search } = useLocation();
+  const { search, hash, state } = useLocation();
   return (
     <>
       <p>busca: {search}</p>
+      <p>âncora: {hash}</p>
+      <p>estado: {JSON.stringify(state)}</p>
       <p>navegação: {useNavigationType()}</p>
       <button type="button" onClick={() => mudar(mudancas)}>
         Mudar
@@ -18,7 +20,10 @@ function Sonda({ mudancas }: { mudancas: MudancaParametros }) {
   );
 }
 
-function renderizarSonda(rota: string, mudancas: MudancaParametros) {
+function renderizarSonda(
+  rota: string | { pathname: string; hash?: string; state?: unknown },
+  mudancas: MudancaParametros,
+) {
   render(
     <MemoryRouter initialEntries={[rota]}>
       <Sonda mudancas={mudancas} />
@@ -50,5 +55,16 @@ describe('useParametrosUrl', () => {
     renderizarSonda('/mapa', { lat: -23.3, lng: -45.9 });
     await userEvent.click(screen.getByRole('button', { name: 'Mudar' }));
     expect(screen.getByText(/^navegação:/)).toHaveTextContent('navegação: REPLACE');
+  });
+
+  it('preserva a âncora e o estado da navegação (/operacoes#produto)', async () => {
+    renderizarSonda(
+      { pathname: '/operacoes', hash: '#produto', state: { modo: 'area' } },
+      { fundo: 'satelite' },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar' }));
+    expect(screen.getByText(/^busca:/)).toHaveTextContent('busca: ?fundo=satelite');
+    expect(screen.getByText(/^âncora:/)).toHaveTextContent('âncora: #produto');
+    expect(screen.getByText(/^estado:/)).toHaveTextContent('estado: {"modo":"area"}');
   });
 });

@@ -6,12 +6,13 @@ import {
   clicarNoMapa,
   esperarMapaParado,
   ocultarLocais,
+  tabAte,
 } from './auxiliares';
 
 /*
  * Fase 4 do plano: o trabalho não se perde e nada exige o mouse. O fluxo inteiro (desenhar,
- * salvar, redesenhar, excluir e desfazer) só com o teclado; o rascunho que volta depois de
- * recarregar; e as alças do Geoman fora da ordem do Tab.
+ * salvar, redesenhar, excluir e desfazer) só com o teclado, chegando a cada controle pelo Tab; o
+ * rascunho que volta depois de recarregar; e as alças do Geoman fora da ordem do Tab.
  */
 
 test(
@@ -19,12 +20,14 @@ test(
   ALTERA_CADASTRO,
   async ({ page }) => {
     await abrirMapa(page);
-    await page.getByRole('radio', { name: 'Consultar' }).focus();
+    await tabAte(page, page.getByRole('radio', { name: 'Consultar' }));
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('radio', { name: 'Nova área' })).toBeChecked();
 
-    // Com o foco no mapa, as setas deslocam a mira e Enter marca o vértice no centro.
-    await page.locator('.leaflet-container').focus();
+    // O botão leva o foco ao mapa, onde as setas deslocam a mira e Enter marca o vértice.
+    await tabAte(page, page.getByRole('button', { name: 'Desenhar com o teclado no mapa' }));
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.leaflet-container')).toBeFocused();
     const setas = ['ArrowRight', 'ArrowDown', 'ArrowLeft', null];
     for (const [indice, seta] of setas.entries()) {
       await esperarMapaParado(page);
@@ -39,10 +42,12 @@ test(
     await page.keyboard.press('Enter');
     await expect(page.getByText(/^4 vértices marcados/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Fechar polígono' }).focus();
+    // A mira volta ao primeiro vértice, e Enter nele fecha o polígono.
+    await page.keyboard.press('ArrowUp');
+    await esperarMapaParado(page);
     await page.keyboard.press('Enter');
     await expect(page.getByText('Polígono fechado com 4 vértices.')).toBeVisible();
-    // Fechado o polígono, o foco vai para o nome; Enter no campo salva.
+    // Fechado o polígono, o foco vai para o nome (4.3.2); Enter no campo salva.
     await expect(page.getByLabel('Nome da área')).toBeFocused();
     await page.keyboard.type('Área do teclado e2e');
     await page.keyboard.press('Enter');
@@ -54,32 +59,27 @@ test(
     expect(id).not.toBeNull();
     try {
       // Redesenhar: o foco vai ao título; "Inserir depois" cria um vértice no meio da aresta.
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Tab');
-      await expect(
-        page.getByRole('button', { name: 'Redesenhar Área do teclado e2e' }),
-      ).toBeFocused();
+      await tabAte(page, page.getByRole('button', { name: 'Redesenhar Área do teclado e2e' }), 5);
       await page.keyboard.press('Enter');
       await expect(
         page.getByRole('heading', { name: 'Redesenhar “Área do teclado e2e”' }),
       ).toBeFocused();
       await expect(page.getByText('Vértice 1 de 4')).toBeVisible();
-      await page.getByRole('button', { name: 'Inserir depois' }).focus();
+      await tabAte(page, page.getByRole('button', { name: 'Inserir depois' }));
       await page.keyboard.press('Enter');
       await expect(page.getByText('Vértice 2 de 5')).toBeVisible();
-      await page.getByRole('button', { name: 'Salvar forma' }).focus();
+      await tabAte(page, page.getByRole('button', { name: 'Salvar forma' }));
       await page.keyboard.press('Enter');
       await expect(aviso(page, /^Forma salva: “Área do teclado e2e”/)).toBeVisible();
       await expect(botaoDaArea).toBeFocused();
 
       // Excluir e desfazer: o foco vai para "Desfazer exclusão" e, depois, de volta à área.
-      for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Excluir Área do teclado e2e' })).toBeFocused();
+      await tabAte(page, page.getByRole('button', { name: 'Excluir Área do teclado e2e' }), 5);
       await page.keyboard.press('Enter');
       const dialogo = page.getByRole('dialog', {
         name: 'Excluir a área “Área do teclado e2e”?',
       });
-      await dialogo.getByRole('button', { name: 'Excluir área' }).focus();
+      await tabAte(page, dialogo.getByRole('button', { name: 'Excluir área' }), 10);
       await page.keyboard.press('Enter');
       const desfazer = page
         .getByRole('group', { name: '“Área do teclado e2e” foi excluída.' })

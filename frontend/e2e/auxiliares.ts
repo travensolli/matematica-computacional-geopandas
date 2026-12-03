@@ -147,3 +147,17 @@ export function areaDaUrl(pagina: Page): number | null {
   const valor = new URL(pagina.url()).searchParams.get('area');
   return valor ? Number(valor) : null;
 }
+
+/**
+ * Tecla Tab até o foco chegar ao alvo, como faz quem usa só o teclado. Falha se o alvo não estiver
+ * na ordem do Tab: um `focus()` direto passaria mesmo com o controle fora do alcance.
+ */
+export async function tabAte(pagina: Page, alvo: Locator, maximo = 80) {
+  for (let i = 0; i < maximo; i++) {
+    if (await alvo.evaluate((elemento) => elemento === document.activeElement)) return;
+    await pagina.keyboard.press('Tab');
+  }
+  await expect(alvo, `fora da ordem do Tab depois de ${maximo} teclas`).toBeFocused({
+    timeout: 1,
+  });
+}

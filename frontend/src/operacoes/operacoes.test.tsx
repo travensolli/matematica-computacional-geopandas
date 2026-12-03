@@ -21,7 +21,7 @@ describe('ResultadoOperacaoCartao', () => {
     );
     expect(screen.getByRole('heading', { name: 'Intersecção: A ∩ B' })).toBeInTheDocument();
     expect(screen.getByText('A = Jardim Santa Maria; B = Distrito industrial')).toBeInTheDocument();
-    expect(screen.getByText('0,123 km²')).toBeInTheDocument();
+    expect(screen.getByText('12,3 ha')).toBeInTheDocument();
     expect(screen.getByText('Fatec Jacareí e Metalúrgica.')).toBeInTheDocument();
     expect(screen.getByText('gpd.overlay(A, B, how="intersection")')).toBeInTheDocument();
     expect(screen.getByText(/SELECT ST_Intersection/)).toBeInTheDocument();
@@ -34,6 +34,7 @@ describe('ResultadoOperacaoCartao', () => {
           ...OPERACAO_INTERSECCAO,
           vazio: true,
           geometria: null,
+          area_m2: 0,
           area_km2: 0,
           estabelecimentos: [],
         }}

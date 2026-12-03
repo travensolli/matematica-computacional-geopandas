@@ -4,12 +4,13 @@ import L, { type PathOptions } from 'leaflet';
 import { useEffect, useRef } from 'react';
 import { Marker, useMap } from 'react-leaflet';
 import type { GeometriaArea, Poligono, TipoEstabelecimento } from '../api/esquemas';
-import { htmlMarcador } from './estilos';
+import { enquadrar } from './enquadramento';
+import { htmlMarcador, TAMANHO_MARCADOR } from './estilos';
 
 const ESTILO_DESENHO: PathOptions = {
-  color: 'var(--tinta)',
+  color: 'var(--mapa-tinta)',
   weight: 2.5,
-  fillColor: 'var(--tinta)',
+  fillColor: 'var(--mapa-tinta)',
   fillOpacity: 0.08,
 };
 
@@ -66,7 +67,8 @@ export function DesenhoPoligono({
       fechar.current(geometria);
     };
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== 'Escape') return;
+      // O Esc dado num controle do mapa (a legenda, por exemplo) é dele, não do desenho.
+      if (evento.key !== 'Escape' || evento.target !== conteiner) return;
       mapa.pm.disableDraw();
       contar.current(0);
       iniciar();
@@ -118,7 +120,7 @@ export function EdicaoPoligono({ geometria, aoMudar }: EdicaoPoligonoProps) {
     camada.pm.enable({ allowSelfIntersection: false, snappable: true });
     const atualizar = () => mudar.current(camada.toGeoJSON().geometry as Poligono);
     camada.on('pm:edit', atualizar);
-    mapa.fitBounds(camada.getBounds(), { padding: [48, 48] });
+    enquadrar(mapa, camada.getBounds(), { margem: 48 });
     return () => {
       camada.off('pm:edit', atualizar);
       camada.pm.disable();
@@ -138,9 +140,9 @@ export interface MarcadorNovoProps {
 /** O estabelecimento sendo cadastrado: maior que os demais e arrastável para o lugar certo. */
 export function MarcadorNovo({ posicao, tipo, aoMover }: MarcadorNovoProps) {
   const icone = L.divIcon({
-    className: '',
-    html: htmlMarcador(tipo).replace('marcador-estabelecimento', 'marcador-estabelecimento novo'),
-    iconSize: [28, 28],
+    className: 'icone-local',
+    html: htmlMarcador(tipo, { novo: true }),
+    iconSize: [TAMANHO_MARCADOR, TAMANHO_MARCADOR],
   });
   return (
     <Marker

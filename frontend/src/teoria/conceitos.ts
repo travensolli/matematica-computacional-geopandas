@@ -40,7 +40,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'Um conjunto pode ser dado pela lista dos seus elementos (enumeração) ou por uma propriedade que só eles têm. Os conectivos ∧ (e) e ∨ (ou) juntam condições.',
     noSistema:
-      'A lista de estabelecimentos de uma área é o conjunto por enumeração. As classes são definidas por propriedade, e é essa definição que o código implementa, linha por linha.',
+      'A lista de locais de uma área é o conjunto por enumeração. As classes são definidas por propriedade, e é essa definição que o código implementa, linha por linha.',
     link: { para: '/mapa', rotulo: 'Ver as áreas e o que elas contêm' },
     figura: 'cardinalidade',
     funcoes: ['classes_da_area'],
@@ -66,7 +66,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'Cada conjunto numérico estende o anterior. O computador guarda números reais como aproximações racionais, os números de ponto flutuante.',
     noSistema:
-      'Ids e contagens são naturais. Latitude e longitude são reais, gravados com 7 casas decimais, cerca de 1 cm. A área em km² é um real positivo, calculada depois de projetar as coordenadas para metros (SIRGAS 2000 / UTM 23S), porque grau não é unidade de área.',
+      'Ids e contagens são naturais. Latitude e longitude são reais, gravados com 7 casas decimais, cerca de 1 cm. A área é um real positivo, em m², calculada sobre o elipsoide WGS 84 e não sobre os graus, porque grau não é unidade de área.',
     figura: 'numeros',
     funcoes: [],
   },
@@ -78,7 +78,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'O conjunto vazio não tem elementos. A cardinalidade |X| é a quantidade de elementos de um conjunto finito.',
     noSistema:
-      'Uma área sem estabelecimentos tem E(a) = ∅ e fica sem classificação. As contagens de escolas, indústrias e residências de cada área são cardinalidades, calculadas com o groupby do pandas.',
+      'Uma área sem locais tem E(a) = ∅ e fica sem classificação. As contagens de escolas, indústrias e residências de cada área são cardinalidades, calculadas com o groupby do pandas.',
     link: { para: '/mapa', rotulo: 'Ver as contagens na lista de áreas' },
     figura: 'cardinalidade',
     funcoes: [],
@@ -114,7 +114,7 @@ export const CONCEITOS: Conceito[] = [
     referencia: '§4.3, eq. (12)',
     formulas: ['P(T) = { X | X ⊆ T }', '#P(T)# = 2^3 = 8'],
     leitura:
-      'O conjunto das partes reúne todos os subconjuntos, do vazio ao próprio conjunto. Com três tipos de estabelecimento, são 2³ = 8 combinações.',
+      'O conjunto das partes reúne todos os subconjuntos, do vazio ao próprio conjunto. Com três tipos de local, são 2³ = 8 combinações.',
     noSistema:
       'Os 8 subconjuntos de T = {escola, indústria, residência} são todas as combinações de tipos que uma área pode conter. A regra leva essas 8 combinações a só 5 classificações. A tabela abaixo é calculada pela própria regra do backend, e um teste automático percorre as 8 linhas.',
     figura: 'partes',
@@ -139,7 +139,7 @@ export const CONCEITOS: Conceito[] = [
     formulas: ['x ∈ A ∩ B ↔ x ∈ A ∧ x ∈ B'],
     leitura: 'A intersecção guarda só os elementos que estão em A e em B ao mesmo tempo.',
     noSistema:
-      'O material apresenta a junção (join) como uma intersecção entre tabelas; a junção espacial do GeoPandas é a mesma ideia com geometrias. É ela que decide em que áreas cada estabelecimento está, e o overlay acha as sobreposições A ∩ B, onde uma área industrial pode ser também escolar.',
+      'O material apresenta a junção (join) como uma intersecção entre tabelas; a junção espacial do GeoPandas é a mesma ideia com geometrias. É ela que decide em que áreas cada local está, e o overlay acha as sobreposições A ∩ B, onde uma área industrial pode ser também escolar.',
     link: { para: '/operacoes?op=interseccao', rotulo: 'Cruzar duas áreas' },
     figura: 'interseccao',
     funcoes: ['interseccao'],
@@ -152,7 +152,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'A diferença A − B guarda o que está em A e não está em B. A diferença simétrica junta as duas diferenças.',
     noSistema:
-      'A diferença dá a parte de uma área que fica fora da outra. Como o material faz com o merge do pandas, os estabelecimentos que não estão em nenhuma área saem de uma junção à esquerda, guardando só as linhas que ficaram sem par.',
+      'A diferença dá a parte de uma área que fica fora da outra. Como o material faz com o merge do pandas, os locais que não estão em nenhuma área saem de uma junção à esquerda, guardando só as linhas que ficaram sem par.',
     link: { para: '/operacoes?op=diferenca', rotulo: 'Subtrair uma área de outra' },
     figura: 'diferenca',
     funcoes: ['diferenca', 'diferenca_simetrica', 'fora_de_todas'],
@@ -165,7 +165,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'O produto cartesiano forma todos os pares ordenados com o primeiro elemento de E e o segundo de A.',
     noSistema:
-      'A junção espacial é uma seleção sobre o produto: dos |E|·|A| pares (estabelecimento, área), ficam só os que têm e ∈ a. O código faz isso de dois jeitos, pelo merge com how="cross" e pelo sjoin, e um teste confere que os dois dão o mesmo resultado.',
+      'A junção espacial é uma seleção sobre o produto: dos |E|·|A| pares (local, área), ficam só os que têm e ∈ a. O código faz isso de dois jeitos, pelo merge com how="cross" e pelo sjoin, e um teste confere que os dois dão o mesmo resultado.',
     link: { para: '/operacoes#produto', rotulo: 'Ver os pares na tela Operações' },
     figura: 'produto',
     funcoes: ['produto', 'juncao_pelo_produto'],

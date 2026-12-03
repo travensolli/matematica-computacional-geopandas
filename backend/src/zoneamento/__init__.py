@@ -8,6 +8,7 @@ import click
 from flask import Flask
 
 from zoneamento.api import registrar_api
+from zoneamento.api.metadados import ler_metadados
 from zoneamento.config import Config
 from zoneamento.repositorio.camadas import RepositorioGeo
 
@@ -24,6 +25,8 @@ def create_app(config: Config | None = None) -> Flask:
     app.json.ensure_ascii = False  # type: ignore[attr-defined]
     app.json.sort_keys = False  # type: ignore[attr-defined]
     app.extensions["repositorio"] = RepositorioGeo(config.diretorio_dados, config.diretorio_semente)
+    # Os metadados descrevem a semente versionada, não o cadastro em uso: lidos uma vez, dela.
+    app.extensions["metadados"] = ler_metadados(config.diretorio_semente)
     registrar_api(app)
 
     @app.cli.command("semear")
@@ -34,8 +37,7 @@ def create_app(config: Config | None = None) -> Flask:
         if reset:
             repo.restaurar()
         click.echo(
-            f"{len(repo.areas())} áreas e {len(repo.estabelecimentos())} estabelecimentos "
-            f"em {repo.diretorio}"
+            f"{len(repo.areas())} áreas e {len(repo.estabelecimentos())} locais em {repo.diretorio}"
         )
 
     return app

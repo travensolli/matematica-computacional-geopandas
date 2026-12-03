@@ -33,11 +33,13 @@ def validar_nome(nome: Any, campo: str = "nome") -> str:
 
 
 def validar_tipo(tipo: Any) -> TipoEstabelecimento:
-    """Tipo do estabelecimento: escola, industria ou residencia."""
+    """Tipo do local (`TipoEstabelecimento`): escola, industria ou residencia."""
     try:
         return TipoEstabelecimento(tipo)
     except ValueError:
-        raise ErroValidacao("O tipo deve ser escola, industria ou residencia.", "tipo") from None
+        raise ErroValidacao(
+            "O tipo de local deve ser escola, industria ou residencia.", "tipo"
+        ) from None
 
 
 def _grau(valor: Any, campo: str, nome: str, limite: int) -> float:

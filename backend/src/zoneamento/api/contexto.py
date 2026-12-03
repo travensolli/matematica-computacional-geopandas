@@ -14,7 +14,7 @@ def repositorio() -> RepositorioGeo:
 
 
 def areas_classificadas() -> gpd.GeoDataFrame:
-    """Áreas com a classificação e o teste A ⊆ U contra o limite do município."""
+    """Áreas com a classificação e o teste A ⊆ U, tudo derivado."""
     repo = repositorio()
     classificadas = classificar_areas(repo.areas(), repo.estabelecimentos())
     municipio = repo.municipio()

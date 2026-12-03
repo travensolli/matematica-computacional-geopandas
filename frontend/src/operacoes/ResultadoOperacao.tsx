@@ -3,7 +3,7 @@ import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { DiagramaVenn } from '../teoria/DiagramaVenn';
 import { Formula } from '../teoria/Formula';
-import { contar, formatarNumero, listarComE } from '../utilitarios/formatar';
+import { contar, formatarArea, listarComE } from '../utilitarios/formatar';
 import { OPERACOES } from './operacoes';
 
 export interface ResultadoOperacaoProps {
@@ -53,15 +53,11 @@ export function ResultadoOperacaoCartao({
         <div>
           <dt className="text-xs font-semibold text-tinta-suave">Área do resultado</dt>
           <dd className="text-xl font-bold tabular-nums">
-            {resultado.vazio ? (
-              <span className="notacao">∅</span>
-            ) : (
-              `${formatarNumero(resultado.area_km2)} km²`
-            )}
+            {resultado.vazio ? <span className="notacao">∅</span> : formatarArea(resultado.area_m2)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-tinta-suave">Estabelecimentos dentro</dt>
+          <dt className="text-xs font-semibold text-tinta-suave">Locais dentro</dt>
           <dd className="text-xl font-bold tabular-nums">{elementos.length}</dd>
         </div>
       </dl>
@@ -78,9 +74,7 @@ export function ResultadoOperacaoCartao({
           .
         </p>
       ) : (
-        <p className="text-sm text-tinta-suave">
-          Nenhum estabelecimento cadastrado nesse resultado.
-        </p>
+        <p className="text-sm text-tinta-suave">Nenhum local cadastrado nesse resultado.</p>
       )}
       <div className="space-y-2">
         <figure>

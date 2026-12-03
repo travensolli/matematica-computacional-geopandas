@@ -30,9 +30,36 @@ export async function clicarNoMapa(pagina: Page, fx: number, fy: number, dx = 0,
   await pagina.mouse.click(caixa.x + caixa.width * fx + dx, caixa.y + caixa.height * fy + dy);
 }
 
-/** Some com os marcadores, para que um clique no mapa caia no mapa e não num marcador. */
-export async function ocultarEstabelecimentos(pagina: Page) {
-  await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).uncheck();
+/** O botão que abre e recolhe a legenda sobre o mapa. */
+export const botaoDaLegenda = (pagina: Page) =>
+  pagina.getByRole('button', { name: 'Legenda', exact: true });
+
+/**
+ * O quadro da legenda, aberto. Ela começa recolhida num botão quando o mapa é estreito, como no
+ * celular, e aberta quando é largo.
+ */
+export async function abrirLegenda(pagina: Page) {
+  const botao = botaoDaLegenda(pagina);
+  await expect(botao).toBeVisible();
+  if ((await botao.getAttribute('aria-expanded')) === 'false') await botao.click();
+  return pagina.getByRole('region', { name: 'Legenda e camadas do mapa' });
+}
+
+/** Recolhe a legenda num botão, para que ela não cubra a parte do mapa que o teste vai clicar. */
+export async function recolherLegenda(pagina: Page) {
+  const botao = botaoDaLegenda(pagina);
+  if ((await botao.getAttribute('aria-expanded')) === 'true') await botao.click();
+  await expect(botao).toHaveAttribute('aria-expanded', 'false');
+}
+
+/**
+ * Some com os marcadores e recolhe a legenda, para que um clique no mapa caia no mapa e não num
+ * marcador nem no quadro da legenda.
+ */
+export async function ocultarLocais(pagina: Page) {
+  const legenda = await abrirLegenda(pagina);
+  await legenda.getByRole('checkbox', { name: 'Locais', exact: true }).uncheck();
+  await recolherLegenda(pagina);
 }
 
 export async function consultarPorCoordenadas(pagina: Page, lat: number, lng: number) {

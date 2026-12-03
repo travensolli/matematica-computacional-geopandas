@@ -15,6 +15,7 @@ import type {
   Poligono,
   TipoEstabelecimento,
 } from '../api/esquemas';
+import { ImprimirCarta } from '../carta/ImprimirCarta';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
@@ -27,13 +28,15 @@ import { usePainelComMapa } from '../layout/painel-com-mapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
-import { type CamadasVisiveis, MapaZoneamento } from '../mapa/MapaZoneamento';
+import { CAMADAS_INICIAIS, type CamadasVisiveis, todosIguais } from '../mapa/camadas';
+import { centrar, enquadrar } from '../mapa/enquadramento';
+import { LegendaZoneamento } from '../mapa/LegendaZoneamento';
+import { MapaZoneamento } from '../mapa/MapaZoneamento';
 import { AcoesArea } from '../painel/AcoesArea';
 import { ConsultaPorCoordenada } from '../painel/ConsultaPorCoordenada';
 import { FormArea } from '../painel/FormArea';
 import { FormEstabelecimento } from '../painel/FormEstabelecimento';
 import { FormRedesenho } from '../painel/FormRedesenho';
-import { Legenda } from '../painel/Legenda';
 import { ListaAreas } from '../painel/ListaAreas';
 import { ListaEstabelecimentos } from '../painel/ListaEstabelecimentos';
 import { ResultadoConsulta } from '../painel/ResultadoConsulta';
@@ -47,7 +50,7 @@ const SEM_DESTAQUE: readonly number[] = [];
 const MODOS = [
   { valor: 'consultar' as const, rotulo: 'Consultar', icone: Crosshair },
   { valor: 'area' as const, rotulo: 'Nova área', icone: Pentagon },
-  { valor: 'estabelecimento' as const, rotulo: 'Estabelecimento', icone: MapPinPlus },
+  { valor: 'estabelecimento' as const, rotulo: 'Novo local', icone: MapPinPlus },
 ];
 
 const ESTILO_RASCUNHO = {
@@ -95,12 +98,7 @@ export default function PaginaMapa() {
   const { mostrarMapa } = painel;
 
   const [modo, setModo] = useState<Modo>('consultar');
-  const [camadas, setCamadas] = useState<CamadasVisiveis>({
-    municipio: true,
-    areas: true,
-    sobreposicoes: true,
-    estabelecimentos: true,
-  });
+  const [camadas, setCamadas] = useState<CamadasVisiveis>(CAMADAS_INICIAIS);
   const [selecionada, setSelecionada] = useState<number | null>(null);
 
   // desenho de área nova
@@ -111,7 +109,7 @@ export default function PaginaMapa() {
   // redesenho de área existente
   const [redesenho, setRedesenho] = useState<FeatureArea | null>(null);
   const [novaForma, setNovaForma] = useState<Poligono | null>(null);
-  // estabelecimento novo ou em edição
+  // local novo ou em edição
   const [posicaoNova, setPosicaoNova] = useState<Posicao | null>(null);
   const [tipoNovo, setTipoNovo] = useState<TipoEstabelecimento>('escola');
   const [editandoEstabelecimento, setEditandoEstabelecimento] =
@@ -121,11 +119,11 @@ export default function PaginaMapa() {
   const mapa = useRef<MapaLeaflet | null>(null);
   const enquadrou = useRef(false);
 
-  const enquadrar = useCallback(
+  const enquadrarInicio = useCallback(
     (instancia: MapaLeaflet | null, lista: FeatureArea[] | undefined) => {
       if (enquadrou.current || !instancia || !lista?.length || ponto) return;
       const limites = limitesDasAreas(lista);
-      if (limites) instancia.fitBounds(limites, { padding: [24, 24] });
+      if (limites) enquadrar(instancia, limites);
       enquadrou.current = true;
     },
     [ponto],
@@ -133,8 +131,8 @@ export default function PaginaMapa() {
 
   const listaAreas = areas.data?.features;
   useEffect(() => {
-    enquadrar(mapa.current, listaAreas);
-  }, [enquadrar, listaAreas]);
+    enquadrarInicio(mapa.current, listaAreas);
+  }, [enquadrarInicio, listaAreas]);
 
   function limparRascunhos() {
     setRascunho(null);
@@ -157,7 +155,7 @@ export default function PaginaMapa() {
     (lat: number, lng: number) => {
       setSelecionada(null);
       mudarParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
-      mapa.current?.panTo([lat, lng]);
+      if (mapa.current) centrar(mapa.current, [lat, lng]);
       mostrarMapa();
     },
     [mudarParametros, mostrarMapa],
@@ -166,33 +164,37 @@ export default function PaginaMapa() {
   function selecionarArea(area: FeatureArea) {
     setSelecionada(area.properties.id);
     const limites = limitesDasAreas([area]);
-    if (limites) mapa.current?.fitBounds(limites, { padding: [40, 40], maxZoom: 17 });
+    if (limites && mapa.current) enquadrar(mapa.current, limites, { margem: 40, maxZoom: 17 });
     mostrarMapa();
   }
 
+  /* A edição não troca o modo: o seletor some, como no redesenho, e quem conclui volta ao modo em
+     que estava. Com o modo "Novo local" escolhido, a edição pareceria um cadastro novo. */
   function editarEstabelecimento(e: FeatureEstabelecimento) {
     limparRascunhos();
-    setModo('estabelecimento');
     setEditandoEstabelecimento(e);
     setTipoNovo(e.properties.tipo);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
     setPosicaoNova({ lat, lng });
-    mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 16));
+    if (mapa.current) centrar(mapa.current, [lat, lng], Math.max(mapa.current.getZoom(), 16));
     mostrarMapa();
   }
 
   function mostrarEstabelecimento(e: FeatureEstabelecimento) {
     setEstabelecimentoDestacado(e.properties.id);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
-    mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 17));
+    if (mapa.current) centrar(mapa.current, [lat, lng], Math.max(mapa.current.getZoom(), 17));
     mostrarMapa();
   }
 
   const emRedesenho = redesenho !== null;
+  const emEdicao = editandoEstabelecimento !== null;
+  // Na edição de um local, o mapa age como no modo "Novo local".
+  const modoAtivo: Modo = emEdicao ? 'estabelecimento' : modo;
   const aoClicarMapa =
-    emRedesenho || modo === 'area'
+    emRedesenho || modoAtivo === 'area'
       ? undefined
-      : modo === 'estabelecimento'
+      : modoAtivo === 'estabelecimento'
         ? (lat: number, lng: number) => setPosicaoNova({ lat, lng })
         : consultar;
 
@@ -201,18 +203,18 @@ export default function PaginaMapa() {
   const areasDaConsulta = consulta.data?.areas;
   const destacadas = useMemo(
     () =>
-      modo === 'consultar' && areasDaConsulta
+      modoAtivo === 'consultar' && areasDaConsulta
         ? areasDaConsulta.map((a) => a.id)
         : selecionada !== null
           ? [selecionada]
           : SEM_DESTAQUE,
-    [modo, areasDaConsulta, selecionada],
+    [modoAtivo, areasDaConsulta, selecionada],
   );
 
   /* O resumo da consulta para o leitor de tela. Com o ponto no texto, duas consultas seguidas de
      mesmo resultado também são anunciadas. */
   const anuncio =
-    modo === 'consultar' && !emRedesenho && consulta.data
+    modoAtivo === 'consultar' && !emRedesenho && consulta.data
       ? `Ponto ${formatarCoordenada(consulta.data.ponto.lat)}; ${formatarCoordenada(consulta.data.ponto.lng)}: ${consulta.data.resumo}`
       : '';
 
@@ -228,7 +230,7 @@ export default function PaginaMapa() {
 
   /* Com a folha recolhida, a barra ainda diz o resultado da consulta. */
   const resumo =
-    modo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
+    modoAtivo === 'consultar' && !emRedesenho && ponto && consulta.data ? (
       <>
         <Amostra aparencia={aparencia(consulta.data.classes)} tamanho={20} />
         <span className="line-clamp-2">{consulta.data.resumo.replace(/.$/, '')}</span>
@@ -244,7 +246,7 @@ export default function PaginaMapa() {
       mapa={
         <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-(--z-sobre-o-mapa)">
           <MapaZoneamento
-            rotulo="Mapa de Jacareí com as áreas cadastradas"
+            rotulo="Mapa de Jacareí com as áreas e os locais cadastrados"
             areas={listaAreas}
             versaoAreas={areas.dataUpdatedAt}
             estabelecimentos={estabelecimentos.data?.features}
@@ -254,20 +256,28 @@ export default function PaginaMapa() {
             municipio={municipio.data}
             camadas={camadas}
             destacadas={destacadas}
-            pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
+            selecionada={selecionada}
+            legenda={
+              <LegendaZoneamento
+                camadas={camadas}
+                aoMudar={setCamadas}
+                rodape={<ImprimirCarta />}
+              />
+            }
+            pontoConsulta={modoAtivo === 'consultar' && !emRedesenho ? ponto : null}
             aoClicar={aoClicarMapa}
             aoClicarEstabelecimento={
-              modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
+              modoAtivo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
             }
             estabelecimentoDestacado={estabelecimentoDestacado}
             cursorDeMira={!emRedesenho}
             aoCriar={(instancia) => {
               mapa.current = instancia;
-              if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
-              enquadrar(instancia, listaAreas);
+              if (ponto) centrar(instancia, [ponto.lat, ponto.lng], 15);
+              enquadrarInicio(instancia, listaAreas);
             }}
           >
-            {modo === 'area' && !emRedesenho && !rascunho ? (
+            {modoAtivo === 'area' && !emRedesenho && !rascunho ? (
               <DesenhoPoligono
                 rodada={rodada}
                 pedidosDesfazer={pedidosDesfazer}
@@ -275,13 +285,13 @@ export default function PaginaMapa() {
                 aoMudarVertices={setVertices}
               />
             ) : null}
-            {modo === 'area' && rascunho ? (
+            {modoAtivo === 'area' && rascunho ? (
               <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
             ) : null}
             {emRedesenho ? (
               <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
             ) : null}
-            {modo === 'estabelecimento' && posicaoNova ? (
+            {modoAtivo === 'estabelecimento' && posicaoNova ? (
               <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
             ) : null}
           </MapaZoneamento>
@@ -292,8 +302,8 @@ export default function PaginaMapa() {
         <header>
           <h1 className="text-xl font-bold">Mapa de Jacareí</h1>
           <p className="prosa mt-1 text-sm text-tinta-suave">
-            Cada área é um conjunto de pontos. A classe dela vem dos estabelecimentos que estão no
-            seu interior.
+            Cada área é um conjunto de pontos. A classe dela vem dos locais que estão no seu
+            interior.
           </p>
         </header>
 
@@ -309,13 +319,15 @@ export default function PaginaMapa() {
           />
         ) : (
           <section id="consulta" aria-label="Modo do mapa" className="space-y-5">
-            <SeletorSegmentado
-              rotulo="O que fazer no mapa"
-              valor={modo}
-              aoMudar={trocarModo}
-              opcoes={MODOS}
-            />
-            {modo === 'consultar' ? (
+            {emEdicao ? null : (
+              <SeletorSegmentado
+                rotulo="O que fazer no mapa"
+                valor={modo}
+                aoMudar={trocarModo}
+                opcoes={MODOS}
+              />
+            )}
+            {modoAtivo === 'consultar' ? (
               <>
                 {ponto ? (
                   <ResultadoConsulta
@@ -344,7 +356,7 @@ export default function PaginaMapa() {
                   />
                 </SecaoRecolhivel>
               </>
-            ) : modo === 'area' ? (
+            ) : modoAtivo === 'area' ? (
               <FormArea
                 geometria={rascunho}
                 vertices={vertices}
@@ -378,34 +390,25 @@ export default function PaginaMapa() {
           </section>
         )}
 
-        <section aria-labelledby="titulo-legenda">
-          <h2 id="titulo-legenda" className="mb-2 font-bold">
-            Legenda
-          </h2>
-          <Legenda
-            camadas={camadas}
-            aoMudarCamada={(chave, visivel) =>
-              setCamadas((atual) => ({ ...atual, [chave]: visivel }))
-            }
-          />
-          {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
-          {sobreposicoes.isError ? (
-            <EstadoErro
-              titulo="As sobreposições não carregaram."
-              erro={sobreposicoes.error}
-              aoTentarDeNovo={() => void sobreposicoes.refetch()}
-              className="mt-3"
-            />
-          ) : null}
-          {municipio.isError ? (
-            <EstadoErro
-              titulo="O limite do município não carregou."
-              erro={municipio.error}
-              aoTentarDeNovo={() => void municipio.refetch()}
-              className="mt-3"
-            />
-          ) : null}
-        </section>
+        {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
+        {sobreposicoes.isError || municipio.isError ? (
+          <section aria-label="Camadas do mapa" className="space-y-3">
+            {sobreposicoes.isError ? (
+              <EstadoErro
+                titulo="As sobreposições não carregaram."
+                erro={sobreposicoes.error}
+                aoTentarDeNovo={() => void sobreposicoes.refetch()}
+              />
+            ) : null}
+            {municipio.isError ? (
+              <EstadoErro
+                titulo="O limite do município não carregou."
+                erro={municipio.error}
+                aoTentarDeNovo={() => void municipio.refetch()}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
         <section aria-labelledby="titulo-areas">
           <h2 id="titulo-areas" className="mb-2 font-bold">
@@ -420,6 +423,13 @@ export default function PaginaMapa() {
               areas={areas.data.features}
               selecionada={selecionada}
               aoSelecionar={selecionarArea}
+              aparencias={camadas.aparencias}
+              aoMostrarTodas={() =>
+                setCamadas((atuais) => ({
+                  ...atuais,
+                  aparencias: todosIguais(atuais.aparencias, true),
+                }))
+              }
               acoes={(area) => (
                 <AcoesArea
                   area={area}
@@ -436,7 +446,7 @@ export default function PaginaMapa() {
 
         <section aria-labelledby="titulo-estabelecimentos">
           <h2 id="titulo-estabelecimentos" className="mb-2 font-bold">
-            Estabelecimentos
+            Locais
           </h2>
           {estabelecimentos.isError ? (
             <EstadoErro
@@ -444,7 +454,7 @@ export default function PaginaMapa() {
               aoTentarDeNovo={() => void estabelecimentos.refetch()}
             />
           ) : estabelecimentos.isPending ? (
-            <Esqueleto rotulo="Carregando os estabelecimentos" linhas={3} />
+            <Esqueleto rotulo="Carregando os locais" linhas={3} />
           ) : (
             <ListaEstabelecimentos
               estabelecimentos={estabelecimentos.data.features}

@@ -250,24 +250,96 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   }
 }
 
-/* Leaflet: controles e textos com a mesma tipografia e o mesmo foco do resto da interface. */
+/* Leaflet: controles e textos com a mesma tipografia e o mesmo foco do resto da interface. O
+   contêiner é também contêiner de consulta: a legenda e as coordenadas se ajustam ao tamanho do
+   mapa, não ao da janela. */
 .leaflet-container {
   font-family: var(--font-sans);
   background-color: var(--color-superficie-suave);
+  container-type: size;
 }
 .leaflet-container a {
   color: var(--color-link);
 }
-/* O mapa cinza-claro (Esri Light Gray Canvas) já nasce discreto e dispensa filtro no tema claro.
-   No tema escuro, a curva de tons #fundo-escuro (index.html) escurece o fundo do bloco e mantém as
-   ruas brancas. A imagem de satélite nunca recebe filtro. */
-.tema-escuro .leaflet-layer.fundo-mapa {
-  filter: url(#fundo-escuro);
+
+/* Mapa base subordinado ao tema (3.2.4). O contêiner leva data-fundo (qual mapa) e data-fundo-tom
+   (claro ou escuro neste tema da interface), gravados por mapa/FundoDoMapa.tsx. O filtro vai no
+   pane dos blocos, e não na camada: o Leaflet grava a opacidade da camada no atributo style, que
+   venceria esta folha. As medidas de cada fundo estão em docs/decisoes.md. */
+.leaflet-container[data-fundo='carta'] {
+  background-color: var(--color-papel);
 }
+/* Carta clara: cores menos saturadas e puxadas para o papel. Sem contraste abaixo de 1, que
+   puxaria o branco para o cinza e apagaria os contornos escuros das áreas. */
+.leaflet-container[data-fundo='carta'][data-fundo-tom='claro'] .leaflet-tile-pane {
+  filter: saturate(0.6);
+  opacity: 0.7;
+}
+/* Carta escura: inversão que preserva o matiz (o rio continua azul e a mata, verde). */
+.leaflet-container[data-fundo='carta'][data-fundo-tom='escuro'] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(0.6) contrast(0.85) brightness(0.95);
+}
+/* A imagem de satélite é meio-tom, não escura: escurecida, os contornos luminosos se destacam. */
+.leaflet-container[data-fundo='satelite'] .leaflet-tile-pane {
+  filter: brightness(0.7);
+}
+.leaflet-container[data-fundo='neutro'][data-fundo-tom='escuro'] .leaflet-tile-pane {
+  filter: invert(1) contrast(0.9) brightness(1.1);
+}
+/* A Topográfica fica sem filtro nos dois temas: a inversão estragaria o relevo sombreado. */
+
+/* Faixa de falha do mapa base: embaixo, ao centro, acima da escala e das fontes. */
+.faixa-do-mapa {
+  position: absolute;
+  z-index: var(--z-sobre-o-mapa);
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border: 1px solid var(--color-linha-forte);
+  border-left: 4px solid var(--color-erro);
+  border-radius: var(--radius-painel);
+  background: var(--color-superficie);
+  color: var(--color-tinta);
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-flutuante);
+}
+.faixa-do-mapa p {
+  flex: 1 1 14rem;
+  max-width: 34ch;
+}
+.faixa-do-mapa button {
+  min-height: var(--alvo);
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-linha-forte);
+  border-radius: var(--radius-controle);
+  font-weight: 600;
+}
+.faixa-do-mapa button:hover {
+  background: var(--color-superficie-suave);
+}
+
 .leaflet-control-attribution {
   font-size: 0.7rem;
 }
-.tema-escuro .leaflet-control-attribution {
+/* Canto de baixo à esquerda em coluna: coordenadas, escala e, no mapa estreito, as fontes por
+   último, na borda (mapa/ControlesDoMapa.tsx). */
+.leaflet-bottom.leaflet-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.leaflet-left .leaflet-control-attribution {
+  order: 1;
+  margin-left: 0;
+}
+[data-fundo-tom='escuro'] .leaflet-control-attribution {
   background: rgb(16 25 35 / 0.8);
   color: var(--color-tinta-suave);
 }
@@ -350,41 +422,512 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   color: var(--color-tinta);
 }
 
-/* Marcador de estabelecimento: círculo na cor do tipo com o ícone do tipo. */
-.marcador-estabelecimento {
+/* Botões dos controles próprios (enquadrar), iguais aos do zoom. */
+.leaflet-bar button {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--cor);
-  border: 2px solid var(--superficie);
-  box-shadow: 0 1px 3px rgb(16 25 35 / 0.35);
+  width: var(--alvo);
+  height: var(--alvo);
+  border-bottom: 1px solid var(--color-linha);
+  background-color: var(--color-superficie);
+  color: var(--color-tinta);
 }
-/* O mesmo estabelecimento destacado na lista do painel: maior e com anel duplo. */
-.marcador-estabelecimento.destacado {
-  transform: scale(1.35);
-  box-shadow:
-    0 0 0 2px var(--superficie),
-    0 0 0 4px var(--tinta);
+.leaflet-bar button:first-child {
+  border-top-left-radius: var(--radius-controle);
+  border-top-right-radius: var(--radius-controle);
 }
-.marcador-estabelecimento.novo {
-  width: 28px;
-  height: 28px;
-  border-color: var(--tinta);
+.leaflet-bar button:last-child {
+  border-bottom: none;
+  border-bottom-left-radius: var(--radius-controle);
+  border-bottom-right-radius: var(--radius-controle);
+}
+.leaflet-bar button:hover {
+  background-color: var(--color-superficie-suave);
 }
 
-/* Letra do conjunto no centro da área, como nos diagramas de Venn. */
-.leaflet-tooltip.rotulo-conjunto {
-  border: 1.5px solid var(--color-tinta);
-  border-radius: 999px;
+/* Norte: seta discreta na tinta do mapa, com halo para ler sobre qualquer fundo. */
+.controle-norte svg {
+  display: block;
+  overflow: visible;
+}
+.norte-seta {
+  fill: var(--mapa-tinta);
+  stroke: var(--mapa-halo);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.norte-letra {
+  fill: var(--mapa-tinta);
+  stroke: var(--mapa-halo);
+  stroke-width: 3px;
+  paint-order: stroke;
+  font: 700 9px var(--font-sans);
+}
+
+/* Escala gráfica na tinta do mapa, sobre um véu do halo. */
+.leaflet-control-scale-line {
+  border-color: var(--mapa-tinta);
+  background: color-mix(in srgb, var(--mapa-halo) 75%, transparent);
+  color: var(--mapa-tinta);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Coordenadas do cursor (do centro, no toque), com o datum e os botões de formato e de cópia. */
+.coordenadas {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.5rem;
+  border: 1px solid var(--color-linha-forte);
+  border-radius: var(--radius-controle);
+  background: color-mix(in srgb, var(--color-superficie) 92%, transparent);
+  color: var(--color-tinta);
+  font-size: 0.75rem;
+  box-shadow: var(--shadow-flutuante);
+}
+.coordenadas-valor {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.coordenadas-datum {
+  color: var(--color-tinta-suave);
+  font-size: 0.68rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.coordenadas-botao {
+  display: grid;
+  place-items: center;
+  min-width: var(--alvo);
+  height: var(--alvo);
+  padding: 0 0.25rem;
+  border-radius: var(--radius-controle);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.coordenadas-botao:hover {
+  background: var(--color-superficie-suave);
+}
+.coordenadas-botao[aria-pressed='true'] {
+  background: var(--color-acao);
+  color: var(--color-acao-contraste);
+}
+@container (max-width: 30rem) {
+  .coordenadas-datum {
+    display: none;
+  }
+}
+
+/* No toque, as coordenadas são as do centro: uma cruz fina marca esse centro. */
+.leaflet-container.com-mira-central::after {
+  content: '';
+  position: absolute;
+  z-index: var(--z-mira-do-mapa);
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  translate: -50% -50%;
+  background:
+    linear-gradient(var(--mapa-tinta), var(--mapa-tinta)) center / 2px 100% no-repeat,
+    linear-gradient(var(--mapa-tinta), var(--mapa-tinta)) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px var(--mapa-halo)) drop-shadow(0 0 1px var(--mapa-halo));
+  pointer-events: none;
+}
+
+/* Legenda junto do mapa (mapa/LegendaDoMapa.tsx): quadro no canto de cima à direita, que também é
+   a lista de camadas e o seletor do mapa base. Segue o tema da interface, como os outros
+   controles; as amostras usam as variáveis do mapa. */
+.legenda {
+  max-width: calc(100cqw - 5rem);
+  border: 1px solid var(--color-linha-forte);
+  border-radius: var(--radius-painel);
   background: var(--color-superficie);
   color: var(--color-tinta);
-  padding: 0 0.55rem;
+  font-size: 0.85rem;
+  line-height: var(--leading-interface);
+  box-shadow: var(--shadow-flutuante);
+}
+.legenda[data-aberta='true'] {
+  width: 17rem;
+}
+/* A legenda aberta é o quadro em uso: no mapa baixo do celular, ela desce até a escala e as
+   coordenadas e passa por cima delas. Sem isso, o canto de baixo, que vem depois no DOM, cobria o
+   rodapé da legenda e roubava o clique de "Imprimir carta". */
+.leaflet-top.leaflet-right:has(.legenda[data-aberta='true']) {
+  z-index: var(--z-legenda-aberta);
+}
+.legenda-botao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-painel);
+  font-weight: 600;
+}
+.legenda-botao > span {
+  flex: 1;
+  text-align: left;
+}
+.legenda-botao:hover {
+  background: var(--color-superficie-suave);
+}
+.legenda-corpo {
+  max-height: calc(100cqh - 8rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.75rem 0.625rem;
+  border-top: 1px solid var(--color-linha);
+}
+.legenda-grupo {
+  margin-top: 0.5rem;
+}
+.legenda-titulo {
+  padding: 0.125rem 0;
+  color: var(--color-tinta-suave);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.legenda-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0;
+}
+.legenda-interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--alvo);
+  cursor: pointer;
+}
+.legenda-interruptor input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-acao);
+}
+.legenda-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.625rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-linha);
+}
+.legenda-amostra {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+}
+
+/* Marcador de local (mapa/estilos.ts): forma própria por tipo, além da cor (círculo, quadrado e
+   losango), com halo e o ícone do tipo. A caixa do Leaflet tem tamanho fixo e recebe o clique; o
+   símbolo dentro dela muda com a faixa de zoom do contêiner (mapa/FaixaDeZoom.tsx), sem recriar
+   os marcadores. */
+.icone-local {
+  display: grid;
+  place-items: center;
+}
+.marcador-local {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mapa-halo);
+  border-radius: 999px;
+  background: var(--cor);
+  box-shadow: 0 1px 3px rgb(16 25 35 / 0.35);
+  transition:
+    width var(--duracao-curta) var(--ease-suave),
+    height var(--duracao-curta) var(--ease-suave);
+}
+.marcador-local svg {
+  stroke: var(--mapa-icone);
+}
+.marcador-industria {
+  border-radius: 3px;
+}
+.marcador-residencia {
+  width: 17px;
+  height: 17px;
+  border-radius: 2px;
+  rotate: 45deg;
+}
+.marcador-residencia svg {
+  rotate: -45deg;
+  stroke: var(--mapa-icone-residencia);
+}
+/* Em zoom de cidade e de região, ponto pequeno sem ícone: os locais não cobrem as áreas. */
+:is([data-faixa='regiao'], [data-faixa='cidade']) .leaflet-marker-pane .marcador-local {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+:is([data-faixa='regiao'], [data-faixa='cidade']) .leaflet-marker-pane .marcador-residencia {
+  width: 9px;
+  height: 9px;
+}
+:is([data-faixa='regiao'], [data-faixa='cidade']) .leaflet-marker-pane .marcador-local svg {
+  display: none;
+}
+[data-faixa='rua'] .leaflet-marker-pane .marcador-local {
+  width: 22px;
+  height: 22px;
+}
+[data-faixa='rua'] .leaflet-marker-pane .marcador-residencia {
+  width: 19px;
+  height: 19px;
+}
+/* O mesmo local destacado na lista do painel: maior e com anel duplo, em qualquer zoom. */
+.leaflet-container .marcador-local.destacado {
+  scale: 1.35;
+  box-shadow:
+    0 0 0 2px var(--mapa-halo),
+    0 0 0 4px var(--mapa-tinta);
+}
+.leaflet-container .leaflet-marker-pane .marcador-local.novo {
+  width: 24px;
+  height: 24px;
+  border-color: var(--mapa-tinta);
+}
+.leaflet-container .leaflet-marker-pane .marcador-local.novo svg {
+  display: block;
+}
+/* Na legenda, o símbolo do zoom de bairro. */
+.simbolo-local {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+/* Rótulos fixos no mapa (nomes das áreas, letras A e B): a caixa do Leaflet é pequena e fica no
+   ponto; o texto, centrado nela, pode ter qualquer largura. Não recebem clique. */
+.icone-rotulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.rotulo-area {
+  flex: none;
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--mapa-tinta);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--mapa-halo),
+    1px 1px 0 var(--mapa-halo),
+    -1px -1px 0 var(--mapa-halo),
+    1px -1px 0 var(--mapa-halo),
+    -1px 1px 0 var(--mapa-halo);
+}
+.rotulo-oculto {
+  visibility: hidden;
+}
+/* Em zoom de região, os nomes das áreas somem: a escala não comporta. */
+[data-faixa='regiao'] .leaflet-rotulos-pane .rotulo-area {
+  display: none;
+}
+/* Na legenda, a amostra do rótulo fica sobre a superfície da legenda. */
+.rotulo-amostra {
+  color: var(--color-tinta);
+  text-shadow: none;
+}
+/* Letra do conjunto no ponto de rótulo da área, como nos diagramas de Venn. */
+.rotulo-conjunto {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.4rem;
+  border: 1.5px solid var(--mapa-tinta);
+  border-radius: 999px;
+  background: var(--mapa-halo);
+  color: var(--mapa-tinta);
   font-size: 1.15rem;
   font-style: italic;
-  box-shadow: none;
 }
-.leaflet-tooltip.rotulo-conjunto::before {
-  display: none;
+
+/* Valores da gratícula na borda de cima (longitude) e na da esquerda (latitude). */
+.icone-graticula {
+  pointer-events: none;
+}
+.icone-graticula span {
+  position: absolute;
+  color: var(--mapa-tinta);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--mapa-halo),
+    1px 1px 0 var(--mapa-halo),
+    -1px -1px 0 var(--mapa-halo);
+}
+.graticula-topo span {
+  translate: -50% 0;
+}
+.graticula-esquerda span {
+  translate: 0 -50%;
+}
+
+/* Carta (paginas/Carta.tsx): folha A4 deitada, com a mesma medida na tela e no papel. A folha leva
+   data-fundo-tom="claro" e fica clara em qualquer tema; o quadro da legenda leva o tom do mapa
+   base, para as amostras ficarem sobre o fundo que pressupõem. */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+.carta-tela {
+  min-height: 100dvh;
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--color-superficie-suave);
+}
+.carta-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 281mm;
+  margin: 0 auto 1rem;
+}
+.carta-folha {
+  display: grid;
+  grid-template-areas:
+    'titulo titulo'
+    'mapa coluna';
+  grid-template-columns: minmax(0, 1fr) 64mm;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 3.5mm 5mm;
+  width: 281mm;
+  height: 194mm;
+  margin: 0 auto;
+  padding: 5mm;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--shadow-flutuante);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.carta-titulo {
+  grid-area: titulo;
+  padding-bottom: 2mm;
+  border-bottom: 0.3mm solid var(--tinta);
+}
+.carta-titulo h1 {
+  font-size: 14pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.carta-titulo p {
+  color: var(--tinta-suave);
+  font-size: 9pt;
+}
+/* Moldura dupla, como nas cartas: um traço grosso e um fino por fora. */
+.carta-moldura {
+  grid-area: mapa;
+  position: relative;
+  margin: 1.2mm;
+  border: 0.5mm solid var(--tinta);
+  outline: 0.2mm solid var(--tinta);
+  outline-offset: 1mm;
+}
+.carta-coluna {
+  grid-area: coluna;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  min-height: 0;
+  font-size: 7pt;
+  line-height: 1.3;
+}
+.carta-quadro {
+  padding: 1.5mm 2.5mm 2mm;
+  border: 0.2mm solid var(--linha-forte);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.carta-quadro h2 {
+  margin-bottom: 0.5mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.carta-situacao {
+  height: 21mm;
+  border: 0.2mm solid var(--linha);
+}
+.mapa-de-situacao.leaflet-container {
+  background: var(--superficie);
+}
+.carta-nota {
+  margin-top: 0.5mm;
+  color: var(--tinta-suave);
+}
+.carta-notas dt {
+  font-weight: 600;
+}
+.carta-notas dd {
+  margin-bottom: 0.8mm;
+  color: var(--tinta-suave);
+}
+.legenda-da-carta .legenda-grupo {
+  margin-top: 0.8mm;
+}
+.legenda-da-carta .legenda-titulo {
+  padding: 0;
+  font-size: 6.5pt;
+}
+.legenda-da-carta .legenda-linha {
+  gap: 2mm;
+  min-height: 0;
+  padding: 0.25mm 0;
+}
+.legenda-da-carta .legenda-linha .text-xs {
+  font-size: 6.5pt;
+}
+@media print {
+  .so-na-tela,
+  .regiao-avisos,
+  .faixa-do-mapa,
+  .carta-moldura .leaflet-control-zoom {
+    display: none !important;
+  }
+  html,
+  body,
+  .carta-tela {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  .carta-folha {
+    margin: 0;
+    box-shadow: none;
+  }
+  /* No PDF, cada sombra (e até um contorno do texto) vira uma cópia do nome, que sai repetido ao
+     selecionar ou buscar. Impresso, o halo vira uma tarja clara atrás do nome. */
+  .rotulo-area,
+  .icone-graticula span {
+    padding: 0 0.2em;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--mapa-halo) 78%, transparent);
+    text-shadow: none;
+  }
 }

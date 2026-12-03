@@ -42,8 +42,13 @@ export const PropriedadesAreaSchema = z.looseObject({
   tipos_presentes: z.array(TipoSchema),
   classes: z.array(ClasseSchema),
   estabelecimentos: z.array(z.number().int()),
+  /** Área no elipsoide, em m² com uma casa; area_km2 é a mesma, em km² com três casas. */
+  area_m2: z.number(),
   area_km2: z.number(),
+  perimetro_m: z.number(),
   dentro_do_municipio: z.boolean().nullable(),
+  /** [lng, lat] do ponto mais afastado das bordas da parte da área que fica à vista. */
+  ponto_do_rotulo: z.tuple([z.number(), z.number()]),
 });
 export const FeatureAreaSchema = z.object({
   type: z.literal('Feature'),
@@ -108,7 +113,11 @@ export type ColecaoSobreposicoes = z.infer<typeof ColecaoSobreposicoesSchema>;
 
 export const MunicipioSchema = z.object({
   type: z.literal('Feature'),
-  properties: z.looseObject({ area_km2: z.number(), nome: z.string().optional() }),
+  properties: z.looseObject({
+    area_m2: z.number(),
+    area_km2: z.number(),
+    nome: z.string().optional(),
+  }),
   geometry: GeometriaAreaSchema,
 });
 export type Municipio = z.infer<typeof MunicipioSchema>;
@@ -128,6 +137,7 @@ export const ResultadoOperacaoSchema = z.object({
   b: IdentificacaoSchema,
   vazio: z.boolean(),
   geometria: GeometriaAreaSchema.nullable(),
+  area_m2: z.number(),
   area_km2: z.number(),
   estabelecimentos: z.array(z.number().int()),
 });
@@ -174,6 +184,45 @@ export const TrechosSchema = z.object({
   ),
 });
 export type Trecho = z.infer<typeof TrechosSchema>['trechos'][number];
+
+/* Metadados das camadas (GET /api/metadados). Sem metadados.json na semente, o backend responde
+   com semente e referencial nulos e nenhuma camada. */
+const OrigemSchema = z.object({
+  fonte: z.string(),
+  descricao: z.string().nullable(),
+  url: z.string().nullable(),
+  periodo: z.string().nullable(),
+  escala: z.string().nullable(),
+  datum: z.string().nullable(),
+  licenca: z.string().nullable(),
+  atribuicao: z.string().nullable(),
+  /** Data ou instante da extração; nulo quando não foi registrada. */
+  extraido_em: z.string().nullable(),
+  quantidade: z.number().int().nullable(),
+  area_oficial_km2: z.number().nullable(),
+});
+
+export const MetadadosSchema = z.object({
+  semente: z.object({ montada_em: z.string(), observacao: z.string().nullable() }).nullable(),
+  referencial: z
+    .object({
+      datum: z.string(),
+      coordenadas: z.string(),
+      conjuntos: z.string(),
+      medidas: z.string(),
+      exibicao: z.string(),
+    })
+    .nullable(),
+  camadas: z.array(
+    z.object({
+      camada: z.string(),
+      titulo: z.string(),
+      aviso: z.string().nullable(),
+      origens: z.array(OrigemSchema),
+    }),
+  ),
+});
+export type Metadados = z.infer<typeof MetadadosSchema>;
 
 export const SaudeSchema = z.object({
   status: z.literal('ok'),

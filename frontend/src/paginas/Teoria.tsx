@@ -25,12 +25,12 @@ const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string
   {
     aparencia: 'residencial',
     formula: 'Residenciais = { a ∈ A | T(a) ≠ ∅ ∧ T(a) ⊆ { residência } }',
-    leitura: 'Há estabelecimentos dentro da área, e todos são residências.',
+    leitura: 'Há locais dentro da área, e todos são residências.',
   },
   {
     aparencia: 'nenhuma',
     formula: '"Sem classificação" = { a ∈ A | T(a) = ∅ }',
-    leitura: 'Não há nenhum estabelecimento dentro da área.',
+    leitura: 'Não há nenhum local dentro da área.',
   },
 ];
 
@@ -49,10 +49,11 @@ export function PaginaTeoria() {
             Cada área do mapa é um conjunto.
           </h1>
           <p className="prosa mt-5 text-lg">
-            Os estabelecimentos de Jacareí são os elementos, e o limite do município é o universo U.
-            Uma área é escolar, industrial ou residencial conforme o que existe dentro dela, e
-            descobrir o tipo de um ponto é uma pergunta de pertinência. Este sistema resolve o
-            PRJ.15 com essas ideias da teoria dos conjuntos, executadas pelo GeoPandas.
+            Os locais cadastrados em Jacareí (escolas, indústrias e residências) são os elementos, e
+            o limite do município é o universo U. Uma área é escolar, industrial ou residencial
+            conforme o que existe dentro dela, e descobrir o tipo de um ponto é uma pergunta de
+            pertinência. Este sistema resolve o PRJ.15 com essas ideias da teoria dos conjuntos,
+            executadas pelo GeoPandas.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <BotaoLink to="/mapa" tamanho="grande" icone={IconeMapa}>
@@ -71,7 +72,7 @@ export function PaginaTeoria() {
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">
-          Seja <span className="notacao">E</span> o conjunto dos estabelecimentos e{' '}
+          Seja <span className="notacao">E</span> o conjunto dos elementos, os locais cadastrados, e{' '}
           <span className="notacao">A</span> o das áreas. Para cada área, o sistema calcula os
           elementos que estão no seu interior e os tipos desses elementos:
         </p>

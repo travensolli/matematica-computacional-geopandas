@@ -8,6 +8,7 @@ import {
   ErroSchema,
   FeatureAreaSchema,
   FeatureEstabelecimentoSchema,
+  MetadadosSchema,
   MunicipioSchema,
   type Operacao,
   PartesSchema,
@@ -194,4 +195,5 @@ export const api = {
   produto: (opcoes?: OpcoesLeitura) => requisitar('/api/conjuntos/produto', ProdutoSchema, opcoes),
   partes: (opcoes?: OpcoesLeitura) => requisitar('/api/conjuntos/partes', PartesSchema, opcoes),
   trechos: (opcoes?: OpcoesLeitura) => requisitar('/api/teoria/trechos', TrechosSchema, opcoes),
+  metadados: (opcoes?: OpcoesLeitura) => requisitar('/api/metadados', MetadadosSchema, opcoes),
 };

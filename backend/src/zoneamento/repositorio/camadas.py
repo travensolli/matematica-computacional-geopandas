@@ -29,6 +29,12 @@ COLUNAS: dict[str, list[str]] = {
     "areas": ["id", "nome", "fonte", "criado_em"],
     "estabelecimentos": ["id", "nome", "tipo", "fonte", "osm_id", "criado_em"],
 }
+#: A mensagem de registro inexistente de cada camada, com o nome que a interface usa: a camada
+#: `estabelecimentos` guarda os locais.
+NAO_ENCONTRADO: dict[str, str] = {
+    "areas": "Área {id} não encontrada.",
+    "estabelecimentos": "Local {id} não encontrado.",
+}
 #: Limite do município: o conjunto universo U, só leitura.
 MUNICIPIO = "municipio"
 #: Casas decimais das coordenadas gravadas. 1e-7 grau ≈ 1 cm no equador.
@@ -188,7 +194,8 @@ class RepositorioGeo:
         atual = self._camadas[camada]
         achados = atual.index[atual["id"] == registro_id]
         if len(achados) == 0:
-            raise NaoEncontrado(f"Registro {registro_id} não encontrado em {camada}.")
+            mensagem = NAO_ENCONTRADO.get(camada, "Registro {id} não encontrado.")
+            raise NaoEncontrado(mensagem.format(id=registro_id))
         return int(achados[0])
 
     def _registro(self, camada: str, registro_id: int) -> dict:

@@ -14,15 +14,13 @@ describe('DialogoConfirmacao', () => {
         aoFechar={aoFechar}
         aoConfirmar={aoConfirmar}
         titulo="Excluir a área Centro?"
-        descricao="Os estabelecimentos dentro dela continuam cadastrados."
+        descricao="Os locais dentro dela continuam cadastrados."
         rotuloConfirmar="Excluir área"
         varianteConfirmar="perigo"
       />,
     );
     const dialogo = screen.getByRole('dialog', { name: 'Excluir a área Centro?' });
-    expect(dialogo).toHaveAccessibleDescription(
-      'Os estabelecimentos dentro dela continuam cadastrados.',
-    );
+    expect(dialogo).toHaveAccessibleDescription('Os locais dentro dela continuam cadastrados.');
     await usuario.click(screen.getByRole('button', { name: 'Excluir área' }));
     expect(aoConfirmar).toHaveBeenCalledOnce();
     await usuario.keyboard('{Escape}');

@@ -1,90 +1,96 @@
 import type { PathOptions } from 'leaflet';
-import type { Classe, TipoEstabelecimento } from '../api/esquemas';
-import { aparencia, type Aparencia } from '../dominio/classes';
-import { preenchimento } from '../componentes/padroes-hachura';
+import type { Classe, FeatureArea, TipoEstabelecimento } from '../api/esquemas';
+import { contorno, preenchimentoMapa } from '../componentes/padroes-hachura';
+import { aparencia } from '../dominio/classes';
 
-/* Estilos das camadas. As cores são variáveis CSS: o SVG do Leaflet as resolve no tema atual. */
+/* Estilos das camadas. As cores são variáveis CSS do mapa (--mapa-*, em tokens.css), escolhidas
+   pelo tom do fundo ativo e não pelo tema da interface: o SVG do Leaflet as resolve no contêiner
+   do mapa, que leva data-fundo-tom. Hierarquia: as áreas, que são o tema, primeiro; depois a
+   seleção; depois os locais; por último a base. */
 
+/** Antes de as áreas chegarem. Depois, a vista enquadra as áreas cadastradas. */
 export const CENTRO_JACAREI: [number, number] = [-23.3, -45.966];
 export const ZOOM_INICIAL = 13;
+/** Zoom mínimo: a região de Jacareí, sem cerca, porque o cadastro aceita áreas fora dele. */
+export const ZOOM_MINIMO = 9;
 
-/* Mapas base, ambos sem chave de API, escolhidos no seletor do canto do mapa (FundoDoMapa.tsx).
-   - Mapa: Esri World Light Gray Canvas, um mapa de ruas cinza-claro feito para servir de fundo
-     a camadas por cima, então as hachuras das classes se destacam sem filtro. Só tem blocos até o
-     zoom 16; acima disso o Leaflet amplia o último nível. (O CARTO Positron, parecido, passou a
-     exigir chave de API e devolve blocos com marca d'água sem ela.)
-   - Imagem de satélite: Esri World Imagery, mosaico de imagens de satélite e aéreas; na área
-     urbana de Jacareí costuma ter resolução submétrica. Não é uma ortofoto oficial. */
-const LIMITE_MUNICIPAL = 'limite municipal: IBGE';
+/* Camadas do mapa, de baixo para cima (z-index dos panes do Leaflet). O desenho e o rascunho
+   ficam no overlayPane (400), acima das áreas; os locais, no markerPane (600). As letras A e B de
+   Operações ficam acima dos locais: são a informação principal daquele mapa. */
+export const PANES = {
+  graticula: 350,
+  areas: 360,
+  sobreposicoes: 370,
+  municipio: 380,
+  destaque: 390,
+  rotulos: 450,
+  letras: 620,
+} as const;
+export type NomePane = keyof typeof PANES;
 
-export interface FundoMapa {
-  nome: string;
-  url: string;
-  atribuicao: string;
-  subdominios?: string;
-  /** Maior zoom em que o servidor tem blocos; acima disso o Leaflet amplia o último nível. */
-  zoomNativoMaximo: number;
-  /** Classe CSS da camada de blocos, para estilizar cada fundo à parte se preciso. */
-  classe: string;
-}
+/* Créditos dos dados, ligados às camadas de dados e não ao mapa base: aparecem com qualquer
+   fundo e somem quando a camada é desligada. */
+export const CREDITO_MUNICIPIO = 'Limite municipal: <a href="https://www.ibge.gov.br/">IBGE</a>';
+export const CREDITO_DADOS =
+  'Locais e áreas: &copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) e cadastro';
 
-export const FUNDO_MAPA: FundoMapa = {
-  nome: 'Mapa',
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-  atribuicao: `Mapa &copy; Esri, HERE, Garmin, &copy; colaboradores do OpenStreetMap e comunidade de usuários do GIS | ${LIMITE_MUNICIPAL}`,
-  zoomNativoMaximo: 16,
-  classe: 'fundo-mapa',
-};
-
-export const FUNDO_SATELITE: FundoMapa = {
-  nome: 'Imagem de satélite',
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  atribuicao: `Imagens &copy; Esri, Maxar, Earthstar Geographics e comunidade de usuários do GIS | ${LIMITE_MUNICIPAL}`,
-  zoomNativoMaximo: 19,
-  classe: 'fundo-satelite',
-};
-
-export const FUNDOS: readonly FundoMapa[] = [FUNDO_MAPA, FUNDO_SATELITE];
-export const ZOOM_MAXIMO = 19;
-
-const CONTORNO: Record<Aparencia, string> = {
-  escolar: 'var(--escolar)',
-  industrial: 'var(--industrial)',
-  residencial: 'var(--residencial-traco)',
-  misto: 'var(--tinta)',
-  nenhuma: 'var(--sem-classe)',
-};
-
-export function estiloArea(classes: readonly Classe[], destacada = false): PathOptions {
+export function estiloArea(classes: readonly Classe[], id?: number): PathOptions {
   const chave = aparencia(classes);
   return {
-    color: CONTORNO[chave],
-    weight: destacada ? 4 : 2,
+    color: contorno(chave, true),
+    weight: 2,
     opacity: 1,
-    fillColor: preenchimento(chave),
+    fillColor: preenchimentoMapa(chave),
     fillOpacity: 1,
     dashArray: chave === 'nenhuma' ? '6 4' : undefined,
+    className: id === undefined ? 'area' : `area area-${id}`,
   };
+}
+
+/**
+ * A área consultada ou selecionada, em contorno duplo: um halo largo na cor do fundo por baixo e
+ * o contorno da classe por cima. Separa a área destacada das vizinhas sem trocar a cor dela.
+ */
+export function estilosDestaque(classes: readonly Classe[]): [PathOptions, PathOptions] {
+  const chave = aparencia(classes);
+  const comum = { fill: false, interactive: false, opacity: 1 } as const;
+  return [
+    { ...comum, color: 'var(--mapa-halo)', weight: 8, className: 'destaque-halo' },
+    { ...comum, color: contorno(chave, true), weight: 3.5, className: 'destaque' },
+  ];
 }
 
 /** O universo U: o limite do município em traço e ponto, como nas divisas dos mapas. */
 export const ESTILO_MUNICIPIO: PathOptions = {
-  color: 'var(--universo)',
+  color: 'var(--mapa-universo)',
   weight: 2,
   opacity: 0.85,
   dashArray: '12 5 2 5',
   fill: false,
   interactive: false,
+  className: 'municipio',
 };
 
 /** A ∩ B: contorno pontilhado sobre o trecho onde as hachuras já se cruzam. */
 export const ESTILO_SOBREPOSICAO: PathOptions = {
-  color: 'var(--tinta)',
+  color: 'var(--mapa-tinta)',
   weight: 1.5,
   opacity: 0.9,
   dashArray: '2 4',
   fill: false,
+  className: 'sobreposicao',
 };
+
+/**
+ * Da maior para a menor, com o id no empate: as menores, desenhadas por último, ficam por cima e
+ * recebem o clique. É a mesma ordem que o backend supõe ao calcular o ponto do rótulo na parte
+ * visível de cada área (geo/rotulos.py).
+ */
+export function ordemDeDesenho(areas: readonly FeatureArea[]): FeatureArea[] {
+  return [...areas].sort(
+    (a, b) => b.properties.area_m2 - a.properties.area_m2 || a.properties.id - b.properties.id,
+  );
+}
 
 const ICONES: Record<TipoEstabelecimento, string> = {
   escola:
@@ -94,13 +100,19 @@ const ICONES: Record<TipoEstabelecimento, string> = {
 };
 
 export const COR_TIPO: Record<TipoEstabelecimento, string> = {
-  escola: 'var(--escolar)',
-  industria: 'var(--industrial)',
-  residencia: 'var(--residencial)',
+  escola: 'var(--mapa-escolar)',
+  industria: 'var(--mapa-industrial)',
+  residencia: 'var(--mapa-residencial)',
 };
 
-/** HTML do marcador de um estabelecimento: círculo na cor do tipo com o ícone do tipo. */
-export function htmlMarcador(tipo: TipoEstabelecimento): string {
-  const traco = tipo === 'residencia' ? '#14212b' : '#ffffff';
-  return `<span class="marcador-estabelecimento" style="--cor:${COR_TIPO[tipo]}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="${traco}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONES[tipo]}</svg></span>`;
+/** Caixa do marcador: o símbolo muda de tamanho com o zoom, por CSS, dentro dela. */
+export const TAMANHO_MARCADOR = 24;
+
+/**
+ * HTML do marcador de um local: forma própria por tipo (círculo, quadrado ou losango), além da
+ * cor, com o ícone do tipo e halo. Em zoom de cidade vira um ponto pequeno, para não cobrir as
+ * áreas; o ícone aparece a partir do zoom de bairro (global.css).
+ */
+export function htmlMarcador(tipo: TipoEstabelecimento, { novo = false } = {}): string {
+  return `<span class="marcador-local marcador-${tipo}${novo ? ' novo' : ''}" style="--cor:${COR_TIPO[tipo]}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICONES[tipo]}</svg></span>`;
 }

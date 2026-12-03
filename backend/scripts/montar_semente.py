@@ -7,7 +7,9 @@ Saída, sempre igual para os mesmos dados brutos:
 - municipio.geojson: o limite do IBGE, o universo U;
 - areas.geojson: sete áreas, montadas aqui com o GeoPandas sobre feições reais;
 - estabelecimentos.geojson: escolas e indústrias do OpenStreetMap, a Fatec Jacareí na coordenada
-  do material de apoio e residências ilustrativas.
+  do material de apoio e residências ilustrativas;
+- metadados.json: fonte, data de extração, escala, licença e quantidade de cada origem, e o
+  referencial dos cálculos, servidos em GET /api/metadados.
 
 O OpenStreetMap não mapeia as casas de Jacareí uma a uma (no Residencial Fogaça há só uma), por
 isso as residências são pontos ilustrativos, marcados com fonte "ilustrativa".
@@ -25,8 +27,16 @@ RAIZ = Path(__file__).resolve().parents[1]
 BRUTOS = RAIZ / "dados" / "brutos"
 SEMENTE = RAIZ / "dados" / "semente"
 
+# O UTM 23S serve só para construir com distâncias em metros (o buffer e a folga das envoltórias).
+# As medidas da aplicação são feitas no elipsoide.
 GEOGRAFICO, METRICO = "EPSG:4326", "EPSG:31983"
+#: Data de criação gravada nas áreas da semente.
 CRIADO_EM = "2026-11-24T00:00:00"
+#: Dia em que a semente foi montada, publicado em metadados.json. Atualize a cada remontagem com
+#: dados brutos novos: o script para se a Overpass trouxer uma data posterior a esta.
+MONTADA_EM = "2026-11-24"
+#: Área de Jacareí nos metadados da malha 2022 do IBGE, se o arquivo bruto não a trouxer.
+AREA_OFICIAL_KM2 = 464.272
 #: Figura 14 das notas de aula: o ponto "Fatec Jacareí" (latitude −23,29521, longitude −45,96692).
 FATEC = Point(-45.96692, -23.29521)
 
@@ -225,6 +235,165 @@ def gravar(gdf: gpd.GeoDataFrame, nome: str) -> None:
     )
 
 
+#: Licença e atribuição de tudo o que vem do OpenStreetMap.
+LICENCA_OSM = {
+    "url": "https://www.openstreetmap.org/copyright",
+    "datum": "WGS 84",
+    "licenca": "ODbL 1.0",
+    "atribuicao": "© colaboradores do OpenStreetMap",
+}
+URL_MALHA = "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3524402?periodo=2022"
+#: Descrição de cada fonte das áreas, como gravada na coluna `fonte` (sem o id do way).
+DESCRICAO_AREAS = {
+    "desenhada sobre o mapa": "Polígono desenhado à mão sobre o mapa de fundo.",
+    "buffer de 1 km calculado com o GeoPandas": (
+        "Buffer de 1 km em volta da Fatec, construído em SIRGAS 2000 / UTM 23S."
+    ),
+    "envoltória dos lotes industriais do OpenStreetMap": (
+        "Envoltória convexa de lotes industriais do OpenStreetMap, com folga de 120 m a 150 m."
+    ),
+    "OpenStreetMap, way": "Contorno de um way do OpenStreetMap; o id está na fonte de cada área.",
+}
+REFERENCIAL = {
+    "datum": (
+        "SIRGAS 2000 (IBGE) e WGS 84 (OpenStreetMap), tratados como equivalentes: a diferença "
+        "entre eles fica abaixo da precisão dos dados."
+    ),
+    "coordenadas": "Longitude e latitude em graus (EPSG:4326), gravadas com 7 casas decimais.",
+    "conjuntos": "União, intersecção, diferença e pertinência calculadas em longitude e latitude.",
+    "medidas": "Área e perímetro medidos no elipsoide WGS 84 (pyproj.Geod).",
+    "exibicao": "Web Mercator (EPSG:3857), a projeção dos mapas de fundo.",
+}
+
+
+def _extraido_em(*arquivos: str) -> str | None:
+    """O `timestamp_osm_base` mais antigo das respostas da Overpass: a base consultada."""
+    instantes = []
+    for arquivo in arquivos:
+        try:
+            dados = json.loads((BRUTOS / arquivo).read_text(encoding="utf-8"))
+            instantes.append(dados["osm3s"]["timestamp_osm_base"])
+        except (FileNotFoundError, KeyError, TypeError, json.JSONDecodeError):
+            return None
+    return min(instantes) if instantes else None
+
+
+def _area_oficial_km2() -> float:
+    """A área do município nos metadados da malha do IBGE, para conferir a medida."""
+    try:
+        dados = json.loads((BRUTOS / "ibge_metadados.json").read_text(encoding="utf-8"))
+        dados = dados[0] if isinstance(dados, list) else dados
+        return float(dados["area"]["dimensao"])
+    except (FileNotFoundError, KeyError, IndexError, TypeError, ValueError):
+        return AREA_OFICIAL_KM2
+
+
+def _origens_das_areas(lista_areas: gpd.GeoDataFrame, extraido_em: str | None) -> list[dict]:
+    fontes = lista_areas["fonte"].str.replace(r"^(OpenStreetMap, way)/\d+$", r"\1", regex=True)
+    origens = []
+    for fonte, quantidade in fontes.value_counts(sort=False).items():
+        origem = {"fonte": fonte, "descricao": DESCRICAO_AREAS.get(fonte)}
+        if "OpenStreetMap" in fonte:
+            origem |= LICENCA_OSM | {"extraido_em": extraido_em}
+        origens.append(origem | {"quantidade": int(quantidade)})
+    origens.append({"fonte": "cadastro", "descricao": "Áreas desenhadas na interface."})
+    return origens
+
+
+def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoDataFrame) -> dict:
+    """O conteúdo de metadados.json, com as quantidades contadas nas próprias camadas."""
+    osm_locais = _extraido_em("osm_ensino.json", "osm_industria.json")
+    osm_areas = _extraido_em("osm_uso_do_solo.json", "osm_parques.json")
+    observacao = None
+    if osm_locais is None or osm_areas is None:
+        observacao = (
+            "A data da extração do OpenStreetMap não foi registrada nesta semente: o "
+            "timestamp_osm_base da Overpass não foi copiado dos dados brutos, que não são "
+            "versionados."
+        )
+    extraidos = [d for d in (osm_locais, osm_areas) if d is not None]
+    if extraidos and max(extraidos)[:10] > MONTADA_EM:
+        raise ValueError(
+            f"Os dados brutos são de {max(extraidos)[:10]}, depois de MONTADA_EM ({MONTADA_EM}): "
+            "atualize a constante com a data desta montagem."
+        )
+    por_fonte = lista_estabelecimentos["fonte"].value_counts()
+    do_osm = lista_estabelecimentos[lista_estabelecimentos["fonte"] == "OpenStreetMap"]
+    por_tipo = do_osm["tipo"].value_counts()
+    return {
+        "semente": {"montada_em": MONTADA_EM, "observacao": observacao},
+        "referencial": REFERENCIAL,
+        "camadas": [
+            {
+                "camada": "municipio",
+                "titulo": "Limite do município",
+                "aviso": (
+                    "Limite generalizado, publicado na escala 1:250.000: de perto, o traço é "
+                    "aproximado."
+                ),
+                "origens": [
+                    {
+                        "fonte": "IBGE, Malha Municipal 2022",
+                        "descricao": (
+                            "API de malhas v3 do IBGE, na qualidade máxima, com os limites de "
+                            "31/07/2022."
+                        ),
+                        "url": URL_MALHA,
+                        "periodo": "2022",
+                        "escala": "1:250.000",
+                        "datum": "SIRGAS 2000",
+                        "licenca": (
+                            "Dados públicos, com citação da fonte; licença formal a confirmar."
+                        ),
+                        "atribuicao": "IBGE",
+                        "quantidade": 1,
+                        "area_oficial_km2": _area_oficial_km2(),
+                    }
+                ],
+            },
+            {
+                "camada": "estabelecimentos",
+                "titulo": "Locais",
+                "origens": [
+                    {
+                        "fonte": "OpenStreetMap",
+                        "descricao": (
+                            f"{por_tipo.get('escola', 0)} escolas e "
+                            f"{por_tipo.get('industria', 0)} indústrias, pela Overpass API."
+                        ),
+                        **LICENCA_OSM,
+                        "extraido_em": osm_locais,
+                        "quantidade": int(por_fonte.get("OpenStreetMap", 0)),
+                    },
+                    {
+                        "fonte": "material de apoio, Figura 14",
+                        "descricao": "A Fatec Jacareí, na coordenada das notas de aula.",
+                        "quantidade": int(por_fonte.get("material de apoio, Figura 14", 0)),
+                    },
+                    {
+                        "fonte": "ilustrativa",
+                        "descricao": (
+                            "Residências em grade regular: o OpenStreetMap não mapeia as casas "
+                            "uma a uma."
+                        ),
+                        "quantidade": int(por_fonte.get("ilustrativa", 0)),
+                    },
+                ],
+            },
+            {
+                "camada": "areas",
+                "titulo": "Áreas",
+                "origens": _origens_das_areas(lista_areas, osm_areas),
+            },
+        ],
+    }
+
+
+def gravar_metadados(conteudo: dict) -> None:
+    texto = json.dumps(conteudo, ensure_ascii=False, indent=2)
+    (SEMENTE / "metadados.json").write_text(texto + "\n", encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     SEMENTE.mkdir(parents=True, exist_ok=True)
     u = municipio()
@@ -233,6 +402,7 @@ def main() -> None:
     gravar(u, "municipio")
     gravar(lista_areas, "areas")
     gravar(lista_estabelecimentos, "estabelecimentos")
+    gravar_metadados(metadados(lista_areas, lista_estabelecimentos))
     contagem = lista_estabelecimentos["tipo"].value_counts().to_dict()
     print(f"Semente em {SEMENTE}: {len(lista_areas)} áreas e {contagem} estabelecimentos.")
 

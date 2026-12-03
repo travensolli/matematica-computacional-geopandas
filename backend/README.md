@@ -29,12 +29,13 @@ No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na
 
 | Módulo                         | Responsabilidade                                                           |
 | ------------------------------ | -------------------------------------------------------------------------- |
-| `dominio/tipos.py`             | Tipos de estabelecimento e classes de área                                 |
+| `dominio/tipos.py`             | Tipos de local (`TipoEstabelecimento`) e classes de área                   |
 | `dominio/classificacao.py`     | A regra das classes sobre `set` do Python e o conjunto das partes de T     |
 | `geo/conjuntos.py`             | Pertinência, igualdade, inclusão, união, intersecção, diferenças e produto |
 | `geo/zoneamento.py`            | Classificação das áreas, consulta de ponto e sobreposições                 |
 | `geo/operacoes.py`             | Operações e relações entre duas áreas, e o resumo do produto cartesiano    |
-| `geo/medidas.py`, `geo/crs.py` | Área em km², medida em SIRGAS 2000 / UTM 23S                               |
+| `geo/medidas.py`, `geo/crs.py` | Área e perímetro medidos no elipsoide WGS 84 (`pyproj.Geod`)               |
+| `geo/rotulos.py`               | Ponto do rótulo: o mais afastado das bordas da parte visível de cada área  |
 | `geo/validacao.py`             | Nome, tipo, coordenada e polígono, com mensagens em português              |
 | `repositorio/camadas.py`       | Camadas em memória gravadas em GeoJSON, com escrita atômica e trava        |
 | `servicos/cadastro.py`         | Casos de uso do cadastro, incluindo a recusa de área igual a outra         |
@@ -43,14 +44,17 @@ No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na
 
 ## API
 
+Os locais (escolas, indústrias e residências) ficam em `/api/estabelecimentos`: rotas, chaves
+e o arquivo da camada mantêm o nome antigo até o PRJ.17.
+
 | Método        | Rota                                | Função                                                                          |
 | ------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
 | GET           | `/api/saude`                        | Verificação de funcionamento                                                    |
 | GET           | `/api/municipio`                    | O universo U, limite de Jacareí                                                 |
 | GET, POST     | `/api/areas`                        | Áreas já classificadas / cria `{nome, geometry}`                                |
 | PATCH, DELETE | `/api/areas/<id>`                   | Renomeia ou redesenha / exclui                                                  |
-| GET, POST     | `/api/estabelecimentos`             | Lista / cria `{nome, tipo, lat, lng}`                                           |
-| PATCH, DELETE | `/api/estabelecimentos/<id>`        | Edita ou move / exclui                                                          |
+| GET, POST     | `/api/estabelecimentos`             | Locais: lista / cria `{nome, tipo, lat, lng}`                                   |
+| PATCH, DELETE | `/api/estabelecimentos/<id>`        | Edita ou move / exclui um local                                                 |
 | GET           | `/api/consulta?lat=&lng=`           | Classes do ponto e áreas que o contêm                                           |
 | GET           | `/api/sobreposicoes`                | A ∩ B para cada par de áreas que se sobrepõem                                   |
 | GET           | `/api/conjuntos/operacao?a=&b=&op=` | `uniao`, `interseccao`, `diferenca`, `diferenca_inversa`, `diferenca_simetrica` |
@@ -58,9 +62,52 @@ No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na
 | GET           | `/api/conjuntos/produto`            | Pares de E × A e os que têm e ∈ a                                               |
 | GET           | `/api/conjuntos/partes`             | P(T) classificado pela regra real                                               |
 | GET           | `/api/teoria/trechos`               | Código-fonte das funções de conjuntos, para a tela Teoria                       |
+| GET           | `/api/metadados`                    | Fonte, data, escala e licença de cada camada, e o referencial dos cálculos      |
 
 Entrada recusada responde 422 e registro inexistente responde 404, sempre como
 `{erro, campo, detalhes}`.
+
+### Medidas e propriedades derivadas
+
+Cada área chega com propriedades calculadas a cada leitura e nunca gravadas no GeoJSON:
+
+| Propriedade                  | O que é                                                               |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `escolas`, `industrias`, ... | Quantos elementos de E(a) há de cada tipo; E(a) em `estabelecimentos` |
+| `tipos_presentes`, `classes` | T(a) e as classes que a regra dá a ele                                |
+| `area_m2`, `perimetro_m`     | Área (m²) e perímetro do contorno externo (m), com uma casa decimal   |
+| `area_km2`                   | A mesma área em km², com três casas, mantida por compatibilidade      |
+| `dentro_do_municipio`        | A ⊆ U contra o limite do município, ou `null` sem o limite            |
+| `ponto_do_rotulo`            | `[lng, lat]` onde escrever o nome da área no mapa                     |
+
+**Área geodésica.** Grau não é unidade de comprimento, e uma projeção de zona fixa só vale perto
+da zona. A área e o perímetro são medidos sobre o elipsoide WGS 84 com
+`pyproj.Geod.geometry_area_perimeter`, como o PostGIS faz com `geography`. Cada polígono é
+orientado antes (anel externo anti-horário), porque o `Geod` dá área negativa ao anel horário, e
+a precisão da grade aplicada no cadastro pode inverter o sentido do anel. Em Jacareí, a medida
+geodésica fica cerca de 0,056% acima da medida em SIRGAS 2000 / UTM 23S, e a do município
+(464,29 km²) fica a 0,003% da área oficial do IBGE (464,272 km²). O resultado das operações
+(`area_m2`, `area_km2`), as sobreposições (`area_m2`, arredondada ao m²) e o município
+(`area_m2`, `area_km2` com uma casa) são medidos da mesma forma. O UTM 23S ficou só para construir
+geometrias com distâncias em metros, como o buffer de 1 km da semente.
+
+**Ponto do rótulo.** O cálculo supõe que o mapa desenhe as áreas da maior para a menor
+(`area_m2` decrescente, `id` crescente no empate), cada uma cobrindo as anteriores; o mapa precisa
+seguir essa ordem para o rótulo cair na parte que se vê. O rótulo de uma área vai para o ponto mais
+afastado das bordas (`shapely.ops.polylabel`) da parte dela que fica à vista: a área menos a união
+das que são desenhadas por cima e a cruzam. Se essa parte se divide, vale a maior; se some, vale
+a área inteira. A longitude é escalada por cos φ antes do cálculo, para o "mais afastado" valer
+em metros. O ponto só é calculado nas rotas de `/api/areas`; a consulta de ponto não o usa. Na
+semente, os rótulos do Raio de 1 km, do Entorno da Fatec e do Parque da Cidade, que são
+aninhados, ficam a mais de 600 m um do outro.
+
+**Metadados.** `GET /api/metadados` devolve `dados/semente/metadados.json`, lido e validado uma
+vez, quando a aplicação é criada, sempre da pasta da semente (`ZONEAMENTO_SEMENTE`) e nunca do
+cadastro em uso. Sem o arquivo, a resposta é `{"semente": null, "referencial": null,
+"camadas": []}`. Cada camada lista as origens dos seus registros, com fonte, período, escala,
+datum, licença, atribuição, data da extração e quantidade, e o município traz o aviso de que o
+limite é generalizado (escala 1:250.000). Nesta semente, a data da extração do OpenStreetMap não
+foi registrada, e o arquivo diz isso em `semente.observacao`.
 
 ## Exemplos
 
@@ -106,8 +153,11 @@ curl -X POST http://127.0.0.1:5000/api/areas -H "content-type: application/json"
     "tipos_presentes": [],
     "classes": [],
     "estabelecimentos": [],
+    "area_m2": 11328.2,
     "area_km2": 0.011,
-    "dentro_do_municipio": true
+    "perimetro_m": 426.1,
+    "dentro_do_municipio": true,
+    "ponto_do_rotulo": [-45.9695, -23.3094592]
   },
   "geometry": { "type": "Polygon", "coordinates": ["…"] }
 }
@@ -145,6 +195,7 @@ curl "http://127.0.0.1:5000/api/conjuntos/relacoes?a=1&b=7"
   "b": { "id": 7, "nome": "Parque da Cidade" },
   "vazio": false,
   "geometria": { "type": "Polygon", "coordinates": ["…"] },
+  "area_m2": 36226.4,
   "area_km2": 0.036,
   "estabelecimentos": []
 }
@@ -163,6 +214,45 @@ curl "http://127.0.0.1:5000/api/conjuntos/relacoes?a=1&b=7"
 }
 ```
 
+**Metadados das camadas** (trecho):
+
+```bash
+curl http://127.0.0.1:5000/api/metadados
+```
+
+```json
+{
+  "semente": {
+    "montada_em": "2026-11-24",
+    "observacao": "A data da extração do OpenStreetMap não foi registrada nesta semente: …"
+  },
+  "referencial": {
+    "datum": "SIRGAS 2000 (IBGE) e WGS 84 (OpenStreetMap), tratados como equivalentes: …",
+    "medidas": "Área e perímetro medidos no elipsoide WGS 84 (pyproj.Geod).",
+    "exibicao": "Web Mercator (EPSG:3857), a projeção dos mapas de fundo.",
+    "…": "…"
+  },
+  "camadas": [
+    {
+      "camada": "municipio",
+      "titulo": "Limite do município",
+      "aviso": "Limite generalizado, publicado na escala 1:250.000: de perto, o traço é aproximado.",
+      "origens": [
+        {
+          "fonte": "IBGE, Malha Municipal 2022",
+          "periodo": "2022",
+          "escala": "1:250.000",
+          "datum": "SIRGAS 2000",
+          "area_oficial_km2": 464.272,
+          "…": "…"
+        }
+      ]
+    },
+    "…"
+  ]
+}
+```
+
 **Excluir** responde 204, sem corpo: `curl -X DELETE http://127.0.0.1:5000/api/areas/8`.
 
 ## Dados
@@ -172,6 +262,15 @@ uv run flask --app zoneamento semear --reset   # volta à semente (com o servido
 uv run python scripts/baixar_fontes.py         # IBGE e OpenStreetMap para dados/brutos/
 uv run python scripts/montar_semente.py        # remonta dados/semente/
 ```
+
+O `baixar_fontes.py` pede ao IBGE a malha municipal de 2022 com o período explícito, para o limite
+não mudar sozinho quando sair uma malha nova, e guarda os metadados dela. O `montar_semente.py`
+grava também `metadados.json`, com o `timestamp_osm_base` das respostas da Overpass como data da
+extração. A data da montagem é a constante `MONTADA_EM` do script, atualizada à mão a cada
+remontagem com dados novos: o script para se a Overpass trouxer uma data posterior a ela. O
+`municipio.geojson` é copiado para o cadastro em uso junto com as outras camadas: quem já tem o
+volume do Docker continua com o limite antigo depois de uma semente nova, até rodar
+`semear --reset`.
 
 ## Testes e qualidade
 

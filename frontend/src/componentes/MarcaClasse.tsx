@@ -1,23 +1,17 @@
 import type { Aparencia } from '../dominio/classes';
 import { juntarClasses } from '../utilitarios/classes';
-import { preenchimento } from './padroes-hachura';
-
-const CONTORNO: Record<Aparencia, string> = {
-  escolar: 'var(--escolar)',
-  industrial: 'var(--industrial)',
-  residencial: 'var(--residencial-traco)',
-  misto: 'var(--tinta)',
-  nenhuma: 'var(--sem-classe)',
-};
+import { contorno, preenchimento, preenchimentoMapa } from './padroes-hachura';
 
 export interface AmostraProps {
   aparencia: Aparencia;
   tamanho?: number;
   className?: string;
+  /** Na legenda do mapa: as hachuras e as cores do mapa, iguais ao desenho. */
+  noMapa?: boolean;
 }
 
 /** Amostra da hachura de uma classe, como num quadro de legenda de mapa. Decorativa. */
-export function Amostra({ aparencia, tamanho = 18, className }: AmostraProps) {
+export function Amostra({ aparencia, tamanho = 18, className, noMapa = false }: AmostraProps) {
   return (
     <svg
       aria-hidden="true"
@@ -33,8 +27,8 @@ export function Amostra({ aparencia, tamanho = 18, className }: AmostraProps) {
         width="16"
         height="16"
         rx="2"
-        fill={preenchimento(aparencia)}
-        stroke={CONTORNO[aparencia]}
+        fill={noMapa ? preenchimentoMapa(aparencia) : preenchimento(aparencia)}
+        stroke={contorno(aparencia, noMapa)}
         strokeWidth="1.5"
         strokeDasharray={aparencia === 'nenhuma' ? '3 2' : undefined}
       />

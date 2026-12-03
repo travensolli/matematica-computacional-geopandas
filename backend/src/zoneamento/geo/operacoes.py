@@ -9,7 +9,7 @@ from shapely.geometry import mapping
 from zoneamento.dominio.erros import ErroValidacao, NaoEncontrado
 from zoneamento.geo import conjuntos
 from zoneamento.geo.crs import CRS_GEOGRAFICO
-from zoneamento.geo.medidas import area_km2
+from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_e_perimetro
 
 Operacao = Callable[[gpd.GeoDataFrame, gpd.GeoDataFrame], gpd.GeoDataFrame]
 
@@ -48,6 +48,7 @@ def operar(
     pedacos = OPERACOES[operacao](a, b)
     geometria = pedacos.geometry.union_all() if len(pedacos) else None
     vazio = geometria is None or geometria.is_empty
+    area = 0.0 if vazio else area_e_perimetro(geometria)[0]
 
     dentro: list[int] = []
     if not vazio and len(estabelecimentos):
@@ -63,9 +64,8 @@ def operar(
         "b": _identificar(b),
         "vazio": vazio,
         "geometria": None if vazio else mapping(geometria),
-        "area_km2": 0.0
-        if vazio
-        else float(area_km2(gpd.GeoSeries([geometria], crs=CRS_GEOGRAFICO)).iloc[0]),
+        "area_m2": round(area, 1),
+        "area_km2": round(area / METROS_QUADRADOS_POR_KM2, 3),
         "estabelecimentos": dentro,
     }
 

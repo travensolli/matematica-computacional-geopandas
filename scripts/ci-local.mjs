@@ -44,6 +44,7 @@ passo(
   'backend: ruff',
   'uv run --locked --directory backend ruff check . && uv run --locked --directory backend ruff format --check .',
 );
+passo('backend: tipos', 'uv run --locked --directory backend mypy');
 passo('backend: pytest', 'uv run --locked --directory backend pytest -q');
 passo('frontend: lint', 'pnpm lint');
 passo('prettier', 'pnpm format:check');

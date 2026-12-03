@@ -38,18 +38,23 @@ def sincronizar(caminho: Path) -> None:
         os.close(descritor)
 
 
-def sincronizar_diretorio(diretorio: Path) -> None:
-    """Grava a entrada do diretório (o nome novo do arquivo). Só existe em POSIX."""
-    if sys.platform == "win32":
-        return
-    descritor = os.open(diretorio, os.O_RDONLY)
-    try:
-        os.fsync(descritor)
-    finally:
-        os.close(descritor)
+if sys.platform == "win32":
+
+    def sincronizar_diretorio(diretorio: Path) -> None:
+        """No Windows, não há como abrir um diretório para o `fsync`: o NTFS grava o nome."""
+
+else:
+
+    def sincronizar_diretorio(diretorio: Path) -> None:
+        """Grava a entrada do diretório (o nome novo do arquivo), como pede o POSIX."""
+        descritor = os.open(diretorio, os.O_RDONLY)
+        try:
+            os.fsync(descritor)
+        finally:
+            os.close(descritor)
 
 
-def substituir(destino: Path, escrever: Callable[[Path], None], *, com_copia: bool) -> None:
+def substituir(destino: Path, escrever: Callable[[Path], object], *, com_copia: bool) -> None:
     """Grava `destino` por meio de `escrever(temporario)`, sem deixar meio arquivo no disco.
 
     Com `com_copia`, a versão anterior de `destino` vai antes para `destino.bak`, também de forma

@@ -291,7 +291,7 @@ class RepositorioGeo:
         with self._em_uso():
             atual = self._camadas[camada]
             novo_id = self._meta.ultimo_id.get(camada, 0) + 1
-            linha = {c: None for c in atual.columns if c != atual.geometry.name}
+            linha: dict[str, Any] = {c: None for c in atual.columns if c != atual.geometry.name}
             linha.update(atributos, id=novo_id, criado_em=_agora())
             self._gravar(camada, _com_linha(atual, linha, geometria), ultimo_id=novo_id)
             return self._registro(camada, novo_id)
@@ -385,7 +385,7 @@ class RepositorioGeo:
             raise RepositorioIndisponivel(f"{caminho} não pôde ser lido ({erro}).") from erro
         meta = _ler_meta(self.diretorio / ARQUIVO_META) or Meta()
         # O maior id gravado vale mais que o contador: cobre o diretório sem meta.json.
-        ultimo = {
+        ultimo: dict[str, int] = {
             camada: max(meta.ultimo_id.get(camada, 0), _maior_id(gdf))
             for camada, gdf in self._camadas.items()
         }

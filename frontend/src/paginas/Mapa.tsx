@@ -72,7 +72,7 @@ function SecaoRecolhivel({ titulo, children }: { titulo: string; children: React
       <summary className="flex min-h-toque cursor-pointer list-none items-center gap-1.5 rounded-controle text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
-          className="size-4 transition-transform duration-150 group-open:rotate-90"
+          className="size-4 transition-transform duration-(--duracao-curta) group-open:rotate-90"
         />
         {titulo}
       </summary>
@@ -242,7 +242,7 @@ export default function PaginaMapa() {
       resumo={resumo}
       anuncio={anuncio}
       mapa={
-        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-(--z-sobre-o-mapa)">
           <MapaZoneamento
             rotulo="Mapa de Jacareí com as áreas cadastradas"
             areas={listaAreas}

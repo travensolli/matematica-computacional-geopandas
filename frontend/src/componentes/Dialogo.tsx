@@ -63,7 +63,7 @@ export function Dialogo({ aberto, aoFechar, titulo, descricao, children, acoes }
 
   return createPortal(
     <div
-      className="animar-fundo fixed inset-0 z-[2000] flex items-end justify-center bg-[rgb(16_25_35/0.55)] sm:items-center sm:p-4"
+      className="animar-fundo fixed inset-0 z-(--z-dialogo) flex items-end justify-center bg-[rgb(16_25_35/0.55)] sm:items-center sm:p-4"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) aoFechar();
       }}

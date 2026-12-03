@@ -22,7 +22,7 @@ export function TrechoCodigo({ nomes, trechos, carregando, erro }: TrechoCodigoP
       <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-painel px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
-          className="size-4 transition-transform duration-150 group-open:rotate-90"
+          className="size-4 transition-transform duration-(--duracao-curta) group-open:rotate-90"
         />
         <Code2 aria-hidden="true" className="size-4" />
         Código executado no backend

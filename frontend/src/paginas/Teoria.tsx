@@ -45,7 +45,7 @@ export function PaginaTeoria() {
         className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:py-16"
       >
         <div>
-          <h1 id="titulo-teoria" className="text-4xl leading-[1.05] font-bold sm:text-5xl">
+          <h1 id="titulo-teoria" className="text-titulo font-bold">
             Cada área do mapa é um conjunto.
           </h1>
           <p className="prosa mt-5 text-lg">
@@ -67,7 +67,7 @@ export function PaginaTeoria() {
       </section>
 
       <section aria-labelledby="titulo-regra" className="border-t-2 border-tinta py-10">
-        <h2 id="titulo-regra" className="text-2xl font-bold">
+        <h2 id="titulo-regra" className="text-secao font-bold">
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">
@@ -122,7 +122,7 @@ export function PaginaTeoria() {
       </section>
 
       <section aria-labelledby="titulo-material" className="border-t-2 border-tinta pt-10">
-        <h2 id="titulo-material" className="text-2xl font-bold">
+        <h2 id="titulo-material" className="text-secao font-bold">
           Do material ao sistema
         </h2>
         <p className="prosa mt-3">

@@ -75,7 +75,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
       {createPortal(
         <div
           aria-live="polite"
-          className="regiao-avisos pointer-events-none fixed inset-x-0 bottom-4 z-[1500] flex flex-col items-center gap-2 px-4"
+          className="regiao-avisos pointer-events-none fixed inset-x-0 bottom-4 z-(--z-avisos) flex flex-col items-center gap-2 px-4"
         >
           {avisos.map((aviso) => (
             <ItemAviso key={aviso.id} aviso={aviso} aoFechar={fechar} />

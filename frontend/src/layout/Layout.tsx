@@ -39,11 +39,11 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#conteudo"
-        className="sr-only z-[3000] rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only z-(--z-atalho) rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         Ir para o conteúdo
       </a>
-      <header className="sticky top-0 z-[1200] h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-(--z-cabecalho) h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-full max-w-[90rem] items-center gap-2 sm:gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
           <Link
             to="/"
@@ -61,10 +61,10 @@ export function Layout() {
                     end={para === '/'}
                     className={({ isActive }) =>
                       juntarClasses(
-                        'relative flex min-h-toque items-center gap-1.5 rounded-controle px-2 text-sm sm:px-2.5 no-underline transition-colors duration-150 ease-suave',
+                        'relative flex min-h-toque items-center gap-1.5 rounded-controle px-2 text-sm sm:px-2.5 no-underline transition-colors duration-(--duracao-curta) ease-suave',
                         isActive
-                          ? 'font-bold text-tinta after:absolute after:inset-x-2 after:-bottom-[0.7rem] after:h-[3px] after:rounded-full after:bg-tinta'
-                          : 'text-tinta-suave hover:bg-superficie-suave hover:text-tinta',
+                          ? 'font-bold text-tinta after:absolute after:inset-x-2 after:-bottom-[0.7rem] after:h-[3px] after:rounded-full after:bg-tinta forced-colors:after:bg-[CanvasText]'
+                          : 'text-tinta-suave hover:bg-superficie-suave hover:text-tinta active:bg-linha',
                       )
                     }
                   >

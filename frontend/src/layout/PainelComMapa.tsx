@@ -32,7 +32,7 @@ const NOME_PARADA: Record<Parada, string> = {
 const LIMIAR_ARRASTE = 6;
 
 const ATALHO =
-  'sr-only z-[1150] rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:left-2';
+  'sr-only z-(--z-atalho-do-mapa) rounded-controle bg-superficie px-3 py-2 font-semibold shadow-flutuante focus:not-sr-only focus:absolute focus:left-2';
 
 type Foco = 'barra' | 'mapa' | 'painel';
 
@@ -227,7 +227,7 @@ export function PainelComMapa({
           <div ref={barra} className="pcm-barra" onPointerDown={aoApertar}>
             <span
               aria-hidden="true"
-              className="mx-auto mt-1.5 block h-1 w-9 rounded-full bg-linha-forte"
+              className="mx-auto mt-1.5 block h-1 w-9 rounded-full bg-linha-forte forced-colors:bg-[CanvasText]"
             />
             <div className="flex items-center gap-1 px-2 pb-1">
               <button
@@ -244,7 +244,7 @@ export function PainelComMapa({
                 <ChevronUp
                   aria-hidden="true"
                   className={juntarClasses(
-                    'size-5 shrink-0 transition-transform duration-150 ease-suave',
+                    'size-5 shrink-0 transition-transform duration-(--duracao-curta) ease-suave',
                     parada !== 'espiar' && 'rotate-180',
                   )}
                 />

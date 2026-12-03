@@ -101,7 +101,7 @@
 
 /* Movimento só em resposta a uma ação: um resultado que acabou de chegar. */
 @utility animar-surgir {
-  animation: surgir 180ms var(--ease-suave) both;
+  animation: surgir var(--duracao-media) var(--ease-suave) both;
 }
 
 @keyframes surgir-fundo {
@@ -111,7 +111,7 @@
 }
 
 @utility animar-fundo {
-  animation: surgir-fundo 150ms var(--ease-suave) both;
+  animation: surgir-fundo var(--duracao-curta) var(--ease-suave) both;
 }
 
 /* Bordas do aparelho (viewport-fit=cover): o fundo vai até a borda, e o conteúdo fica fora do
@@ -179,7 +179,7 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   .pcm-painel {
     grid-area: painel;
     position: relative;
-    z-index: 1;
+    z-index: var(--z-painel);
     display: flex;
     flex-direction: column;
     min-height: 0;

@@ -100,6 +100,25 @@
   --altura-cabecalho: calc(3.5rem + env(safe-area-inset-top));
 }
 
+/* Camadas, de baixo para cima. A região do mapa isola as suas: dentro dela, acima dos painéis e
+   controles do Leaflet (de 400 a 1000), ficam a falha do mapa e o atalho "Voltar ao painel". */
+:root {
+  --z-painel: 1;
+  --z-sobre-o-mapa: 1100;
+  --z-atalho-do-mapa: 1150;
+  --z-cabecalho: 1200;
+  --z-avisos: 1500;
+  --z-dialogo: 2000;
+  --z-atalho: 3000;
+}
+
+/* Durações: curta para mudanças de estado (cor ao passar o ponteiro, giro de um ícone), média
+   para o que surge. Com movimento reduzido, global.css as anula. */
+:root {
+  --duracao-curta: 150ms;
+  --duracao-media: 180ms;
+}
+
 @theme inline {
   /* Fontes servidas pelo próprio app, sem depender de serviço externo. Os blocos do mapa base, ao
      contrário, vêm da internet. */
@@ -147,6 +166,13 @@
 
   --spacing-toque: var(--alvo);
   --spacing-toque-g: var(--alvo-g);
+
+  /* Títulos da Teoria, fluidos: crescem com a largura da tela, do celular ao desktop, sem salto
+     de um tamanho para outro. A parte em rem acompanha o zoom do navegador. */
+  --text-titulo: clamp(2.25rem, 1.6rem + 2.8vw, 3rem);
+  --text-titulo--line-height: 1.05;
+  --text-secao: clamp(1.375rem, 1.25rem + 0.6vw, 1.5rem);
+  --text-secao--line-height: 1.25;
 
   --leading-dados: 1.3;
   --leading-interface: 1.45;

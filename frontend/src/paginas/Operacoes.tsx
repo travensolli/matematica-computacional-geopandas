@@ -90,7 +90,7 @@ export default function PaginaOperacoes() {
       resumo={anuncio ? <span className="line-clamp-2">{anuncio}</span> : null}
       anuncio={anuncio}
       mapa={
-        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-(--z-sobre-o-mapa)">
           <MapaOperacao
             areaA={areaA}
             areaB={areaB}

@@ -87,10 +87,11 @@ export function SeletorSegmentado<T extends string>({
               onClick={() => aoMudar(opcao.valor)}
               onKeyDown={(evento) => aoTeclar(evento, indice)}
               className={juntarClasses(
-                'flex min-h-toque flex-auto items-center justify-center gap-1.5 rounded-controle px-2 text-sm whitespace-nowrap transition-colors duration-150 ease-suave',
+                'flex min-h-toque flex-auto items-center justify-center gap-1.5 rounded-controle px-2 text-sm whitespace-nowrap transition-colors duration-(--duracao-curta) ease-suave',
                 marcada
-                  ? 'bg-acao font-bold text-acao-contraste'
-                  : 'text-tinta-suave hover:bg-superficie hover:text-tinta',
+                  ? /* Com cores forçadas, o fundo escuro vira o do sistema: o realce marca a escolha. */
+                    'bg-acao font-bold text-acao-contraste forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
+                  : 'text-tinta-suave hover:bg-superficie hover:text-tinta active:bg-linha',
               )}
             >
               {Icone ? <Icone aria-hidden="true" className="size-4 shrink-0" /> : null}

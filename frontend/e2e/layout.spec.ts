@@ -167,3 +167,65 @@ test('a 320 px, nenhum segmento corta o rótulo, e as operações dizem o nome',
     await expect(operacao.getByRole('radio', { name: nome, exact: true })).toContainText(nome);
   }
 });
+
+test.describe('com cores forçadas, como no alto contraste do Windows', () => {
+  test.use({ forcedColors: 'active' });
+
+  test('o segmento escolhido e a tela atual continuam marcados', async ({ page }) => {
+    await abrirMapa(page);
+    const fundo = (alvo: Locator, pseudo?: string) =>
+      alvo.evaluate((el, p) => getComputedStyle(el, p).backgroundColor, pseudo ?? null);
+    const grupo = page.getByRole('radiogroup', { name: 'O que fazer no mapa' });
+    expect(await fundo(grupo.getByRole('radio', { name: 'Consultar' }))).not.toBe(
+      await fundo(grupo),
+    );
+    const atual = page.getByRole('navigation', { name: 'Principal' }).getByRole('link', {
+      name: 'Mapa',
+    });
+    expect(await fundo(atual, '::after')).not.toBe(await fundo(page.getByRole('banner')));
+  });
+});
+
+test('o título da Teoria cresce aos poucos com a largura, sem salto', async ({ page }) => {
+  const tamanho = async (largura: number) => {
+    await page.setViewportSize({ width: largura, height: 800 });
+    await page.goto('/');
+    return page
+      .getByRole('heading', { level: 1 })
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  };
+  const estreito = await tamanho(320);
+  const medio = await tamanho(520);
+  const largo = await tamanho(1366);
+  expect(medio).toBeGreaterThan(estreito);
+  expect(largo).toBeGreaterThan(medio);
+});
+
+test('botões e segmentos respondem ao toque enquanto pressionados', async ({ page }) => {
+  await abrirMapa(page);
+  /* Solta o botão do mouse longe do controle: sem clique, nada muda na tela entre uma medida e
+     outra. */
+  const soltarLonge = async () => {
+    const cabecalho = (await page.getByRole('banner').boundingBox())!;
+    await page.mouse.move(cabecalho.x + cabecalho.width / 2, cabecalho.y + 4);
+    await page.mouse.up();
+  };
+
+  await page.getByText('Consultar por coordenadas').click();
+  const botao = page.getByRole('button', { name: 'Usar o centro do mapa' });
+  await botao.hover();
+  await page.mouse.down();
+  await expect.poll(() => botao.evaluate((el) => getComputedStyle(el).scale)).not.toBe('none');
+  await soltarLonge();
+
+  // No toque não há hover: o que muda ao pressionar é o que o dedo vê.
+  const segmento = page.getByRole('radio', { name: 'Nova área' });
+  const fundo = () => segmento.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await segmento.hover();
+  const soPorCima = await fundo();
+  await page.mouse.down();
+  // A cor muda com transição: espera ela sair do valor de antes.
+  await expect.poll(fundo).not.toBe(soPorCima);
+  await soltarLonge();
+  await expect(segmento).toHaveAttribute('aria-checked', 'false');
+});

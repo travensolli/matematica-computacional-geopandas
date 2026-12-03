@@ -713,3 +713,23 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** merges seguidos em `develop` rodam em paralelo, cada um até o fim. Um job novo
   sem `timeout-minutes` reprova o CI: o `backend-minimo` da frente da API precisa ganhar o dele no
   merge.
+
+## 2026-12-03: Commits do Dependabot conferidos pelo commitlint, com folga estreita
+
+- **Contexto:** a entrada "Dependências vigiadas" fez o commitlint ignorar toda mensagem com a
+  linha `Signed-off-by: dependabot[bot] <support@github.com>`. Como a decisão vinha só do texto,
+  qualquer commit com essa linha passava sem checagem nenhuma, no gancho e no CI.
+- **Decisão:** o `ignores` sai do `commitlint.config.js`. A mensagem com cabeçalho de atualização
+  (`tipo(escopo): bump ...`) cujo último parágrafo é exatamente a assinatura do Dependabot ganha
+  folga só em três regras locais: cabeçalho de até 100 colunas (o título de uma atualização
+  agrupada passa de 72), linhas do corpo sem limite e a assinatura aceita como rodapé. Tipo,
+  escopo, assunto em minúscula e ponto final continuam valendo para ela. As regras
+  `header-max-length` e `body-max-line-length` do config-conventional dão lugar às locais, com os
+  mesmos 72 e a mesma exceção para linhas com endereço. O `scripts/commitlint.test.mjs` passa
+  pelo commitlint uma mensagem no formato do Dependabot para cada prefixo do `dependabot.yml` e
+  as mensagens forjadas com a assinatura.
+- **Alternativas descartadas:** pular o commitlint no CI quando o autor é o Dependabot: no push
+  para `develop` depois do merge quem dispara é quem mesclou, o intervalo traz os commits do bot
+  e o autor de um commit também se escreve à mão; e o gancho local não saberia distinguir.
+- **Consequência:** quem forjar a assinatura num commit comum ganha no máximo um cabeçalho de 100
+  colunas e linhas longas no corpo, e só se o assunto começar com `bump`.

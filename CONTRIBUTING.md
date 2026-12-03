@@ -18,7 +18,8 @@ Nomes em minúsculas, com hífens. Os escopos são os mesmos dos commits: `geo`,
 
 O Dependabot abre, toda segunda-feira, pull requests de `dependabot/*` para `develop` com as
 dependências atualizadas, agrupadas ([`.github/dependabot.yml`](.github/dependabot.yml)). O CI
-aceita essa origem, e o commitlint ignora os commits dele, que trazem as notas de versão no corpo.
+aceita essa origem. O commitlint confere os commits dele como os outros, com folga só no tamanho
+do cabeçalho e das linhas e na assinatura `Signed-off-by` do fim.
 Revise e mescle como qualquer outro pull request.
 
 ## Commits

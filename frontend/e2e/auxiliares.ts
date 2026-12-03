@@ -107,3 +107,30 @@ export async function esperarParado(poligono: Locator) {
 /** Aviso que contém o texto, entre os avisos de sucesso. */
 export const aviso = (pagina: Page, texto: string | RegExp) =>
   pagina.getByRole('status').filter({ hasText: texto });
+
+/**
+ * Espera o mapa parar de se mover: o deslocamento pelas setas e o enquadramento são animados. A
+ * leitura de coordenadas do centro para de mudar quando o mapa para; o mouse fica fora do mapa.
+ */
+export async function esperarMapaParado(pagina: Page) {
+  await pagina.mouse.move(0, 0);
+  const leitura = pagina.locator('.coordenadas-valor');
+  let anterior = '';
+  await expect
+    .poll(
+      async () => {
+        const atual = (await leitura.textContent()) ?? '';
+        const parado = atual !== '' && atual === anterior;
+        anterior = atual;
+        return parado;
+      },
+      { intervals: [150, 150, 250, 400] },
+    )
+    .toBe(true);
+}
+
+/** O id da área escolhida, lido do parâmetro `area` da URL. */
+export function areaDaUrl(pagina: Page): number | null {
+  const valor = new URL(pagina.url()).searchParams.get('area');
+  return valor ? Number(valor) : null;
+}

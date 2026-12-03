@@ -29,6 +29,8 @@ test('desenha uma área, salva e exclui com confirmação', ALTERA_CADASTRO, asy
   ).toBeVisible();
   await clicarNoMapa(page, 0.62, 0.78);
   await expect(page.getByText('Polígono fechado com 4 vértices.')).toBeVisible();
+  // A medida acompanha o desenho, na unidade da lista de áreas.
+  await expect(page.locator('dt', { hasText: /^Área$/ })).toBeVisible();
 
   await page.getByLabel('Nome da área').fill('Área do teste e2e');
   await page.getByRole('button', { name: 'Salvar área' }).click();
@@ -38,12 +40,17 @@ test('desenha uma área, salva e exclui com confirmação', ALTERA_CADASTRO, asy
   await (await acaoDaArea(page, 'Excluir', 'Área do teste e2e')).click();
   const dialogo = page.getByRole('dialog', { name: 'Excluir a área “Área do teste e2e”?' });
   await expect(dialogo).toBeVisible();
+  await expect(dialogo).toContainText('“Desfazer exclusão” a traz de volta');
   await dialogo.getByRole('button', { name: 'Excluir área' }).click();
-  await expect(aviso(page, 'Área excluída: “Área do teste e2e”.')).toBeVisible();
+  // Sem aviso que some sozinho: uma faixa sem prazo, com o foco em "Desfazer exclusão".
+  const faixa = page.getByRole('group', { name: '“Área do teste e2e” foi excluída.' });
+  await expect(faixa.getByRole('button', { name: 'Desfazer exclusão' })).toBeFocused();
   await expect(page.getByRole('button', { name: /^Área do teste e2e/ })).toHaveCount(0);
+  await faixa.getByRole('button', { name: 'Dispensar' }).click();
+  await expect(faixa).toHaveCount(0);
 });
 
-test('Esc só recomeça o desenho com o foco no mapa', async ({ page }) => {
+test('Esc só pede para recomeçar o desenho com o foco no mapa', async ({ page }) => {
   await abrirMapa(page);
   await ocultarLocais(page);
   await page.getByRole('radio', { name: 'Nova área' }).click();
@@ -58,9 +65,31 @@ test('Esc só recomeça o desenho com o foco no mapa', async ({ page }) => {
   await clicarNoMapa(page, 0.62, 0.55, 100, 70);
   await expect(page.getByText(/^3 vértices marcados/)).toBeVisible();
 
-  // Com o foco no mapa, que o clique de cada vértice já dá, o Esc recomeça.
+  /* Com o foco no mapa, que o clique de cada vértice já dá, o Esc recomeça. Com três vértices,
+     ele pergunta antes: o desenho não se perde com uma tecla. */
   await page.keyboard.press('Escape');
+  const dialogo = page.getByRole('dialog', { name: 'Recomeçar o desenho?' });
+  await dialogo.getByRole('button', { name: 'Continuar desenhando' }).click();
+  await expect(page.getByText(/^3 vértices marcados/)).toBeVisible();
+  // O diálogo devolve o foco ao mapa, e o Esc de novo confirma.
+  await page.keyboard.press('Escape');
+  await dialogo.getByRole('button', { name: 'Recomeçar desenho' }).click();
   await expect(page.getByText('Nenhum vértice marcado.')).toBeVisible();
+});
+
+test('trocar de modo no meio do desenho não o apaga', async ({ page }) => {
+  await abrirMapa(page);
+  await ocultarLocais(page);
+  await page.getByRole('radio', { name: 'Nova área' }).click();
+  await clicarNoMapa(page, 0.62, 0.55);
+  await clicarNoMapa(page, 0.62, 0.55, 90, -10);
+  await expect(page.getByText(/^2 vértices marcados/)).toBeVisible();
+  // Pelas setas do grupo de rádios, como quem usa o teclado.
+  await page.getByRole('radio', { name: 'Nova área' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Novo local' })).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText(/^2 vértices marcados/)).toBeVisible();
 });
 
 test('a falha ao excluir aparece dentro do diálogo', async ({ page }) => {
@@ -128,7 +157,7 @@ test(
 
     const fogaca = page.locator('path.area-5');
     await clicarNoPoligono(page, fogaca, FOGACA, { lat: -23.3189, lng: -45.9861 });
-    await expect(page.getByText(/^Localização: -23,31/)).toBeVisible();
+    await expect(page.getByLabel('Latitude')).toHaveValue(/^-23,31/);
     await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('Escola do teste e2e');
     await page.getByRole('button', { name: 'Salvar local' }).click();
     await expect(
@@ -142,8 +171,11 @@ test(
     await page.getByLabel('Buscar pelo nome').fill('escola do teste');
     await page.getByRole('button', { name: 'Excluir Escola do teste e2e' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Excluir local' }).click();
+    // A faixa de "Desfazer exclusão" diz também quem mudou de classe.
     await expect(
-      aviso(page, 'Residencial Fogaça passou de escolar para residencial'),
+      page.getByRole('group', {
+        name: '“Escola do teste e2e” foi excluído. Residencial Fogaça passou de escolar para residencial.',
+      }),
     ).toBeVisible();
   },
 );

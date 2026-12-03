@@ -777,9 +777,8 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 .marcador-industria {
   border-radius: 3px;
 }
+/* O losango tem o mesmo lado do círculo e do quadrado em cada zoom (LADO_MARCADOR, estilos.ts). */
 .marcador-residencia {
-  width: 17px;
-  height: 17px;
   border-radius: 2px;
   rotate: 45deg;
 }
@@ -793,20 +792,12 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   height: 10px;
   border-width: 1.5px;
 }
-:is([data-faixa='regiao'], [data-faixa='cidade']) .leaflet-marker-pane .marcador-residencia {
-  width: 9px;
-  height: 9px;
-}
 :is([data-faixa='regiao'], [data-faixa='cidade']) .leaflet-marker-pane .marcador-local svg {
   display: none;
 }
 [data-faixa='rua'] .leaflet-marker-pane .marcador-local {
   width: 22px;
   height: 22px;
-}
-[data-faixa='rua'] .leaflet-marker-pane .marcador-residencia {
-  width: 19px;
-  height: 19px;
 }
 /* O mesmo local destacado na lista do painel: maior e com anel duplo, em qualquer zoom. */
 .leaflet-container .marcador-local.destacado {

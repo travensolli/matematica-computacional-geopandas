@@ -1,16 +1,17 @@
 import L from 'leaflet';
-import { caminhosDoIcone } from './estilos';
+import { caminhosDoIcone, LADO_MARCADOR } from './estilos';
 import { faixaDoZoom } from './generalizacao';
 
 /*
  * O símbolo da residência desenhado no canvas, igual ao marcador HTML de escola e indústria
- * (global.css, .marcador-residencia): losango na cor da classe, borda de halo e o ícone da casa,
- * com o mesmo tamanho em cada faixa de zoom. As residências são milhares (Overture Maps): um
- * marcador HTML para cada uma travaria o mapa, e o canvas desenha todas num elemento só.
+ * (global.css, .marcador-local): losango na cor da classe, borda de halo e o ícone da casa,
+ * com o mesmo lado do círculo da escola e do quadrado da indústria em cada faixa de zoom. As
+ * residências são milhares (Overture Maps): um marcador HTML para cada uma travaria o mapa, e
+ * o canvas desenha todas num elemento só.
  */
 
 /** Lado do losango e borda, por faixa de zoom, como no CSS do marcador. */
-const LADO = { regiao: 9, cidade: 9, bairro: 17, rua: 19 } as const;
+const LADO = LADO_MARCADOR;
 const BORDA = { regiao: 1.5, cidade: 1.5, bairro: 2, rua: 2 } as const;
 /** O destacado cresce como o marcador HTML (scale 1.35) e ganha o anel duplo. */
 const ESCALA_DESTAQUE = 1.35;

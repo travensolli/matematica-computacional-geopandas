@@ -308,6 +308,13 @@ test('as residências do Overture Maps abrem desligadas e ligam pela legenda', a
   const residencias = legenda.getByRole('checkbox', { name: /^Residência/ });
   await expect(residencias).not.toBeChecked();
   await expect(legenda.getByText('construções do Overture Maps')).toBeVisible();
+  // O losango da residência tem o lado do círculo da escola e do quadrado da indústria.
+  const lado = (tipo: string) =>
+    legenda
+      .locator(`.simbolo-local .marcador-${tipo}`)
+      .evaluate((simbolo) => getComputedStyle(simbolo).width);
+  expect(await lado('residencia')).toBe(await lado('escola'));
+  expect(await lado('residencia')).toBe(await lado('industria'));
 
   await residencias.check();
   // Milhares de residências viram pontos no canvas, não marcadores HTML.

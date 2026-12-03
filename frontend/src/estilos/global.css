@@ -114,6 +114,17 @@
   animation: surgir-fundo 150ms var(--ease-suave) both;
 }
 
+/* Bordas do aparelho (viewport-fit=cover): o fundo vai até a borda, e o conteúdo fica fora do
+   entalhe e da barra de gestos. As telas com mapa cuidam das próprias bordas (abaixo); as outras
+   recuam o conteúdo inteiro. */
+main:not(:has(.painel-com-mapa)) {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.regiao-avisos {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
 /* Avisos embaixo e ao centro. Com o painel ao lado do mapa, o centro é o do mapa, para o aviso
    não cobrir a lista do painel. Na folha, o painel ocupa a parte de baixo da tela: os avisos
    descem do alto, sobre o mapa. */
@@ -176,13 +187,17 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   }
   [data-forma='lado'] > .pcm-painel {
     border-right: 1px solid var(--color-linha);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
   }
   [data-forma='folha'] > .pcm-painel {
     border-top: 1px solid var(--color-linha);
     box-shadow: 0 -4px 16px rgb(16 25 35 / 0.12);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   [data-forma='pilha'] > .pcm-painel {
     border-bottom: 1px solid var(--color-linha);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   /* Posicionado: os textos só para leitor de tela (sr-only) são absolutos e, sem um ancestral
      posicionado dentro da área que rola, escapam do recorte e esticam a página. */
@@ -219,6 +234,19 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   [data-forma='pilha'] > .pcm-mapa {
     flex: none;
     height: max(15rem, calc(100dvh - 2rem));
+  }
+  /* O mapa vai até a borda do aparelho; os controles dele recuam das áreas seguras nas bordas
+     que o mapa toca: a direita sempre, a esquerda sem o painel ao lado, embaixo sem a folha. */
+  .pcm-mapa .leaflet-right {
+    right: env(safe-area-inset-right);
+  }
+  [data-forma='folha'] .leaflet-left,
+  [data-forma='pilha'] .leaflet-left {
+    left: env(safe-area-inset-left);
+  }
+  [data-forma='lado'] .leaflet-bottom,
+  [data-forma='pilha'] .leaflet-bottom {
+    bottom: env(safe-area-inset-bottom);
   }
 }
 

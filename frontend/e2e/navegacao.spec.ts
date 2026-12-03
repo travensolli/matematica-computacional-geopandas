@@ -36,3 +36,21 @@ test('um endereço que não existe tem uma página própria', async ({ page }) =
   await page.getByRole('link', { name: 'Ir para a Teoria' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test('a barra do navegador acompanha o tema, também ao recarregar', async ({ page }) => {
+  await page.goto('/');
+  const cor = page.locator('meta[name="theme-color"]');
+  await expect(cor).toHaveAttribute('content', '#ffffff');
+  await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+  await expect(cor).toHaveAttribute('content', '#16222e');
+  await page.reload();
+  await expect(cor).toHaveAttribute('content', '#16222e');
+});
+
+test('a página vai até a borda do aparelho', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    'content',
+    /viewport-fit=cover/,
+  );
+});

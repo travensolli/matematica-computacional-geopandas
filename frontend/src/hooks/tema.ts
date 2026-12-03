@@ -43,9 +43,15 @@ function temEscolhaGuardada(): boolean {
   }
 }
 
+/** Cor da barra do navegador, a do cabeçalho em cada tema. Os mesmos valores estão em index.html. */
+export const COR_DO_NAVEGADOR: Record<Tema, string> = { claro: '#ffffff', escuro: '#16222e' };
+
 /** Aplica o tema no documento e avisa quem estiver ouvindo. */
 export function aplicarTema(tema: Tema, persistir = true): void {
   document.documentElement.classList.toggle(CLASSE_ESCURO, tema === 'escuro');
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', COR_DO_NAVEGADOR[tema]);
   if (persistir) guardar(tema);
   avisar();
 }

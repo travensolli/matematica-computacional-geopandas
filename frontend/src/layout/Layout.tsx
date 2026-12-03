@@ -43,8 +43,8 @@ export function Layout() {
       >
         Ir para o conteúdo
       </a>
-      <header className="sticky top-0 z-[1200] h-(--altura-cabecalho) border-b border-linha bg-superficie">
-        <div className="mx-auto flex h-full max-w-[90rem] items-center gap-3 px-4">
+      <header className="sticky top-0 z-[1200] h-(--altura-cabecalho) border-b border-linha bg-superficie pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-full max-w-[90rem] items-center gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
           <Link
             to="/"
             className="flex min-h-toque items-center gap-2 rounded-controle font-bold text-tinta no-underline"

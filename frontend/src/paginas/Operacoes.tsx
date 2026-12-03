@@ -10,6 +10,7 @@ import {
 } from '../api/consultas';
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
 import { Botao } from '../componentes/Botao';
+import { Selecao } from '../componentes/Campo';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
@@ -36,9 +37,6 @@ const OPCOES = ORDEM_OPERACOES.map((op) => ({
     </>
   ),
 }));
-
-const CAMPO =
-  'mt-1 min-h-toque w-full rounded-controle border border-linha-forte bg-superficie px-2 text-sm';
 
 export default function PaginaOperacoes() {
   useTituloPagina('Operações');
@@ -125,9 +123,9 @@ export default function PaginaOperacoes() {
                 <label htmlFor={idCampoA} className="text-sm font-semibold">
                   Conjunto <span className="notacao">A</span>
                 </label>
-                <select
+                <Selecao
                   id={idCampoA}
-                  className={CAMPO}
+                  className="mt-1 text-sm"
                   value={idA ?? ''}
                   onChange={(e) => mudar({ a: e.target.value })}
                 >
@@ -136,7 +134,7 @@ export default function PaginaOperacoes() {
                       {a.properties.nome}
                     </option>
                   ))}
-                </select>
+                </Selecao>
               </div>
               <Botao
                 variante="discreta"
@@ -151,9 +149,9 @@ export default function PaginaOperacoes() {
                 <label htmlFor={idCampoB} className="text-sm font-semibold">
                   Conjunto <span className="notacao">B</span>
                 </label>
-                <select
+                <Selecao
                   id={idCampoB}
-                  className={CAMPO}
+                  className="mt-1 text-sm"
                   value={idB ?? ''}
                   onChange={(e) => mudar({ b: e.target.value })}
                 >
@@ -162,7 +160,7 @@ export default function PaginaOperacoes() {
                       {a.properties.nome}
                     </option>
                   ))}
-                </select>
+                </Selecao>
               </div>
             </div>
             <SeletorSegmentado

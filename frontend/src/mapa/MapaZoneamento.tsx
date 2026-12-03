@@ -8,10 +8,11 @@ import type {
   Municipio,
 } from '../api/esquemas';
 import { DefinicoesHachurasDoMapa } from '../componentes/Hachuras';
-import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
+import { descreverClasses } from '../dominio/classes';
 import { formatarArea } from '../utilitarios/formatar';
 import { escaparHtml } from '../utilitarios/html';
 import { AjusteDeTamanho } from './AjusteDeTamanho';
+import { CamadaEstabelecimentos } from './CamadaEstabelecimentos';
 import { areaVisivel, type CamadasVisiveis } from './camadas';
 import { ControlesDoMapa } from './ControlesDoMapa';
 import {
@@ -22,9 +23,7 @@ import {
   ESTILO_SOBREPOSICAO,
   estiloArea,
   estilosDestaque,
-  htmlMarcador,
   ordemDeDesenho,
-  TAMANHO_MARCADOR,
   ZOOM_INICIAL,
   ZOOM_MINIMO,
 } from './estilos';
@@ -86,11 +85,6 @@ function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) =
    camada de destaque a cada tecla digitada no painel. */
 const SEM_DESTAQUE: readonly number[] = [];
 
-function realcar(marcador: L.Marker, destacado: boolean) {
-  marcador.getElement()?.querySelector('.marcador-local')?.classList.toggle('destacado', destacado);
-  marcador.setZIndexOffset(destacado ? 1000 : 0);
-}
-
 function rotuloArea(feature: FeatureArea): string {
   const p = feature.properties;
   return `<strong>${escaparHtml(p.nome)}</strong><br>${escaparHtml(descreverClasses(p.classes))}`;
@@ -123,15 +117,6 @@ export function MapaZoneamento({
 }: MapaZoneamentoProps) {
   const mapa = useRef<MapaLeaflet | null>(null);
   const [instancia, setInstancia] = useState<MapaLeaflet | null>(null);
-  /* Os marcadores são criados pelo Leaflet, fora do React: as funções e o destaque atuais ficam
-     em refs, lidos no momento do clique ou da criação. */
-  const clicarEstabelecimento = useRef(aoClicarEstabelecimento);
-  const destacado = useRef(estabelecimentoDestacado);
-  const marcadores = useRef(new Map<number, L.Marker>());
-  useEffect(() => {
-    clicarEstabelecimento.current = aoClicarEstabelecimento;
-    destacado.current = estabelecimentoDestacado;
-  }, [aoClicarEstabelecimento, estabelecimentoDestacado]);
 
   const registrar = useCallback(
     (novo: MapaLeaflet | null) => {
@@ -150,12 +135,6 @@ export function MapaZoneamento({
   useEffect(() => {
     instancia?.getContainer().classList.toggle('leaflet-crosshair', cursorDeMira);
   }, [instancia, cursorDeMira]);
-
-  useEffect(() => {
-    for (const [id, marcador] of marcadores.current) {
-      realcar(marcador, id === estabelecimentoDestacado);
-    }
-  }, [estabelecimentoDestacado]);
 
   /* Só as classes ligadas na legenda, da maior para a menor: as menores ficam por cima e recebem
      o clique e a dica. */
@@ -249,42 +228,12 @@ export function MapaZoneamento({
         />
       ) : null}
       {camadas.rotulos ? <RotulosDasAreas areas={visiveis} selecionada={selecionada} /> : null}
-      {locais.length ? (
-        <GeoJSON
-          key={`locais-${versaoEstabelecimentos}-${chaveLocais}`}
-          data={colecao(locais)}
-          attribution={CREDITO_DADOS}
-          pointToLayer={(feature, posicao) => {
-            const { id, tipo } = (feature as FeatureEstabelecimento).properties;
-            const marcador = L.marker(posicao, {
-              keyboard: false,
-              /* O clique segue para o mapa, com a posição do marcador: consulta o ponto, marca o
-                 vértice do desenho ou posiciona o local novo. */
-              bubblingMouseEvents: true,
-              icon: L.divIcon({
-                className: 'icone-local',
-                html: htmlMarcador(tipo),
-                iconSize: [TAMANHO_MARCADOR, TAMANHO_MARCADOR],
-              }),
-            });
-            marcador.on('add', () => realcar(marcador, id === destacado.current));
-            marcadores.current.set(id, marcador);
-            return marcador;
-          }}
-          onEachFeature={(feature, camada) => {
-            const p = (feature as FeatureEstabelecimento).properties;
-            camada.on('click', () => clicarEstabelecimento.current?.(p.id));
-            camada.bindTooltip(
-              `<strong>${escaparHtml(p.nome)}</strong><br>${ROTULO_TIPO[p.tipo]}`,
-              {
-                className: 'rotulo-mapa',
-                direction: 'top',
-                offset: [0, -10],
-              },
-            );
-          }}
-        />
-      ) : null}
+      <CamadaEstabelecimentos
+        locais={locais}
+        chave={`locais-${versaoEstabelecimentos}-${chaveLocais}`}
+        aoClicar={aoClicarEstabelecimento}
+        destacado={estabelecimentoDestacado}
+      />
       {pontoConsulta ? (
         <Marker
           position={[pontoConsulta.lat, pontoConsulta.lng]}

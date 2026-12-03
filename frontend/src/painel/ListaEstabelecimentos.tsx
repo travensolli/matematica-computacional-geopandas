@@ -6,6 +6,7 @@ import { chaves, useExcluirEstabelecimento } from '../api/consultas';
 import type { ColecaoAreasSchema, FeatureEstabelecimento } from '../api/esquemas';
 import { useAvisar } from '../componentes/avisos-contexto';
 import { BotaoIcone } from '../componentes/Botao';
+import { Campo } from '../componentes/Campo';
 import { DialogoConfirmacao } from '../componentes/Dialogo';
 import { ROTULO_TIPO } from '../dominio/classes';
 import { mudancasDeClasse } from '../dominio/reclassificacao';
@@ -80,13 +81,12 @@ export function ListaEstabelecimentos({
       <label htmlFor={idBusca} className="text-sm font-semibold">
         Buscar pelo nome
       </label>
-      <input
+      <Campo
         id={idBusca}
         type="search"
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
         placeholder={`${estabelecimentos.length} cadastrados`}
-        className="min-h-toque w-full rounded-controle border border-linha-forte bg-superficie px-2.5"
       />
       {termo ? (
         <p className="text-xs text-tinta-suave" aria-live="polite">

@@ -56,6 +56,16 @@ test('o cursor sobre o mapa é a mira de consulta', async ({ page }) => {
   await expect(page.locator('.leaflet-container')).toHaveCSS('cursor', 'crosshair');
 });
 
+test('os controles do mapa falam português e seguem a interface', async ({ page, isMobile }) => {
+  await abrirMapa(page);
+  const aproximar = page.getByRole('button', { name: 'Aproximar' });
+  await expect(aproximar).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Afastar' })).toBeVisible();
+  // O mesmo piso de alvo dos botões do painel: 44 px no toque, 32 px com mouse.
+  expect((await aproximar.boundingBox())?.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32);
+  await expect(page.locator('.leaflet-container')).toHaveCSS('font-family', /^"?Atkinson/);
+});
+
 test('clicar num marcador consulta o local e o destaca na lista', async ({ page }) => {
   // Aberto na Fatec, no zoom de bairro: a mira da consulta fica sobre o marcador dela. A mira
   // não recebe clique, que cai no marcador por baixo.

@@ -18,6 +18,18 @@ test('o resultado é anunciado ao leitor de tela', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: /^União: / })).toHaveCount(1);
 });
 
+test('o popup de uma área fecha por um botão em português', async ({ page }) => {
+  await page.goto('/operacoes?a=1&b=7&op=interseccao');
+  // A letra não recebe clique, que cai na área B por baixo dela.
+  const letraB = page.locator('.rotulo-conjunto', { hasText: 'B' });
+  const caixa = (await letraB.boundingBox())!;
+  await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  const popup = page.locator('.leaflet-popup');
+  await expect(popup).toContainText('B: Parque da Cidade');
+  await popup.getByRole('button', { name: 'Fechar' }).click();
+  await expect(popup).toHaveCount(0);
+});
+
 test('trocar a operação e as áreas atualiza o endereço', async ({ page }) => {
   await page.goto('/operacoes?a=1&b=7&op=interseccao');
   await page.getByRole('radio', { name: 'União' }).click();

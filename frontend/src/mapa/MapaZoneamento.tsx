@@ -1,5 +1,4 @@
 import L, { type Map as MapaLeaflet } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GeoJSON, MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import type {
@@ -8,6 +7,7 @@ import type {
   FeatureEstabelecimento,
   Municipio,
 } from '../api/esquemas';
+import { ControlesDoMapa } from './ControlesDoMapa';
 import { descreverClasses, ROTULO_TIPO } from '../dominio/classes';
 import { formatarNumero } from '../utilitarios/formatar';
 import { escaparHtml } from '../utilitarios/html';
@@ -157,7 +157,7 @@ export function MapaZoneamento({
       center={CENTRO_JACAREI}
       zoom={ZOOM_INICIAL}
       className="h-full w-full"
-      zoomControl
+      zoomControl={false}
     >
       <TileLayer url={FUNDO} attribution={ATRIBUICAO} maxZoom={19} />
       {camadas.municipio && municipio ? (
@@ -232,6 +232,7 @@ export function MapaZoneamento({
         />
       ) : null}
       <OuvinteDeClique aoClicar={aoClicar} />
+      <ControlesDoMapa />
       {children}
     </MapContainer>
   );

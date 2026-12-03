@@ -40,7 +40,8 @@ describe('TrechoCodigo com o código', () => {
     await userEvent.click(screen.getByText('Código executado no backend'));
     const nota = screen.getByText(NOTA);
     expect(nota).toHaveTextContent(
-      'No código, o tipo de local ainda se chama TipoEstabelecimento, do termo antigo para local.',
+      'No código, o tipo de local ainda se chama TipoEstabelecimento, porque os locais tinham ' +
+        'outro nome no começo do projeto.',
     );
     // O nome antigo fica em código, fora da prosa.
     expect(nota.querySelector('code')).toHaveTextContent('TipoEstabelecimento');

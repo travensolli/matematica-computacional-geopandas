@@ -53,8 +53,8 @@ export function TrechoCodigo({ nomes, trechos, carregando, erro }: TrechoCodigoP
               </BlocoRolavel>
               {trecho.codigo.includes(NOME_ANTIGO) ? (
                 <p className="mt-1 text-xs text-tinta-suave">
-                  No código, o tipo de local ainda se chama <code>{NOME_ANTIGO}</code>, do termo
-                  antigo para local.
+                  No código, o tipo de local ainda se chama <code>{NOME_ANTIGO}</code>, porque os
+                  locais tinham outro nome no começo do projeto.
                 </p>
               ) : null}
             </figure>

@@ -634,6 +634,21 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** `BotaoLink` ganha a opção `novaAba`; o resto da aplicação continua abrindo
   na mesma aba.
 
+## 2026-12-03: glossário e termos com definição
+
+- **Contexto:** pedido do usuário: tooltips em cada terminologia matemática, para fácil leitura.
+  A dica "Como se lê" cobre as fórmulas; faltavam as palavras (subconjunto, intersecção,
+  cardinalidade) no meio do texto.
+- **Decisão:** um glossário único (`teoria/glossario.ts`) com termo, definição em uma frase,
+  notação e o conceito da Teoria que o explica; e o componente `Termo`, sublinhado em pontilhado,
+  que mostra a definição na mesma dica das fórmulas e é um link para o conceito: na Teoria, um
+  salto na página; nas outras telas, uma nova aba, avisada no nome acessível. O termo é marcado
+  na primeira vez que aparece em cada trecho, não em toda ocorrência.
+- **Alternativas descartadas:** o atributo `title`, que não aparece no toque nem no teclado; e
+  um botão que abre um quadro com link dentro, que pediria um segundo Tab para chegar à Teoria.
+- **Consequência:** um teste confere que todo termo aponta para um conceito que existe. Os textos
+  dos conceitos, que são texto simples em `conceitos.ts`, continuam sem marcação.
+
 ## 2026-12-03: Estado do mapa num redutor e rascunho guardado na sessão
 
 - **Contexto:** a página do mapa guardava o modo, os desenhos, a edição e as camadas em vários

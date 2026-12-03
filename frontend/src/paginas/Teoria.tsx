@@ -12,6 +12,7 @@ import { LinhaConceito } from '../teoria/LinhaConceito';
 import { NumerosProduto } from '../teoria/NumerosProduto';
 import { TabelaPartes } from '../teoria/TabelaPartes';
 import { Notacao } from '../teoria/Notacao';
+import { Termo } from '../teoria/Termo';
 
 const DEFINICOES: Array<{ aparencia: Aparencia; formula: string; leitura: string }> = [
   {
@@ -77,7 +78,8 @@ export function PaginaTeoria() {
           Como uma área ganha sua classe
         </h2>
         <p className="prosa mt-3">
-          Seja <span className="notacao">E</span> o conjunto dos elementos, os locais cadastrados, e{' '}
+          Seja <span className="notacao">E</span> o <Termo id="conjunto" /> dos{' '}
+          <Termo id="elemento">elementos</Termo>, os locais cadastrados, e{' '}
           <span className="notacao">A</span> o das áreas. Para cada área, o sistema calcula os
           elementos que estão no seu interior e os tipos desses elementos:
         </p>
@@ -120,8 +122,9 @@ export function PaginaTeoria() {
               className="mt-1 text-lg"
             />
             <p className="prosa mt-1 text-sm text-tinta-suave">
-              As áreas podem se sobrepor. Por isso a resposta para um ponto é a união das classes de
-              todas as áreas que o contêm.
+              As áreas podem se sobrepor (a <Termo id="interseccao" /> delas não é vazia). Por isso
+              a resposta para um ponto é a <Termo id="uniao" /> das classes de todas as áreas que o
+              contêm.
             </p>
           </div>
         </div>

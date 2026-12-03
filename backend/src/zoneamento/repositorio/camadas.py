@@ -8,7 +8,8 @@ lido com `geopandas.read_file` e gravado de novo com `GeoDataFrame.to_file` a ca
   `RepositorioIndisponivel`. Abrir só no primeiro uso deixa sem a trava o processo vigia do
   recarregamento do Flask (`--debug`), que cria a aplicação mas não atende requisições.
 - **Gravação durável.** Temporário com nome único, `fsync`, cópia `.bak` da versão anterior e
-  `os.replace` (`arquivos.py`). Um arquivo corrompido na abertura cai para o `.bak`, com log.
+  `os.replace` (`arquivos.py`). Um arquivo corrompido na abertura cai para o `.bak`, com log;
+  um arquivo ausente é camada vazia. Sem `.bak` legível, só o `semear --reset` reabre.
 - **Ids que não se repetem.** O último id de cada camada e a versão do cadastro ficam em
   `meta.json`. Num diretório sem ele (o volume de antes desta versão), o contador parte do
   maior id existente.
@@ -84,6 +85,11 @@ TAMANHO_LIXEIRA = 100
 #: Quanto o servidor espera pela trava do diretório, em segundos. Cobre a troca de processo
 #: num reinício, em que o antigo ainda termina as últimas requisições.
 ESPERA_TRAVA = 5.0
+#: O que fazer quando o cadastro não se lê: só a semente o devolve.
+DICA_RESET = (
+    "Para descartar o cadastro e voltar à semente, pare o servidor e rode "
+    "`flask --app zoneamento semear --reset`."
+)
 
 __all__ = ["CASAS_DECIMAIS", "COLUNAS", "NAO_ENCONTRADO", "RepositorioGeo"]
 
@@ -187,22 +193,29 @@ class RepositorioGeo:
     def abrir(self) -> Self:
         """Trava o diretório e carrega as camadas. As outras operações abrem sozinhas."""
         with self._trava:
-            if self._aberto:
-                return self
-            self.diretorio.mkdir(parents=True, exist_ok=True)
-            espera = ESPERA_TRAVA if self._espera_trava is None else self._espera_trava
-            self._trava_arquivo.adquirir(espera)
-            try:
-                if self.semente and not any(
+            if not self._aberto:
+                semear = self.semente is not None and not any(
                     _arquivo(self.diretorio, c).exists() for c in (*COLUNAS, MUNICIPIO)
-                ):
-                    self._copiar_semente()
-                self._carregar()
-            except BaseException:
-                self._trava_arquivo.liberar()
-                raise
-            self._aberto = True
+                )
+                self._abrir(semear=semear)
             return self
+
+    def _abrir(self, *, semear: bool) -> None:
+        """Trava o diretório, copia a semente se `semear` e só então lê as camadas.
+
+        Ler depois de copiar deixa o `voltar_a_semente` recuperar um cadastro ilegível.
+        """
+        self.diretorio.mkdir(parents=True, exist_ok=True)
+        espera = ESPERA_TRAVA if self._espera_trava is None else self._espera_trava
+        self._trava_arquivo.adquirir(espera)
+        try:
+            if semear:
+                self._copiar_semente()
+            self._carregar()
+        except BaseException:
+            self._trava_arquivo.liberar()
+            raise
+        self._aberto = True
 
     def fechar(self) -> None:
         """Solta a trava e esquece as camadas e a lixeira. Pode ser aberto de novo."""
@@ -355,12 +368,18 @@ class RepositorioGeo:
 
         A versão cresce e o contador de ids não volta: um id já dado não é dado de novo. A
         lixeira se esvazia, porque os ids dela podem estar de volta na semente.
+
+        Fechado, o repositório não lê as camadas atuais antes de copiar a semente: é assim que
+        um cadastro ilegível, sem cópia `.bak` que o salve, volta a abrir.
         """
         if self.semente is None:
             raise RuntimeError("Este repositório não tem semente para restaurar.")
-        with self._em_uso():
-            self._copiar_semente()
-            self._carregar()
+        with self._trava:
+            if self._aberto:
+                self._copiar_semente()
+                self._carregar()
+            else:
+                self._abrir(semear=True)
             for lixeira in self._lixeira.values():
                 lixeira.clear()
 
@@ -374,8 +393,11 @@ class RepositorioGeo:
             destino = _arquivo(self.diretorio, camada)
             if origem.exists():
                 arquivos.copiar(origem, destino, com_copia=True)
-            elif destino.exists():
-                destino.unlink()
+            else:
+                # A camada que a semente não tem fica vazia: sai também a cópia da versão
+                # anterior, que não descreve mais o cadastro.
+                destino.unlink(missing_ok=True)
+                arquivos.copia_de(destino).unlink(missing_ok=True)
 
     def _carregar(self) -> None:
         self._camadas = {camada: self._ler(camada, colunas) for camada, colunas in COLUNAS.items()}
@@ -383,7 +405,9 @@ class RepositorioGeo:
         try:
             self._municipio = _ler_arquivo(caminho) if caminho.exists() else None
         except Exception as erro:
-            raise RepositorioIndisponivel(f"{caminho} não pôde ser lido ({erro}).") from erro
+            raise RepositorioIndisponivel(
+                f"{caminho} não pôde ser lido ({erro}). {DICA_RESET}"
+            ) from erro
         meta = _ler_meta(self.diretorio / ARQUIVO_META) or Meta()
         # O maior id gravado vale mais que o contador: cobre o diretório sem meta.json.
         ultimo: dict[str, int] = {
@@ -393,24 +417,30 @@ class RepositorioGeo:
         self._gravar_meta(Meta(meta.versao + 1, ultimo))
 
     def _ler(self, camada: Camada, colunas: list[str]) -> gpd.GeoDataFrame:
-        """Lê a camada; se o arquivo não se ler, cai para a cópia `.bak` e repara o arquivo."""
+        """Lê a camada; se o arquivo não se ler, cai para a cópia `.bak` e repara o arquivo.
+
+        Arquivo ausente é camada vazia, mesmo com a cópia ao lado: a gravação nunca deixa o
+        arquivo faltando, então a falta é de propósito (apagado à mão para zerar a camada).
+        """
         caminho = _arquivo(self.diretorio, camada)
         copia = arquivos.copia_de(caminho)
-        if not caminho.exists() and not copia.exists():
+        if not caminho.exists():
             return camada_vazia(colunas)
         try:
             return _normalizar(_ler_arquivo(caminho), colunas)
         except Exception as erro:
             if not copia.exists():
                 raise RepositorioIndisponivel(
-                    f"{caminho} não pôde ser lido ({erro}) e não há a cópia {copia.name}."
+                    f"{caminho} não pôde ser lido ({erro}) e não há a cópia {copia.name}. "
+                    f"{DICA_RESET}"
                 ) from erro
             motivo = erro
         try:
             gdf = _normalizar(_ler_arquivo(copia), colunas)
         except Exception as erro:
             raise RepositorioIndisponivel(
-                f"{caminho} não pôde ser lido ({motivo}), nem a cópia {copia.name} ({erro})."
+                f"{caminho} não pôde ser lido ({motivo}), nem a cópia {copia.name} ({erro}). "
+                f"{DICA_RESET}"
             ) from erro
         log.error(
             "%s não pôde ser lido (%s); o cadastro foi aberto pela cópia %s, com %d registros.",
@@ -419,10 +449,9 @@ class RepositorioGeo:
             copia.name,
             len(gdf),
         )
-        if caminho.exists():
-            guardado = caminho.with_name(f"{caminho.name}.corrompido-{_agora().replace(':', '')}")
-            caminho.replace(guardado)
-            log.error("O arquivo ilegível foi guardado como %s.", guardado.name)
+        guardado = caminho.with_name(f"{caminho.name}.corrompido-{_agora().replace(':', '')}")
+        caminho.replace(guardado)
+        log.error("O arquivo ilegível foi guardado como %s.", guardado.name)
         arquivos.copiar(copia, caminho, com_copia=False)
         return gdf
 

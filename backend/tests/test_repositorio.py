@@ -262,6 +262,77 @@ def test_arquivo_corrompido_sem_bak_falha_com_mensagem(tmp_path):
     (tmp_path / "areas.geojson").write_text("não é JSON", encoding="utf-8")
     with pytest.raises(RepositorioIndisponivel, match=r"não há a cópia areas\.geojson\.bak"):
         RepositorioGeo(tmp_path).abrir()
+    # A mensagem diz como sair: voltar à semente, com o servidor parado.
+    with pytest.raises(RepositorioIndisponivel, match=r"pare o servidor e rode .*semear --reset"):
+        RepositorioGeo(tmp_path).abrir()
+
+
+@pytest.mark.parametrize("com_bak_ilegivel", [False, True])
+def test_voltar_a_semente_recupera_um_cadastro_ilegivel(tmp_path, semente, com_bak_ilegivel):
+    dados = tmp_path / "dados"
+    with RepositorioGeo(dados, semente) as repo:
+        repo.remover("areas", 1)
+    # O volume de antes desta versão não tem .bak; ou o arquivo e a cópia se perderam juntos.
+    for copia in dados.glob("*.bak"):
+        copia.unlink()
+    (dados / "areas.geojson").write_text("{", encoding="utf-8")
+    if com_bak_ilegivel:
+        (dados / "areas.geojson.bak").write_text("{", encoding="utf-8")
+    with pytest.raises(RepositorioIndisponivel):
+        RepositorioGeo(dados, semente).abrir()
+
+    repo = RepositorioGeo(dados, semente)
+    repo.voltar_a_semente()
+    assert repo.areas()["id"].tolist() == [1, 2, 3, 4]
+    # O contador vem do meta.json, que sobreviveu: o id 5 é o primeiro nunca dado.
+    assert repo.inserir("areas", {"nome": "nova"}, QUADRADO)["id"] == 5
+    repo.fechar()
+    with RepositorioGeo(dados, semente) as relido:
+        assert len(relido.areas()) == 5
+
+
+def test_voltar_a_semente_que_falha_solta_a_trava(tmp_path, semente):
+    dados = tmp_path / "dados"
+    with RepositorioGeo(dados, semente):
+        pass
+    municipio = semente / "municipio.geojson"
+    original = municipio.read_bytes()
+    municipio.write_text("{", encoding="utf-8")
+    with pytest.raises(RepositorioIndisponivel, match=r"municipio\.geojson"):
+        RepositorioGeo(dados, semente).voltar_a_semente()
+    # Consertada a semente, outro repositório consegue a trava na hora e termina o reset.
+    municipio.write_bytes(original)
+    outro = RepositorioGeo(dados, semente, espera_trava=0)
+    outro.voltar_a_semente()
+    assert outro.municipio() is not None
+    outro.fechar()
+
+
+def test_camada_que_a_semente_nao_tem_fica_vazia_depois_do_reset(tmp_path, semente):
+    so_areas = tmp_path / "so-areas"
+    so_areas.mkdir()
+    (so_areas / "areas.geojson").write_bytes((semente / "areas.geojson").read_bytes())
+    repo = RepositorioGeo(tmp_path / "dados", so_areas)
+    _local(repo, "a")
+    _local(repo, "b")
+    repo.voltar_a_semente()
+    assert repo.estabelecimentos().empty
+    assert not (tmp_path / "dados" / "estabelecimentos.geojson.bak").exists()
+    repo.fechar()
+    with RepositorioGeo(tmp_path / "dados", so_areas) as relido:
+        assert relido.estabelecimentos().empty
+
+
+def test_arquivo_apagado_a_mao_e_camada_vazia_mesmo_com_o_bak(tmp_path):
+    with RepositorioGeo(tmp_path) as repo:
+        _local(repo, "a")
+        _local(repo, "b")
+    (tmp_path / "estabelecimentos.geojson").unlink()
+    assert (tmp_path / "estabelecimentos.geojson.bak").exists()
+    with RepositorioGeo(tmp_path) as repo:
+        assert repo.estabelecimentos().empty
+        # Zerar a camada não devolve ids: o contador continua no meta.json.
+        assert _local(repo, "c")["id"] == 3
 
 
 # ---- 6.1.4: um processo de cada vez --------------------------------------------------------------

@@ -538,7 +538,7 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 }
 
 /* Legenda junto do mapa (mapa/LegendaDoMapa.tsx): quadro no canto de cima à direita, que também é
-   a lista de camadas e o seletor do mapa base. Segue o tema da interface, como os outros
+   a lista de camadas. Segue o tema da interface, como os outros
    controles; as amostras usam as variáveis do mapa. */
 .legenda {
   max-width: calc(100cqw - 5rem);
@@ -577,7 +577,8 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   background: var(--color-superficie-suave);
 }
 .legenda-corpo {
-  max-height: calc(100cqh - 8rem);
+  /* Desce até acima do seletor de tipo de mapa, no canto de baixo à direita. */
+  max-height: calc(100cqh - 9rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 0.75rem 0.625rem;
@@ -627,6 +628,65 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
   flex: none;
   place-items: center;
   width: 1.75rem;
+}
+
+/* Tipo de mapa (mapa/MenuTipoDeMapa.tsx): seletor próprio do mapa base, embaixo à direita, fora da
+   legenda e sempre à vista. Aberto, as opções sobem acima do botão e passam por cima da legenda. */
+.tipo-de-mapa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.375rem;
+  font-size: 0.85rem;
+  line-height: var(--leading-interface);
+}
+.leaflet-bottom.leaflet-right:has(.tipo-de-mapa[data-aberto='true']) {
+  z-index: var(--z-tipo-de-mapa-aberto);
+}
+.tipo-de-mapa-botao,
+.tipo-de-mapa-opcoes {
+  border: 1px solid var(--color-linha-forte);
+  border-radius: var(--radius-painel);
+  background: var(--color-superficie);
+  color: var(--color-tinta);
+  box-shadow: var(--shadow-flutuante);
+}
+.tipo-de-mapa-botao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--alvo);
+  padding: 0 0.75rem;
+  font-weight: 600;
+}
+.tipo-de-mapa-botao:hover {
+  background: var(--color-superficie-suave);
+}
+.tipo-de-mapa-prefixo {
+  color: var(--color-tinta-suave);
+  font-weight: 500;
+}
+.tipo-de-mapa-opcoes {
+  min-width: 12rem;
+  padding: 0.375rem 0.75rem 0.5rem;
+}
+.tipo-de-mapa-opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--alvo);
+  cursor: pointer;
+}
+.tipo-de-mapa-opcao input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-acao);
+}
+@container (max-width: 30rem) {
+  .tipo-de-mapa-prefixo {
+    display: none;
+  }
 }
 
 /* Marcador de local (mapa/estilos.ts): forma própria por tipo, além da cor (círculo, quadrado e

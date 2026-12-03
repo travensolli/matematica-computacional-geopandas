@@ -551,3 +551,22 @@ sempre a opção mais fiel ao texto original.
     `-webkit-text-stroke` duplicavam o texto no PDF (cinco e duas cópias de cada nome).
 - **Consequência:** o script de figuras passa a fotografar a carta. A barra de cima (voltar, mapa
   base, imprimir) some no papel.
+
+## 2026-12-03: Seletor de tipo de mapa à vista, fora da legenda
+
+- **Contexto:** a entrada "Legenda dentro do mapa, que também liga e desliga as camadas" pôs a
+  escolha do mapa base no fim da legenda. No desktop ela ficava abaixo da dobra do quadro, só à
+  vista rolando; no celular, atrás do botão da legenda recolhida. O seletor de camadas da
+  implementação da Andrea (entrada "Mapa base da Esri, com imagem de satélite") era um controle
+  próprio no canto do mapa, e a troca de tipo de mapa precisa continuar evidente.
+- **Decisão:** o tipo de mapa sai da legenda e ganha um controle próprio
+  (`mapa/MenuTipoDeMapa.tsx`), no canto de baixo à direita, acima das fontes, nas telas Mapa e
+  Operações. Fechado, é um botão que diz o tipo atual ("Tipo de mapa: Carta", com o ícone dele);
+  aberto, as quatro opções sobem acima do botão, por cima da legenda. Escolher com o ponteiro
+  troca e fecha; com o teclado, as setas trocam e o Esc fecha e devolve o foco ao botão; um
+  clique fora fecha.
+- **Alternativas descartadas:** o seletor no topo da legenda, porque continuaria escondido com a
+  legenda recolhida no celular; e os quatro botões sempre abertos, que disputariam a borda de
+  baixo com as fontes no celular.
+- **Consequência:** a legenda fica mais curta e só descreve e liga as camadas de dados. A carta
+  impressa mantém o seu próprio seletor na barra de cima.

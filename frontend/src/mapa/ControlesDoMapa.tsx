@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ScaleControl, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
 import { ControleReact } from './ControleReact';
 import { Coordenadas } from './Coordenadas';
+import { MenuTipoDeMapa } from './MenuTipoDeMapa';
 import { enquadrar } from './enquadramento';
 
 export interface ControlesDoMapaProps {
@@ -89,7 +90,7 @@ function PosicaoDasFontes() {
 /**
  * Os elementos do mapa, cada canto com uma função, igual nas duas telas (3.4.1): em cima à
  * esquerda, a navegação (zoom, enquadrar) e o norte; em cima à direita, a legenda; embaixo à
- * esquerda, a escala e as coordenadas; embaixo à direita, as fontes. Os títulos do zoom viram o
+ * esquerda, a escala e as coordenadas; embaixo à direita, o tipo de mapa e as fontes. Os títulos do zoom viram o
  * nome acessível dos botões; o botão de fechar do popup nasce "Close popup" e é renomeado.
  */
 export function ControlesDoMapa(props: ControlesDoMapaProps) {
@@ -110,6 +111,10 @@ export function ControlesDoMapa(props: ControlesDoMapaProps) {
           figura redimensionada. A coordenada, montada depois, fica acima dela no canto. */}
       <ScaleControl position="bottomleft" imperial={false} maxWidth={120} />
       <Coordenadas />
+      {/* O tipo de mapa, à vista e fora da legenda: embaixo à direita, acima das fontes. */}
+      <ControleReact posicao="bottomright" classe="controle-tipo-de-mapa">
+        <MenuTipoDeMapa />
+      </ControleReact>
       <PosicaoDasFontes />
     </>
   );

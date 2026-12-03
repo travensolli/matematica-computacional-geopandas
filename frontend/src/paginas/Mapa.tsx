@@ -1,5 +1,6 @@
 import type { Map as MapaLeaflet } from 'leaflet';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router';
 import {
   useAreas,
   useConsultaPonto,
@@ -26,7 +27,7 @@ import {
   MiraDoCentro,
   VerticeAtual,
 } from '../mapa/Desenho';
-import { modoAtivo, rascunhoLocalAtivo } from '../mapa/estado';
+import { type Modo, modoAtivo, rascunhoLocalAtivo } from '../mapa/estado';
 import { useEstadoDoMapa } from '../mapa/estado-do-mapa';
 import { LegendaZoneamento } from '../mapa/LegendaZoneamento';
 import { MapaZoneamento } from '../mapa/MapaZoneamento';
@@ -34,6 +35,12 @@ import { PainelMapa } from '../painel/PainelMapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 
 const SEM_DESTAQUE: readonly number[] = [];
+
+/** A ferramenta pedida no estado da navegação: `<Link to="/mapa" state={{ modo: 'area' }}>`. */
+function modoPedido(estado: unknown): Modo | undefined {
+  const modo = (estado as { modo?: unknown } | null)?.modo;
+  return modo === 'area' || modo === 'estabelecimento' ? modo : undefined;
+}
 
 /** Os vértices das áreas cadastradas, onde o desenho de uma área nova encaixa. */
 function verticesDasAreas(areas: readonly FeatureArea[] | undefined): Posicao[] {
@@ -48,7 +55,8 @@ function verticesDasAreas(areas: readonly FeatureArea[] | undefined): Posicao[] 
 export default function PaginaMapa() {
   useTituloPagina('Mapa');
   useFundoNaUrl();
-  const [estado, despachar] = useEstadoDoMapa();
+  const { state: estadoDaNavegacao } = useLocation();
+  const [estado, despachar] = useEstadoDoMapa(modoPedido(estadoDaNavegacao));
   const { controle, ligar } = useControleMapa();
   const painel = usePainelComMapa();
   const { ponto, selecionada, consultar } = useSelecaoNoMapa();

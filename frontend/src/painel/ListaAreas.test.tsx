@@ -94,8 +94,13 @@ describe('ListaAreas', () => {
     expect(screen.queryByRole('button', { name: 'Ação' })).not.toBeInTheDocument();
   });
 
-  it('convida a desenhar a primeira área quando não há nenhuma', () => {
-    renderizar(<ListaAreas areas={[]} selecionada={null} aoSelecionar={() => {}} />);
+  it('convida a desenhar a primeira área quando não há nenhuma, com o botão (5.9)', async () => {
+    const aoNovaArea = vi.fn();
+    renderizar(
+      <ListaAreas areas={[]} selecionada={null} aoSelecionar={() => {}} aoNovaArea={aoNovaArea} />,
+    );
     expect(screen.getByText('Nenhuma área cadastrada ainda.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Desenhar a primeira área' }));
+    expect(aoNovaArea).toHaveBeenCalledOnce();
   });
 });

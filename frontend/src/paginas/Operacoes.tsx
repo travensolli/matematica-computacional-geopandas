@@ -1,4 +1,4 @@
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, Pentagon } from 'lucide-react';
 import { useId } from 'react';
 import {
   useAreas,
@@ -8,7 +8,7 @@ import {
   useRelacoes,
 } from '../api/consultas';
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
-import { Botao } from '../componentes/Botao';
+import { Botao, BotaoLink } from '../componentes/Botao';
 import { Selecao } from '../componentes/Campo';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
@@ -126,8 +126,17 @@ export default function PaginaOperacoes() {
         ) : areas.isPending ? (
           <Esqueleto rotulo="Carregando as áreas" linhas={4} />
         ) : lista.length < 2 ? (
-          <EstadoVazio titulo="São precisas duas áreas.">
-            Cadastre ao menos duas áreas no mapa para operar com elas.
+          <EstadoVazio
+            titulo="São precisas duas áreas."
+            acao={
+              <BotaoLink to="/mapa" state={{ modo: 'area' }} tamanho="pequeno" icone={Pentagon}>
+                Desenhar uma área no mapa
+              </BotaoLink>
+            }
+          >
+            {lista.length === 1
+              ? `Só há uma área cadastrada, ${lista[0]?.properties.nome}. Desenhe mais uma no mapa para operar com as duas.`
+              : 'Cadastre ao menos duas áreas no mapa para operar com elas.'}
           </EstadoVazio>
         ) : (
           <section aria-label="Escolha das áreas e da operação" className="space-y-4">
@@ -210,7 +219,18 @@ export default function PaginaOperacoes() {
             />
           </>
         ) : lista.length >= 2 ? (
-          <EstadoVazio titulo="Escolha duas áreas que existam.">
+          <EstadoVazio
+            titulo="Escolha duas áreas que existam."
+            acao={
+              <Botao
+                variante="neutra"
+                tamanho="pequeno"
+                onClick={() => mudar({ a: lista[0]?.properties.id, b: lista[1]?.properties.id })}
+              >
+                Usar as duas primeiras áreas
+              </Botao>
+            }
+          >
             O endereço aponta para uma área que não está mais cadastrada.
           </EstadoVazio>
         ) : null}

@@ -171,6 +171,12 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
     if (novo !== 'consultar') mostrarMapa();
   }
 
+  /** O próximo passo de uma lista vazia: a ferramenta, com o foco no modo marcado. */
+  function comecar(novo: Modo) {
+    trocarModo(novo);
+    pedirFoco(FOCO.modo);
+  }
+
   function consultarPeloFormulario(lat: number, lng: number) {
     consultar(lat, lng);
     controle.irPara({ lat, lng });
@@ -504,6 +510,7 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
             aoSelecionar={selecionarArea}
             aparencias={estado.camadas.aparencias}
             aoMostrarTodas={() => despachar({ tipo: 'mostrar-todas-as-classes' })}
+            aoNovaArea={() => comecar('area')}
             acoes={(area) => (
               <AcoesArea
                 area={area}
@@ -555,6 +562,7 @@ export function PainelMapa({ estado, despachar, controle, painel }: PainelMapaPr
             aoMostrar={mostrarLocal}
             aoEditar={(alvo) => editar({ tipo: 'editar-local', local: alvo })}
             aoExcluido={excluiuLocal}
+            aoNovoLocal={() => comecar('estabelecimento')}
           />
         )}
       </section>

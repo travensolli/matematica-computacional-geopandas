@@ -84,3 +84,12 @@ describe('PaginaMapa, na edição de um local', () => {
     expect(screen.getByRole('heading', { name: 'Consulte um ponto' })).toBeInTheDocument();
   });
 });
+
+describe('PaginaMapa, aberta por um estado vazio (5.9)', () => {
+  it('abre na ferramenta pedida pela navegação', async () => {
+    renderizar(<PaginaMapa />, { rota: { pathname: '/mapa', state: { modo: 'area' } } });
+    const seletor = screen.getByRole('radiogroup', { name: 'O que fazer no mapa' });
+    expect(within(seletor).getByRole('radio', { name: 'Nova área' })).toBeChecked();
+    expect(await screen.findByLabelText('Nome da área')).toBeInTheDocument();
+  });
+});

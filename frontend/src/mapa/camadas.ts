@@ -1,0 +1,53 @@
+import type { Classe, TipoEstabelecimento } from '../api/esquemas';
+import { aparencia, type Aparencia } from '../dominio/classes';
+
+/**
+ * O que o mapa mostra. A legenda é a lista de camadas: liga e desliga uma classe de área, um tipo
+ * de local ou uma camada inteira. A lista de áreas do painel segue o mesmo estado, então esconder
+ * uma classe no mapa também a tira da lista.
+ */
+export interface CamadasVisiveis {
+  aparencias: Record<Aparencia, boolean>;
+  tipos: Record<TipoEstabelecimento, boolean>;
+  municipio: boolean;
+  sobreposicoes: boolean;
+  /** Nomes das áreas escritos no mapa. */
+  rotulos: boolean;
+  /** Meridianos e paralelos. */
+  graticula: boolean;
+}
+
+export const APARENCIAS: readonly Aparencia[] = [
+  'escolar',
+  'industrial',
+  'residencial',
+  'misto',
+  'nenhuma',
+];
+
+export const CAMADAS_INICIAIS: CamadasVisiveis = {
+  aparencias: { escolar: true, industrial: true, residencial: true, misto: true, nenhuma: true },
+  tipos: { escola: true, industria: true, residencia: true },
+  municipio: true,
+  sobreposicoes: true,
+  rotulos: true,
+  graticula: false,
+};
+
+export const areaVisivel = (camadas: CamadasVisiveis, classes: readonly Classe[]) =>
+  camadas.aparencias[aparencia(classes)];
+
+/** Estado de um grupo de interruptores: todos ligados, nenhum ou parte (caixa indeterminada). */
+export function estadoDoGrupo(valores: Record<string, boolean>): 'todos' | 'nenhum' | 'parte' {
+  const lista = Object.values(valores);
+  if (lista.every(Boolean)) return 'todos';
+  return lista.some(Boolean) ? 'parte' : 'nenhum';
+}
+
+/** Liga ou desliga todos os itens de um grupo. */
+export function todosIguais<K extends string>(valores: Record<K, boolean>, ligado: boolean) {
+  return Object.fromEntries(Object.keys(valores).map((chave) => [chave, ligado])) as Record<
+    K,
+    boolean
+  >;
+}

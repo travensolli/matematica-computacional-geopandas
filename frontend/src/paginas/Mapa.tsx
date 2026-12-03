@@ -27,13 +27,15 @@ import { usePainelComMapa } from '../layout/painel-com-mapa';
 import { formatarCoordenada } from '../utilitarios/formatar';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
-import { type CamadasVisiveis, MapaZoneamento } from '../mapa/MapaZoneamento';
+import { CAMADAS_INICIAIS, type CamadasVisiveis } from '../mapa/camadas';
+import { centrar, enquadrar } from '../mapa/enquadramento';
+import { LegendaZoneamento } from '../mapa/LegendaZoneamento';
+import { MapaZoneamento } from '../mapa/MapaZoneamento';
 import { AcoesArea } from '../painel/AcoesArea';
 import { ConsultaPorCoordenada } from '../painel/ConsultaPorCoordenada';
 import { FormArea } from '../painel/FormArea';
 import { FormEstabelecimento } from '../painel/FormEstabelecimento';
 import { FormRedesenho } from '../painel/FormRedesenho';
-import { Legenda } from '../painel/Legenda';
 import { ListaAreas } from '../painel/ListaAreas';
 import { ListaEstabelecimentos } from '../painel/ListaEstabelecimentos';
 import { ResultadoConsulta } from '../painel/ResultadoConsulta';
@@ -95,12 +97,7 @@ export default function PaginaMapa() {
   const { mostrarMapa } = painel;
 
   const [modo, setModo] = useState<Modo>('consultar');
-  const [camadas, setCamadas] = useState<CamadasVisiveis>({
-    municipio: true,
-    areas: true,
-    sobreposicoes: true,
-    estabelecimentos: true,
-  });
+  const [camadas, setCamadas] = useState<CamadasVisiveis>(CAMADAS_INICIAIS);
   const [selecionada, setSelecionada] = useState<number | null>(null);
 
   // desenho de área nova
@@ -121,11 +118,11 @@ export default function PaginaMapa() {
   const mapa = useRef<MapaLeaflet | null>(null);
   const enquadrou = useRef(false);
 
-  const enquadrar = useCallback(
+  const enquadrarInicio = useCallback(
     (instancia: MapaLeaflet | null, lista: FeatureArea[] | undefined) => {
       if (enquadrou.current || !instancia || !lista?.length || ponto) return;
       const limites = limitesDasAreas(lista);
-      if (limites) instancia.fitBounds(limites, { padding: [24, 24] });
+      if (limites) enquadrar(instancia, limites);
       enquadrou.current = true;
     },
     [ponto],
@@ -133,8 +130,8 @@ export default function PaginaMapa() {
 
   const listaAreas = areas.data?.features;
   useEffect(() => {
-    enquadrar(mapa.current, listaAreas);
-  }, [enquadrar, listaAreas]);
+    enquadrarInicio(mapa.current, listaAreas);
+  }, [enquadrarInicio, listaAreas]);
 
   function limparRascunhos() {
     setRascunho(null);
@@ -157,7 +154,7 @@ export default function PaginaMapa() {
     (lat: number, lng: number) => {
       setSelecionada(null);
       mudarParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
-      mapa.current?.panTo([lat, lng]);
+      if (mapa.current) centrar(mapa.current, [lat, lng]);
       mostrarMapa();
     },
     [mudarParametros, mostrarMapa],
@@ -166,7 +163,7 @@ export default function PaginaMapa() {
   function selecionarArea(area: FeatureArea) {
     setSelecionada(area.properties.id);
     const limites = limitesDasAreas([area]);
-    if (limites) mapa.current?.fitBounds(limites, { padding: [40, 40], maxZoom: 17 });
+    if (limites && mapa.current) enquadrar(mapa.current, limites, { margem: 40, maxZoom: 17 });
     mostrarMapa();
   }
 
@@ -177,14 +174,14 @@ export default function PaginaMapa() {
     setTipoNovo(e.properties.tipo);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
     setPosicaoNova({ lat, lng });
-    mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 16));
+    if (mapa.current) centrar(mapa.current, [lat, lng], Math.max(mapa.current.getZoom(), 16));
     mostrarMapa();
   }
 
   function mostrarEstabelecimento(e: FeatureEstabelecimento) {
     setEstabelecimentoDestacado(e.properties.id);
     const [lng = 0, lat = 0] = e.geometry.coordinates;
-    mapa.current?.setView([lat, lng], Math.max(mapa.current.getZoom(), 17));
+    if (mapa.current) centrar(mapa.current, [lat, lng], Math.max(mapa.current.getZoom(), 17));
     mostrarMapa();
   }
 
@@ -254,6 +251,8 @@ export default function PaginaMapa() {
             municipio={municipio.data}
             camadas={camadas}
             destacadas={destacadas}
+            selecionada={selecionada}
+            legenda={<LegendaZoneamento camadas={camadas} aoMudar={setCamadas} />}
             pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
             aoClicar={aoClicarMapa}
             aoClicarEstabelecimento={
@@ -263,8 +262,8 @@ export default function PaginaMapa() {
             cursorDeMira={!emRedesenho}
             aoCriar={(instancia) => {
               mapa.current = instancia;
-              if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
-              enquadrar(instancia, listaAreas);
+              if (ponto) centrar(instancia, [ponto.lat, ponto.lng], 15);
+              enquadrarInicio(instancia, listaAreas);
             }}
           >
             {modo === 'area' && !emRedesenho && !rascunho ? (
@@ -378,34 +377,25 @@ export default function PaginaMapa() {
           </section>
         )}
 
-        <section aria-labelledby="titulo-legenda">
-          <h2 id="titulo-legenda" className="mb-2 font-bold">
-            Legenda
-          </h2>
-          <Legenda
-            camadas={camadas}
-            aoMudarCamada={(chave, visivel) =>
-              setCamadas((atual) => ({ ...atual, [chave]: visivel }))
-            }
-          />
-          {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
-          {sobreposicoes.isError ? (
-            <EstadoErro
-              titulo="As sobreposições não carregaram."
-              erro={sobreposicoes.error}
-              aoTentarDeNovo={() => void sobreposicoes.refetch()}
-              className="mt-3"
-            />
-          ) : null}
-          {municipio.isError ? (
-            <EstadoErro
-              titulo="O limite do município não carregou."
-              erro={municipio.error}
-              aoTentarDeNovo={() => void municipio.refetch()}
-              className="mt-3"
-            />
-          ) : null}
-        </section>
+        {/* Camadas que só o mapa mostra: sem este aviso, a falha passaria despercebida. */}
+        {sobreposicoes.isError || municipio.isError ? (
+          <section aria-label="Camadas do mapa" className="space-y-3">
+            {sobreposicoes.isError ? (
+              <EstadoErro
+                titulo="As sobreposições não carregaram."
+                erro={sobreposicoes.error}
+                aoTentarDeNovo={() => void sobreposicoes.refetch()}
+              />
+            ) : null}
+            {municipio.isError ? (
+              <EstadoErro
+                titulo="O limite do município não carregou."
+                erro={municipio.error}
+                aoTentarDeNovo={() => void municipio.refetch()}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
         <section aria-labelledby="titulo-areas">
           <h2 id="titulo-areas" className="mb-2 font-bold">

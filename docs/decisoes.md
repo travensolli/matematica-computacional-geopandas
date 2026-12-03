@@ -1181,3 +1181,17 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** com a camada ligada, o raio de 1 km fica coberto de residências no zoom de
   bairro; por isso ela abre desligada. A lista de locais, a busca e o resultado de Operações já
   paginam ou resumem, e seguem ágeis com quase seis mil locais.
+
+## 2026-12-03: Losango da residência com o lado de escola e indústria
+
+- **Contexto:** o losango da residência tinha 17 px de lado no zoom de bairro (9 px de longe e
+  19 px no de rua), contra 20 px (10 e 22) do círculo da escola e do quadrado da indústria. Na
+  legenda e no mapa ele parecia menor que os outros dois, e o usuário pediu o mesmo tamanho.
+- **Decisão:** os três tipos usam o mesmo lado em cada faixa de zoom, guardado em `LADO_MARCADOR`
+  (mapa/estilos.ts) para o canvas e repetido no CSS de `.marcador-local`; o CSS deixa de ter
+  tamanho próprio para `.marcador-residencia`. O losango continua girado 45°, então a diagonal
+  passa um pouco da caixa de 24 px do marcador, sem cortar o desenho.
+- **Alternativas descartadas:** igualar a área do losango à do círculo (cerca de 18 px de lado),
+  que ainda pareceria menor ao lado do quadrado da indústria.
+- **Consequência:** com a camada ligada, as residências cobrem um pouco mais o mapa no zoom de
+  bairro; o raio de clique do canvas cresce junto (16 px no zoom de rua).

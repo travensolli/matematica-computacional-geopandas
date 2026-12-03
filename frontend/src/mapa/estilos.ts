@@ -2,6 +2,7 @@ import type { PathOptions } from 'leaflet';
 import type { Classe, FeatureArea, TipoEstabelecimento } from '../api/esquemas';
 import { contorno, preenchimentoMapa } from '../componentes/padroes-hachura';
 import { aparencia } from '../dominio/classes';
+import type { Faixa } from './generalizacao';
 
 /* Estilos das camadas. As cores são variáveis CSS do mapa (--mapa-*, em tokens.css), escolhidas
    pelo tom do fundo ativo e não pelo tema da interface: o SVG do Leaflet as resolve no contêiner
@@ -107,6 +108,17 @@ export const COR_TIPO: Record<TipoEstabelecimento, string> = {
 
 /** Caixa do marcador: o símbolo muda de tamanho com o zoom, por CSS, dentro dela. */
 export const TAMANHO_MARCADOR = 24;
+
+/**
+ * Lado do símbolo de um local, em px, por faixa de zoom: o mesmo para os três tipos, como no CSS
+ * de .marcador-local (global.css). O losango da residência desenhado no canvas usa estes valores.
+ */
+export const LADO_MARCADOR: Readonly<Record<Faixa, number>> = {
+  regiao: 10,
+  cidade: 10,
+  bairro: 20,
+  rua: 22,
+};
 
 /**
  * HTML do marcador de um local: forma própria por tipo (círculo, quadrado ou losango), além da

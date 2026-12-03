@@ -7,7 +7,6 @@ import {
   Square,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { juntarClasses } from '../utilitarios/classes';
 import { FUNDOS, type IdFundo, useFundoDoMapa } from './fundos';
 
 const ICONES: Record<IdFundo, LucideIcon> = {
@@ -20,8 +19,10 @@ const ICONES: Record<IdFundo, LucideIcon> = {
 /**
  * O seletor do tipo de mapa (o mapa base), separado da legenda e sempre à vista, como o seletor
  * de camadas que o mapa tinha antes da fase 3. Fechado, é um botão que diz o tipo atual; aberto,
- * um grupo de rádios logo acima dele. Escolher com o ponteiro fecha o seletor; com o teclado, as
- * setas trocam a opção e o seletor fica aberto até o Esc, o Tab para fora ou o próprio botão.
+ * um grupo de rádios junto dele: acima, no canto de baixo do mapa; abaixo, no canto de cima. No
+ * DOM o grupo vem depois do botão, para o Tab e o leitor de tela o acharem logo em seguida; só a
+ * ordem visual muda. Escolher com o ponteiro fecha o seletor; com o teclado, as setas trocam a
+ * opção e o seletor fica aberto até o Esc, o Tab para fora ou o próprio botão.
  */
 export function MenuTipoDeMapa() {
   const [fundo, escolher] = useFundoDoMapa();
@@ -67,6 +68,21 @@ export function MenuTipoDeMapa() {
         }
       }}
     >
+      <button
+        ref={botao}
+        type="button"
+        className="tipo-de-mapa-botao"
+        aria-expanded={aberto}
+        aria-controls={idOpcoes}
+        aria-label={`Tipo de mapa: ${fundo.nome}`}
+        title="Trocar o tipo de mapa"
+        onClick={() => setAberto((atual) => !atual)}
+      >
+        <Icone aria-hidden="true" className="size-4.5 shrink-0" />
+        <span className="tipo-de-mapa-prefixo">Tipo de mapa:</span>
+        <span>{fundo.nome}</span>
+        <ChevronUp aria-hidden="true" className="tipo-de-mapa-seta size-4 shrink-0" />
+      </button>
       {/* Um grupo com título comum, e não um fieldset: a legenda do fieldset fica na borda do
           quadro. */}
       <div
@@ -113,27 +129,6 @@ export function MenuTipoDeMapa() {
           })}
         </ul>
       </div>
-      <button
-        ref={botao}
-        type="button"
-        className="tipo-de-mapa-botao"
-        aria-expanded={aberto}
-        aria-controls={idOpcoes}
-        aria-label={`Tipo de mapa: ${fundo.nome}`}
-        title="Trocar o tipo de mapa"
-        onClick={() => setAberto((atual) => !atual)}
-      >
-        <Icone aria-hidden="true" className="size-4.5 shrink-0" />
-        <span className="tipo-de-mapa-prefixo">Tipo de mapa:</span>
-        <span>{fundo.nome}</span>
-        <ChevronUp
-          aria-hidden="true"
-          className={juntarClasses(
-            'size-4 shrink-0 transition-transform duration-(--duracao-curta)',
-            aberto && 'rotate-180',
-          )}
-        />
-      </button>
     </div>
   );
 }

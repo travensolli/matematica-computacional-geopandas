@@ -53,7 +53,7 @@ const LEITURAS: Readonly<Record<string, string>> = {
   'x ∈ B − A ↔ x ∈ B ∧ x ∉ A':
     'x pertence a B menos A se e somente se x pertence a B e x não pertence a A.',
   'A Δ B = ( A − B ) ∪ ( B − A )':
-    'A diferença simétrica de A e B é a união de A menos B com B menos A.',
+    'A diferença simétrica entre A e B é a união de A menos B com B menos A.',
   'E × A = { ( e , a ) | e ∈ E ∧ a ∈ A }':
     'E cartesiano A é o conjunto dos pares ordenados e, a tais que e pertence a E e a pertence a A.',
 
@@ -66,11 +66,22 @@ const LEITURAS: Readonly<Record<string, string>> = {
   'A ∩ B': 'A intersecção B.',
   'A − B': 'A menos B.',
   'B − A': 'B menos A.',
-  'A Δ B': 'A diferença simétrica B.',
+  'A Δ B': 'Diferença simétrica entre A e B (A delta B).',
+
+  // Relações entre A e B, em Operações
+  'A = B': 'A é igual a B: as duas têm exatamente os mesmos pontos.',
+  'A ⊆ B': 'A está contido em B, ou é igual a B: A é subconjunto de B.',
+  'B ⊆ A': 'B está contido em A, ou é igual a A: B é subconjunto de A.',
+  'A ⊂ B': 'A está contido em B e é diferente de B: A é subconjunto próprio de B.',
+  'B ⊂ A': 'B está contido em A e é diferente de A: B é subconjunto próprio de A.',
+  'A ∩ B = ∅': 'A intersecção de A e B é o conjunto vazio: A e B não têm ponto em comum.',
 };
 
 /** As fórmulas que têm leitura escrita à mão. */
 export const FORMULAS_COM_LEITURA: readonly string[] = Object.keys(LEITURAS);
+
+/** Marca um artigo gerado pelo leitor: só ele se contrai com a preposição de antes. */
+const ART = '\u0002';
 
 const SIMBOLOS: Readonly<Record<string, string>> = {
   '∈': 'pertence a',
@@ -85,6 +96,7 @@ const SIMBOLOS: Readonly<Record<string, string>> = {
   Δ: 'diferença simétrica',
   '×': 'cartesiano',
   '·': 'vezes',
+  '+': 'mais',
   '=': 'é igual a',
   '≠': 'é diferente de',
   '<': 'é menor que',
@@ -98,24 +110,62 @@ const SIMBOLOS: Readonly<Record<string, string>> = {
   '¬': 'não',
   '∀': 'para todo',
   '∃': 'existe',
-  '∅': 'o conjunto vazio',
-  '⋃': 'a união de',
-  '⋂': 'a intersecção de',
-  '…': 'e os demais',
-  ℕ: 'os naturais',
-  ℤ: 'os inteiros',
-  ℚ: 'os racionais',
-  ℝ: 'os reais',
-  ℂ: 'os complexos',
+  '∅': `${ART}o conjunto vazio`,
+  '⋃': `${ART}a união de`,
+  '⋂': `${ART}a intersecção de`,
+  '…': `${ART}os demais`,
+  ℕ: `${ART}os naturais`,
+  ℤ: `${ART}os inteiros`,
+  ℚ: `${ART}os racionais`,
+  ℝ: `${ART}os reais`,
+  ℂ: `${ART}os complexos`,
   '^': 'elevado a',
   _: 'índice',
 };
 
 /** Os símbolos que uma leitura nunca deve conter: se sobrar um, faltou traduzi-lo. */
-export const SIMBOLOS_DA_NOTACAO = /[∈∉⊆⊂⊇∪∩−Δ×·≠≤≥↔→∧∨¬∀∃∅⋃⋂…ℕℤℚℝℂ^_{}|#[\]]/u;
+export const SIMBOLOS_DA_NOTACAO = /[∈∉⊆⊂⊇∪∩−Δ×·+=<>≠≤≥↔→∧∨¬∀∃∅⋃⋂…ℕℤℚℝℂ^_{}|#[\]]/u;
 
 const TOKEN = /"[^"]*"|[A-Za-zÀ-ÿ]+|−?\d+|\S/gu;
 const NOME = /^[A-Za-zÀ-ÿ]+$/u;
+const ABRE = new Set(['{', '(', '[']);
+const FECHA = new Set(['}', ')', ']']);
+
+function enumerar(itens: string[]): string {
+  if (itens.length <= 1) return itens.join('');
+  return `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
+}
+
+/** Dois termos de uma operação: o segundo vem com "com" quando o primeiro já é composto. */
+function juntar(itens: string[]): string {
+  if (itens.length !== 2) return enumerar(itens);
+  const [x, y] = itens as [string, string];
+  return `${x} ${x.includes(' ') ? 'com' : 'e'} ${y}`;
+}
+
+/** As operações entre conjuntos e números, do jeito que se falam. */
+const FRASES: Readonly<Record<string, (itens: string[]) => string>> = {
+  '∪': (itens) => `${ART}a união de ${juntar(itens)}`,
+  '∩': (itens) => `${ART}a intersecção de ${juntar(itens)}`,
+  Δ: (itens) => `${ART}a diferença simétrica entre ${enumerar(itens)}`,
+  '×': (itens) => `${ART}o produto cartesiano de ${juntar(itens)}`,
+  '−': (itens) => itens.join(' menos '),
+  '-': (itens) => itens.join(' menos '),
+  '+': (itens) => itens.join(' mais '),
+  '·': (itens) => itens.join(' vezes '),
+};
+/** Repetidas, juntam-se numa lista só: "A ∪ B ∪ C" é a união de A, B e C. */
+const ASSOCIATIVAS = new Set(['∪', '∩', 'Δ', '+', '·']);
+
+/** Do que liga menos para o que liga mais: a fórmula se divide primeiro no mais fraco. */
+const NIVEIS: readonly ReadonlySet<string>[] = [
+  new Set(['↔']),
+  new Set(['→']),
+  new Set(['∨']),
+  new Set(['∧']),
+  new Set(['∈', '∉', '⊆', '⊂', '⊇', '=', '≠', '<', '>', '≤', '≥']),
+  new Set(Object.keys(FRASES)),
+];
 
 /** O índice do fechamento que casa com a abertura em `inicio`, contando os aninhados. */
 function fechamento(tokens: string[], inicio: number, abre: string, fecha: string): number {
@@ -127,25 +177,82 @@ function fechamento(tokens: string[], inicio: number, abre: string, fecha: strin
   return tokens.length;
 }
 
-/** Divide nos separadores do nível de cima (fora de chaves, parênteses e colchetes). */
-function dividir(tokens: string[], separador: string): string[][] {
-  const partes: string[][] = [[]];
+/** Divide nos símbolos do nível de cima: fora de chaves, parênteses, colchetes e de #…#. */
+function dividirEm(tokens: string[], simbolos: ReadonlySet<string>) {
+  const operandos: string[][] = [[]];
+  const operadores: string[] = [];
   let nivel = 0;
+  let cardinalidade = false;
   for (const token of tokens) {
-    if ('{(['.includes(token)) nivel++;
-    if ('})]'.includes(token)) nivel--;
-    if (token === separador && nivel === 0) partes.push([]);
-    else partes.at(-1)!.push(token);
+    if (token === '#') cardinalidade = !cardinalidade;
+    else if (ABRE.has(token)) nivel++;
+    else if (FECHA.has(token)) nivel--;
+    if (nivel === 0 && !cardinalidade && simbolos.has(token)) {
+      operadores.push(token);
+      operandos.push([]);
+    } else {
+      operandos.at(-1)!.push(token);
+    }
   }
-  return partes;
+  return { operandos, operadores };
 }
 
-function enumerar(itens: string[]): string {
-  if (itens.length <= 1) return itens.join('');
-  return `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
+function dividir(tokens: string[], separador: string): string[][] {
+  return dividirEm(tokens, new Set([separador])).operandos;
 }
 
-function lerTokens(tokens: string[]): string {
+/** "∀ a ∈ A : …" se lê "para todo a de A, …"; "∃x ( … )", "existe x tal que …". */
+function lerQuantificador(tokens: string[]): string {
+  const [quantificador, variavel = '', ...resto] = tokens;
+  const todo = quantificador === '∀';
+  let cabeca = todo ? `para todo ${variavel}` : `existe ${variavel}`;
+  let corpo = resto;
+  if (corpo[0] === '∈') {
+    const corte = corpo.findIndex((token) => token === ':' || token === ',');
+    const fim = corte < 0 ? corpo.length : corte;
+    cabeca += ` ${todo ? 'de' : 'em'} ${lerExpressao(corpo.slice(1, fim))}`;
+    corpo = corpo.slice(fim);
+  }
+  if (corpo[0] === ':' || corpo[0] === ',' || corpo[0] === '|') corpo = corpo.slice(1);
+  if (!corpo.length) return cabeca;
+  return `${cabeca}${todo ? ',' : ' tal que'} ${lerExpressao(corpo)}`;
+}
+
+/** Operações em sequência, da esquerda para a direita; as repetidas viram uma lista. */
+function lerOperacoes(lidos: string[], operadores: string[]): string {
+  let itens = [lidos[0]!];
+  let anterior: string | undefined;
+  operadores.forEach((operador, i) => {
+    if (anterior && !(operador === anterior && ASSOCIATIVAS.has(operador))) {
+      itens = [FRASES[anterior]!(itens)];
+    }
+    itens.push(lidos[i + 1]!);
+    anterior = operador;
+  });
+  return FRASES[anterior!]!(itens);
+}
+
+/** Lê uma expressão: divide no conectivo mais fraco e lê cada lado. */
+function lerExpressao(tokens: string[]): string {
+  if (!tokens.length) return '';
+  if (tokens[0] === '∀' || tokens[0] === '∃') return lerQuantificador(tokens);
+  for (const simbolos of NIVEIS) {
+    const { operandos, operadores } = dividirEm(tokens, simbolos);
+    if (!operadores.length) continue;
+    // Operador sem um dos lados (como o sinal de menos sozinho): lê símbolo por símbolo.
+    if (operandos.some((operando) => !operando.length)) break;
+    const lidos = operandos.map(lerExpressao);
+    if (operadores[0]! in FRASES) return lerOperacoes(lidos, operadores);
+    if (operadores.length === 1 && operadores[0] === '→') {
+      return `se ${lidos[0]}, então ${lidos[1]}`;
+    }
+    return lidos.reduce((frase, lido, i) => `${frase} ${SIMBOLOS[operadores[i - 1]!]} ${lido}`);
+  }
+  return lerSequencia(tokens);
+}
+
+/** Lê o que não tem operador no nível de cima: termos, conjuntos, funções e símbolos soltos. */
+function lerSequencia(tokens: string[]): string {
   const palavras: string[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;
@@ -153,7 +260,7 @@ function lerTokens(tokens: string[]): string {
     if (token === '#') {
       const fim = tokens.indexOf('#', i + 1);
       const interior = tokens.slice(i + 1, fim < 0 ? tokens.length : fim);
-      palavras.push(`a cardinalidade de ${lerTokens(interior)}`);
+      palavras.push(`${ART}a cardinalidade de ${lerExpressao(interior)}`);
       i = fim < 0 ? tokens.length : fim;
     } else if (token === '{') {
       const fim = fechamento(tokens, i, '{', '}');
@@ -161,32 +268,32 @@ function lerTokens(tokens: string[]): string {
       const [esquerda, direita] = dividir(interior, '|');
       palavras.push(
         direita
-          ? `o conjunto dos ${lerGerador(esquerda!)} tais que ${lerTokens(direita)}`
-          : `o conjunto formado por ${enumerar(dividir(interior, ',').map(lerTokens))}`,
+          ? `${ART}o conjunto dos ${lerGerador(esquerda!)} tais que ${lerExpressao(direita)}`
+          : `${ART}o conjunto formado por ${enumerar(dividir(interior, ',').map(lerExpressao))}`,
       );
       i = fim;
     } else if (token === '[') {
       const fim = fechamento(tokens, i, '[', ']');
       const [de, ate] = dividir(tokens.slice(i + 1, fim), ',');
-      palavras.push(`o intervalo de ${lerTokens(de ?? [])} a ${lerTokens(ate ?? [])}`);
+      palavras.push(`${ART}o intervalo de ${lerExpressao(de ?? [])} a ${lerExpressao(ate ?? [])}`);
       i = fim;
     } else if (token === '(') {
-      // Parênteses de agrupamento: só a pausa, que a vírgula marca na leitura.
+      // Parênteses de agrupamento: o de dentro vira uma frase só ("a união de B e C").
       const fim = fechamento(tokens, i, '(', ')');
-      palavras.push(lerTokens(tokens.slice(i + 1, fim)));
+      palavras.push(lerExpressao(tokens.slice(i + 1, fim)));
       i = fim;
     } else if (NOME.test(token) && proximo === '(') {
       // Aplicação de função: T(a) se lê "T de a".
       const fim = fechamento(tokens, i + 1, '(', ')');
       palavras.push(
-        `${token} de ${enumerar(dividir(tokens.slice(i + 2, fim), ',').map(lerTokens))}`,
+        `${token} de ${enumerar(dividir(tokens.slice(i + 2, fim), ',').map(lerExpressao))}`,
       );
       i = fim;
     } else if (token.startsWith('"')) {
       palavras.push(token.slice(1, -1));
     } else if (/^−\d+$/.test(token)) {
       palavras.push(`menos ${token.slice(1)}`);
-    } else if (token === ',') {
+    } else if (token === ',' || token === ':') {
       if (palavras.length) palavras[palavras.length - 1] += ',';
     } else {
       palavras.push(SIMBOLOS[token] ?? token);
@@ -198,26 +305,49 @@ function lerTokens(tokens: string[]): string {
 /** O lado esquerdo de um conjunto por propriedade: "x ∈ U" se lê "x de U". */
 function lerGerador(tokens: string[]): string {
   const [variavel, simbolo, ...resto] = tokens;
-  if (variavel && simbolo === '∈' && resto.length) return `${variavel} de ${lerTokens(resto)}`;
-  return lerTokens(tokens);
+  if (variavel && simbolo === '∈' && resto.length) return `${variavel} de ${lerExpressao(resto)}`;
+  return lerExpressao(tokens);
 }
 
-/** Contrações do português: "pertence a o intervalo" vira "pertence ao intervalo". */
+const CONTRACOES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  a: { a: 'à', as: 'às', o: 'ao', os: 'aos' },
+  de: { a: 'da', as: 'das', o: 'do', os: 'dos' },
+  em: { a: 'na', as: 'nas', o: 'no', os: 'nos' },
+  por: { a: 'pela', as: 'pelas', o: 'pelo', os: 'pelos' },
+};
+const CONTRACAO = new RegExp(`(^|\\s)(a|de|em|por) ${ART}(as?|os?)(?=\\s|$)`, 'gu');
+
+/**
+ * Contrai a preposição com o artigo que o leitor gerou: "pertence a o intervalo" vira "pertence
+ * ao intervalo". A variável a ("E de a") não tem a marca e não se contrai.
+ */
 function contrair(texto: string): string {
-  // Só diante dos artigos o e os: "de a" é a variável a ("E de a") e não se contrai.
   return texto
-    .replace(/(^|\s)a (os?)(?=\s|$)/g, '$1a$2')
-    .replace(/(^|\s)de (os?)(?=\s|$)/g, '$1d$2')
-    .replace(/(^|\s)em (os?)(?=\s|$)/g, '$1n$2');
+    .replace(
+      CONTRACAO,
+      (_, antes: string, preposicao: string, artigo: string) =>
+        `${antes}${CONTRACOES[preposicao]![artigo]}`,
+    )
+    .replaceAll(ART, '');
 }
 
-/** Lê a notação compacta símbolo por símbolo: "T(a) ⊆ B" vira "T de a é subconjunto de B". */
+function separar(texto: string): string[] {
+  return texto.match(TOKEN) ?? [];
+}
+
+/** Lê a notação compacta: "T(a) ⊆ B" vira "T de a é subconjunto de B". */
 export function lerAutomaticamente(texto: string): string {
-  return contrair(lerTokens(texto.match(TOKEN) ?? []));
+  return contrair(lerExpressao(separar(texto)));
 }
 
 /** Como a fórmula se lê: a leitura escrita à mão, se houver, ou a leitura automática. */
 export function lerFormula(texto: string): string {
   const normalizado = texto.trim().replace(/\s+/g, ' ');
-  return LEITURAS[normalizado] ?? `${lerAutomaticamente(normalizado)}.`;
+  const manual = LEITURAS[normalizado];
+  if (manual) return manual;
+  const crua = lerExpressao(separar(normalizado));
+  const leitura = contrair(crua);
+  // Maiúscula quando a frase começa com uma palavra; uma variável (p, x, a) fica como está.
+  const comPalavra = crua.startsWith(ART) || /^[^\s,]{2,}/u.test(crua);
+  return `${comPalavra ? leitura.charAt(0).toUpperCase() + leitura.slice(1) : leitura}.`;
 }

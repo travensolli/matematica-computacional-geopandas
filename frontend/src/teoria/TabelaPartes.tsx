@@ -3,6 +3,7 @@ import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia, descreverClasses, ROTULO_TIPO } from '../dominio/classes';
+import { Notacao } from './Notacao';
 
 /** P(T) e a classe que cada combinação de tipos produz, calculadas pela regra do backend. */
 export function TabelaPartes() {
@@ -32,10 +33,14 @@ export function TabelaPartes() {
         <tbody>
           {partes.data.linhas.map((linha) => (
             <tr key={linha.tipos.join('-') || 'vazio'} className="border-b border-linha">
-              <td className="notacao py-1.5 pr-4">
-                {linha.tipos.length
-                  ? `{${linha.tipos.map((t) => ROTULO_TIPO[t].toLowerCase()).join(', ')}}`
-                  : '∅'}
+              <td className="py-1.5 pr-4">
+                <Notacao
+                  texto={
+                    linha.tipos.length
+                      ? `{${linha.tipos.map((t) => ROTULO_TIPO[t].toLowerCase()).join(', ')}}`
+                      : '∅'
+                  }
+                />
               </td>
               <td className="py-1.5">
                 <span className="flex items-center gap-2">

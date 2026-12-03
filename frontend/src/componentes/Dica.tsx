@@ -28,6 +28,34 @@ const ESPERA_FECHAR_MS = 150;
 /** Folga entre a dica e o gatilho, e entre a dica e a borda da janela. */
 const FOLGA = 8;
 
+/** A borda de baixo do cabeçalho fixo da aplicação: a dica não sobe por cima dele. */
+function topoLivre(): number {
+  const cabecalho = document.querySelector('body header');
+  if (!cabecalho || getComputedStyle(cabecalho).position === 'static') return 0;
+  return Math.max(0, cabecalho.getBoundingClientRect().bottom);
+}
+
+/** O gatilho está à vista: dentro da janela, abaixo do cabeçalho e dentro de quem o rola. */
+function aVista(elemento: HTMLElement, topo: number): boolean {
+  let caixa = elemento.getBoundingClientRect();
+  // Sem caixa (ainda sem layout, como no jsdom), não há o que medir.
+  if (caixa.width === 0 && caixa.height === 0) return true;
+  if (caixa.bottom <= topo || caixa.top >= window.innerHeight) return false;
+  for (let pai = elemento.parentElement; pai && pai !== document.body; pai = pai.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(pai);
+    if (!/(auto|scroll|hidden)/.test(overflowX + overflowY)) continue;
+    const recorte = pai.getBoundingClientRect();
+    caixa = elemento.getBoundingClientRect();
+    const fora =
+      caixa.bottom <= recorte.top ||
+      caixa.top >= recorte.bottom ||
+      caixa.right <= recorte.left ||
+      caixa.left >= recorte.right;
+    if (fora) return false;
+  }
+  return true;
+}
+
 /**
  * Dica que abre com o ponteiro, com o foco do teclado e com o toque (que dá foco ao gatilho), e
  * segue a WCAG 1.4.13: dá para passar o ponteiro para cima dela sem que feche, o Esc a fecha sem
@@ -41,6 +69,8 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
   const gatilho = useRef<HTMLElement | null>(null);
   const dica = useRef<HTMLDivElement>(null);
   const espera = useRef<number | undefined>(undefined);
+  /** O ponteiro está sobre o gatilho ou sobre a dica: perder o foco não a fecha. */
+  const ponteiroDentro = useRef(false);
   const [aberta, setAberta] = useState(false);
 
   const abrir = useCallback(() => {
@@ -69,9 +99,15 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
   const posicionar = useCallback(() => {
     const elemento = dica.current;
     if (!gatilho.current || !elemento) return;
+    const topo = topoLivre();
+    // Fora de vista (rolou para baixo do cabeçalho ou para fora do painel), a dica se esconde.
+    if (!aVista(gatilho.current, topo)) {
+      elemento.style.visibility = 'hidden';
+      return;
+    }
     const alvo = gatilho.current.getBoundingClientRect();
     const { width, height } = elemento.getBoundingClientRect();
-    const acima = alvo.top - height - FOLGA >= FOLGA;
+    const acima = alvo.top - height - FOLGA >= topo + FOLGA;
     const centro = alvo.left + alvo.width / 2;
     const maximo = window.innerWidth - width - FOLGA;
     elemento.style.left = `${Math.max(FOLGA, Math.min(centro - width / 2, maximo))}px`;
@@ -121,19 +157,32 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
         aria-describedby={idDescricao}
         className={juntarClasses('dica-gatilho', className)}
         onPointerEnter={(evento) => {
-          if (evento.pointerType === 'mouse') abrirDepois();
+          if (evento.pointerType !== 'mouse') return;
+          ponteiroDentro.current = true;
+          abrirDepois();
         }}
         onPointerLeave={(evento) => {
-          if (evento.pointerType === 'mouse') fecharDepois();
+          if (evento.pointerType !== 'mouse') return;
+          ponteiroDentro.current = false;
+          fecharDepois();
         }}
         onFocus={abrir}
-        onBlur={fechar}
+        onBlur={() => {
+          // Com o ponteiro em cima (por exemplo, selecionando o texto da dica), ela fica; fecha
+          // quando o ponteiro sair.
+          if (!ponteiroDentro.current) fechar();
+        }}
       >
         {children}
+      </Elemento>
+      {/* A descrição fica fora do gatilho, em body: o aria-describedby a acha pelo id, e o texto
+          dela não se mistura ao conteúdo de quem contém a notação. */}
+      {createPortal(
         <span id={idDescricao} hidden>
           {texto}
-        </span>
-      </Elemento>
+        </span>,
+        document.body,
+      )}
       {aberta
         ? createPortal(
             <div
@@ -141,8 +190,14 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
               role="tooltip"
               className="dica"
               style={{ left: 0, top: 0, visibility: 'hidden' }}
-              onPointerEnter={() => window.clearTimeout(espera.current)}
-              onPointerLeave={fecharDepois}
+              onPointerEnter={() => {
+                ponteiroDentro.current = true;
+                window.clearTimeout(espera.current);
+              }}
+              onPointerLeave={() => {
+                ponteiroDentro.current = false;
+                fecharDepois();
+              }}
             >
               {titulo ? <span className="dica-titulo">{titulo}</span> : null}
               {texto}

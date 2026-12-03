@@ -244,6 +244,7 @@ export function MapaOperacao({
       <ControlesDoMapa
         limitesDasAreas={limitesDasAreas(conjuntos.map(([, area]) => area))}
         limitesDoMunicipio={limitesDoMunicipio(municipio)}
+        contornoDoMunicipio={municipio?.geometry ?? null}
       />
       <LegendaOperacao />
     </MapContainer>

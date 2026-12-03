@@ -138,6 +138,30 @@ export function anelDoPoligono(
   return { anel, furos };
 }
 
+/** O ponto está no anel? Raio horizontal a partir do ponto, contando as arestas que ele cruza. */
+function noAnel(anel: readonly number[][], { lng, lat }: Posicao): boolean {
+  let dentro = false;
+  for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+    const [xi = 0, yi = 0] = anel[i]!;
+    const [xj = 0, yj = 0] = anel[j]!;
+    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/**
+ * O ponto está na geometria (polígono ou multipolígono, com furos)? Pela regra par-ímpar: dentro
+ * do contorno externo e fora de todos os furos. Em graus, como o resto deste arquivo: o contorno de
+ * um município é pequeno o bastante para o plano lng × lat.
+ */
+export function pontoNaGeometria(geometria: GeometriaArea, ponto: Posicao): boolean {
+  const poligonos = geometria.type === 'Polygon' ? [geometria.coordinates] : geometria.coordinates;
+  return poligonos.some(
+    ([externo = [], ...furos]) =>
+      noAnel(externo, ponto) && !furos.some((furo) => noAnel(furo, ponto)),
+  );
+}
+
 /** O índice do candidato mais perto do alvo, se algum estiver dentro do raio (em pixels). */
 export function maisProximo(
   alvo: PontoTela,

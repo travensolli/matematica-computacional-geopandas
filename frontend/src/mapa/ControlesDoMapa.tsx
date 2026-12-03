@@ -1,4 +1,5 @@
 import type L from 'leaflet';
+import type { GeometriaArea } from '../api/esquemas';
 import { Maximize, Shapes } from 'lucide-react';
 import { useEffect } from 'react';
 import { ScaleControl, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
@@ -12,6 +13,8 @@ export interface ControlesDoMapaProps {
   limitesDasAreas?: L.LatLngBoundsExpression | null;
   /** Limites do município, para "Enquadrar o município". */
   limitesDoMunicipio?: L.LatLngBoundsExpression | null;
+  /** O contorno do município, para "Onde estou" avisar quem está fora de Jacareí. */
+  contornoDoMunicipio?: GeometriaArea | null;
 }
 
 function Enquadrar({ limitesDasAreas, limitesDoMunicipio }: ControlesDoMapaProps) {
@@ -106,7 +109,7 @@ export function ControlesDoMapa(props: ControlesDoMapaProps) {
     <>
       <ZoomControl position="topleft" zoomInTitle="Aproximar" zoomOutTitle="Afastar" />
       <Enquadrar {...props} />
-      <OndeEstou limitesDoMunicipio={props.limitesDoMunicipio} />
+      <OndeEstou municipio={props.contornoDoMunicipio} />
       <Norte />
       {/* Só a escala gráfica: a numérica dependeria do tamanho do pixel e ficaria falsa numa
           figura redimensionada. A coordenada, montada depois, fica acima dela no canto. */}

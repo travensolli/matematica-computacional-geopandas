@@ -9,6 +9,7 @@ import {
   mover,
   paraPoligono,
   pontoMedio,
+  pontoNaGeometria,
   remover,
   segmentosSeCruzam,
   type Posicao,
@@ -123,5 +124,64 @@ describe('maisProximo', () => {
     ];
     expect(maisProximo({ x: 11.5, y: 1 }, candidatos, 5)).toBe(2);
     expect(maisProximo({ x: 50, y: 50 }, candidatos, 5)).toBe(null);
+  });
+});
+
+describe('pontoNaGeometria', () => {
+  // Um "L": o canto de cima à direita está no retângulo envolvente, mas fora do polígono.
+  const ele = {
+    type: 'Polygon' as const,
+    coordinates: [
+      [
+        [0, 0],
+        [4, 0],
+        [4, 2],
+        [2, 2],
+        [2, 4],
+        [0, 4],
+        [0, 0],
+      ],
+    ],
+  };
+
+  it('diz se o ponto está no polígono, e não só no retângulo que o envolve', () => {
+    expect(pontoNaGeometria(ele, { lng: 1, lat: 1 })).toBe(true);
+    expect(pontoNaGeometria(ele, { lng: 1, lat: 3 })).toBe(true);
+    expect(pontoNaGeometria(ele, { lng: 3, lat: 3 })).toBe(false);
+    expect(pontoNaGeometria(ele, { lng: 5, lat: 1 })).toBe(false);
+  });
+
+  it('o furo fica fora, e cada parte do multipolígono conta', () => {
+    const comFuro = {
+      type: 'Polygon' as const,
+      coordinates: [
+        [
+          [0, 0],
+          [4, 0],
+          [4, 4],
+          [0, 4],
+          [0, 0],
+        ],
+        [
+          [1, 1],
+          [3, 1],
+          [3, 3],
+          [1, 3],
+          [1, 1],
+        ],
+      ],
+    };
+    expect(pontoNaGeometria(comFuro, { lng: 2, lat: 2 })).toBe(false);
+    expect(pontoNaGeometria(comFuro, { lng: 0.5, lat: 2 })).toBe(true);
+    const duas = {
+      type: 'MultiPolygon' as const,
+      coordinates: [
+        ele.coordinates,
+        comFuro.coordinates.map((anel) => anel.map(([x, y]) => [x! + 10, y!])),
+      ],
+    };
+    expect(pontoNaGeometria(duas, { lng: 10.5, lat: 2 })).toBe(true);
+    expect(pontoNaGeometria(duas, { lng: 12, lat: 2 })).toBe(false);
+    expect(pontoNaGeometria(duas, { lng: 1, lat: 1 })).toBe(true);
   });
 });

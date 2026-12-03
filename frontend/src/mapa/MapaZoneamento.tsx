@@ -159,6 +159,7 @@ export function MapaZoneamento({
     () => ({
       limitesDasAreas: limitesDasAreas(areas),
       limitesDoMunicipio: limitesDoMunicipio(municipio),
+      contornoDoMunicipio: municipio?.geometry ?? null,
     }),
     [areas, municipio],
   );

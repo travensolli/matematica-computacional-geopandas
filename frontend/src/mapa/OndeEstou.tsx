@@ -2,7 +2,9 @@ import L from 'leaflet';
 import { LoaderCircle, Locate } from 'lucide-react';
 import { useState } from 'react';
 import { Circle, CircleMarker, useMap } from 'react-leaflet';
+import type { GeometriaArea } from '../api/esquemas';
 import { useAvisar } from '../componentes/avisos-contexto';
+import { pontoNaGeometria } from './anel';
 import { movimentoReduzido } from './controle';
 import { ControleReact } from './ControleReact';
 import { centrar } from './enquadramento';
@@ -20,15 +22,16 @@ const ZOOM_DE_RUA = 16;
 const PRECISAO_MAXIMA_DESENHADA = 2000;
 
 export interface OndeEstouProps {
-  /** Os limites do município, para avisar quem está fora de Jacareí. */
-  limitesDoMunicipio?: L.LatLngBoundsExpression | null;
+  /** O contorno do município, para avisar quem está fora de Jacareí. O retângulo que o envolve
+      não serve: pega pedaços dos vizinhos. */
+  municipio?: GeometriaArea | null;
 }
 
 /**
  * Botão "Mostrar onde estou", abaixo do enquadrar: leva o mapa até a posição do aparelho e a
  * marca, com o círculo de precisão. A recusa da permissão e as outras falhas viram um aviso.
  */
-export function OndeEstou({ limitesDoMunicipio }: OndeEstouProps) {
+export function OndeEstou({ municipio }: OndeEstouProps) {
   const mapa = useMap();
   const avisar = useAvisar();
   const [buscando, setBuscando] = useState(false);
@@ -44,9 +47,8 @@ export function OndeEstou({ limitesDoMunicipio }: OndeEstouProps) {
       centrar(mapa, ponto, Math.max(mapa.getZoom(), ZOOM_DE_RUA), {
         animate: !movimentoReduzido(),
       });
-      const dentro = limitesDoMunicipio
-        ? L.latLngBounds(limitesDoMunicipio as L.LatLngBoundsLiteral).contains(ponto)
-        : true;
+      // Sem o contorno (ainda carregando ou indisponível), não acusa ninguém de estar fora.
+      const dentro = municipio ? pontoNaGeometria(municipio, achada) : true;
       avisar(avisoDaLocalizacao(achada, dentro));
     } catch (erro) {
       avisar(

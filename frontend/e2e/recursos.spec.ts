@@ -103,6 +103,23 @@ test.describe('onde estou', () => {
     await expect(page.locator('path.onde-estou-precisao')).toHaveCount(1);
   });
 
+  test('fora do contorno de Jacareí, mesmo dentro do retângulo dele, o aviso diz', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    /* Um canto do retângulo que envolve o município, já fora dele (a uns 10 km da divisa). */
+    await context.setGeolocation({ latitude: -23.41237, longitude: -46.14261, accuracy: 30 });
+    await abrirMapa(page);
+    await page.getByRole('button', { name: 'Mostrar onde estou' }).click();
+    await expect(
+      aviso(
+        page,
+        'O mapa foi até você, com precisão de 30 m. Você está fora de Jacareí, onde ficam as áreas.',
+      ),
+    ).toBeVisible();
+  });
+
   test('sem a permissão, o aviso diz como liberar', async ({ page, context }) => {
     await context.clearPermissions();
     await abrirMapa(page);

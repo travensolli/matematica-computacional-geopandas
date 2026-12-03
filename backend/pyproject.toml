@@ -46,14 +46,23 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PT", "RUF"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PT", "RUF", "S", "PERF", "C90"]
 # Símbolos matemáticos (∪, ∩, −, ⊆) são intencionais em docstrings e mensagens, e as
 # exceções têm nomes do domínio em português (ErroValidacao, NaoEncontrado).
 ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 
+[tool.ruff.lint.per-file-ignores]
+# O pytest usa assert; o teste da trava sobe um Python filho com um script fixo.
+"tests/**" = ["S101", "S603"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+# Aviso de depreciação vira erro: a mudança de comportamento aparece no teste, não em produção.
+filterwarnings = ["error"]
 
 [tool.coverage.run]
 source = ["zoneamento"]

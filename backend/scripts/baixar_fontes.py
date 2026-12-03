@@ -73,8 +73,11 @@ CONSULTAS = {
 
 
 def _baixar(url: str, dados: bytes | None = None, tempo_limite: int = 180) -> bytes:
-    pedido = urllib.request.Request(url, data=dados, headers={"User-Agent": AGENTE})
-    with urllib.request.urlopen(pedido, timeout=tempo_limite) as resposta:
+    # As URLs são constantes deste script; a conferência impede `file:` e afins mesmo assim.
+    if not url.startswith("https://"):
+        raise ValueError(f"Só se baixa por HTTPS: {url}")
+    pedido = urllib.request.Request(url, data=dados, headers={"User-Agent": AGENTE})  # noqa: S310
+    with urllib.request.urlopen(pedido, timeout=tempo_limite) as resposta:  # noqa: S310
         return resposta.read()
 
 

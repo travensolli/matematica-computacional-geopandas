@@ -367,7 +367,8 @@ class RepositorioGeo:
     # ---- internos -----------------------------------------------------------------------------
 
     def _copiar_semente(self) -> None:
-        assert self.semente is not None
+        if self.semente is None:
+            raise RuntimeError("Este repositório não tem semente para restaurar.")
         for camada in (*COLUNAS, MUNICIPIO):
             origem = _arquivo(self.semente, camada)
             destino = _arquivo(self.diretorio, camada)

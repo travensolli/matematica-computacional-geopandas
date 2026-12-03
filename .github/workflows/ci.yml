@@ -80,6 +80,25 @@ jobs:
       - run: uv run --locked mypy
       - run: uv run --locked pytest --cov=zoneamento
 
+  # O backend declara requires-python >= 3.12 e roda em 3.14 (.python-version, Docker). Este job
+  # confere a versão mínima. O job acima mantém o nome, que a proteção das branches pode exigir.
+  backend-minimo:
+    name: Backend no Python 3.12 (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: '3.12'
+      - run: uv sync --locked
+      - run: uv run --locked pytest
+
   frontend:
     name: Frontend (lint, tipos, testes e build)
     runs-on: ubuntu-latest

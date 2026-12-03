@@ -295,20 +295,19 @@ SEGURAR = textwrap.dedent(
 
 
 def test_trava_entre_processos_e_solta_quando_o_processo_morre(tmp_path):
-    outro = subprocess.Popen(
+    with subprocess.Popen(
         [sys.executable, "-c", SEGURAR, str(tmp_path)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
-    )
-    try:
-        assert outro.stdout is not None
-        assert outro.stdout.readline().strip() == "aberto"
-        with pytest.raises(RepositorioIndisponivel, match="outro processo"):
-            RepositorioGeo(tmp_path, espera_trava=0).abrir()
-    finally:
-        outro.kill()
-        outro.wait()
+    ) as outro:
+        try:
+            assert outro.stdout is not None
+            assert outro.stdout.readline().strip() == "aberto"
+            with pytest.raises(RepositorioIndisponivel, match="outro processo"):
+                RepositorioGeo(tmp_path, espera_trava=0).abrir()
+        finally:
+            outro.kill()
     # Morto à força, o processo não deixa trava velha.
     with RepositorioGeo(tmp_path, espera_trava=2) as repo:
         assert repo.areas().empty

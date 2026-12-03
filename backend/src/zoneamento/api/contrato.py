@@ -101,12 +101,12 @@ def _json(ref: dict[str, Any]) -> dict[str, Any]:
 
 def _rotas(app: Flask) -> list[tuple[str, str, str, Callable[..., Any]]]:
     """(caminho da regra, método, endpoint, função) de cada rota sob /api, em ordem."""
-    rotas = []
-    for regra in app.url_map.iter_rules():
-        if not regra.rule.startswith("/api/"):
-            continue
-        for metodo in sorted((regra.methods or set()) - {"HEAD", "OPTIONS"}):
-            rotas.append((regra.rule, metodo, regra.endpoint, app.view_functions[regra.endpoint]))
+    rotas = [
+        (regra.rule, metodo, regra.endpoint, app.view_functions[regra.endpoint])
+        for regra in app.url_map.iter_rules()
+        if regra.rule.startswith("/api/")
+        for metodo in (regra.methods or set()) - {"HEAD", "OPTIONS"}
+    ]
     return sorted(rotas, key=lambda r: (r[0], r[1]))
 
 
@@ -115,17 +115,55 @@ def rotas_sem_contrato(app: Flask) -> list[str]:
     return [f"{m} {r}" for r, m, _, funcao in _rotas(app) if contrato_da(funcao) is None]
 
 
+def _parametros(nomes: list[str], c: Contrato) -> list[dict[str, Any]]:
+    """Os parâmetros do caminho (ids inteiros) e os da consulta, todos obrigatórios."""
+    parametros: list[dict[str, Any]] = [
+        {"name": n, "in": "path", "required": True, "schema": {"type": "integer"}} for n in nomes
+    ]
+    for p in c.consulta:
+        esquema: dict[str, Any] = {"type": p.tipo}
+        if p.valores:
+            esquema["enum"] = list(p.valores)
+        parametros.append(
+            {"name": p.nome, "in": "query", "required": True, "description": p.descricao}
+            | {"schema": esquema}
+        )
+    return parametros
+
+
+def _respostas(
+    c: Contrato, com_id: bool, referencias: dict[Any, dict[str, Any]], erro: type[BaseModel]
+) -> dict[str, Any]:
+    """A resposta de sucesso e as de erro: as declaradas e as que o contrato implica."""
+    respostas: dict[str, Any] = {}
+    if c.resposta is None:
+        respostas[str(c.status)] = {"description": "Feito, sem corpo."}
+    else:
+        conteudo = _json(referencias[(c.resposta, "serialization")])
+        respostas[str(c.status)] = {"description": "Feito.", "content": conteudo}
+    erros = set(c.erros)
+    erros |= {304} if c.condicional else set()
+    erros |= {422} if c.corpo or c.consulta else set()
+    erros |= {404} if com_id else set()
+    for codigo in sorted(erros):
+        resposta: dict[str, Any] = {"description": DESCRICAO_ERROS[codigo]}
+        if codigo != 304:
+            resposta["content"] = _json(referencias[(erro, "serialization")])
+        respostas[str(codigo)] = resposta
+    return respostas
+
+
 def documento_openapi(app: Flask) -> dict[str, Any]:
     """O documento OpenAPI 3.1 de todas as rotas da API."""
     # Aqui, e não no topo: respostas.py importa metadados.py, que importa este módulo.
     from zoneamento.api.respostas import Erro
 
-    rotas = [(r, m, e, f, contrato_da(f)) for r, m, e, f in _rotas(app)]
+    rotas = [(r, m, e, f, c) for r, m, e, f in _rotas(app) if (c := contrato_da(f)) is not None]
     modelos: dict[tuple[type[BaseModel], JsonSchemaMode], None] = {(Erro, "serialization"): None}
     for *_, c in rotas:
-        if c and c.resposta:
+        if c.resposta:
             modelos[(c.resposta, "serialization")] = None
-        if c and c.corpo:
+        if c.corpo:
             modelos[(c.corpo, "validation")] = None
     referencias, definicoes = models_json_schema(
         list(modelos), ref_template="#/components/schemas/{model}"
@@ -133,54 +171,17 @@ def documento_openapi(app: Flask) -> dict[str, Any]:
 
     caminhos: dict[str, dict[str, Any]] = {}
     for regra, metodo, endpoint, funcao, c in rotas:
-        if c is None:
-            continue
         caminho, nomes = _caminho(regra)
-        parametros = [
-            {"name": n, "in": "path", "required": True, "schema": {"type": "integer"}}
-            for n in nomes
-        ]
-        for p in c.consulta:
-            esquema: dict[str, Any] = {"type": p.tipo}
-            if p.valores:
-                esquema["enum"] = list(p.valores)
-            parametros.append(
-                {
-                    "name": p.nome,
-                    "in": "query",
-                    "required": True,
-                    "description": p.descricao,
-                    "schema": esquema,
-                }
-            )
-        respostas: dict[str, Any] = {}
-        if c.resposta is None:
-            respostas[str(c.status)] = {"description": "Feito, sem corpo."}
-        else:
-            respostas[str(c.status)] = {
-                "description": "Feito.",
-                "content": _json(referencias[(c.resposta, "serialization")]),
-            }
-        erros = set(c.erros) | ({304} if c.condicional else set())
-        erros |= {422} if c.corpo or c.consulta else set()
-        erros |= {404} if nomes else set()
-        for codigo in sorted(erros):
-            resposta = {"description": DESCRICAO_ERROS[codigo]}
-            if codigo != 304:
-                resposta["content"] = _json(referencias[(Erro, "serialization")])
-            respostas[str(codigo)] = resposta
         operacao: dict[str, Any] = {
             "operationId": endpoint,
             "summary": _resumo(funcao),
-            "responses": respostas,
+            "responses": _respostas(c, bool(nomes), referencias, Erro),
         }
-        if parametros:
+        if parametros := _parametros(nomes, c):
             operacao["parameters"] = parametros
         if c.corpo:
-            operacao["requestBody"] = {
-                "required": True,
-                "content": _json(referencias[(c.corpo, "validation")]),
-            }
+            conteudo = _json(referencias[(c.corpo, "validation")])
+            operacao["requestBody"] = {"required": True, "content": conteudo}
         caminhos.setdefault(caminho, {})[metodo.lower()] = operacao
 
     return {

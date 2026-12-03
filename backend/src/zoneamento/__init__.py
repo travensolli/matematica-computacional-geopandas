@@ -11,11 +11,16 @@ from zoneamento.api import registrar_api
 from zoneamento.config import Config
 from zoneamento.repositorio.camadas import RepositorioGeo
 
+#: Teto do corpo das requisições, em bytes. Um polígono no teto de vértices da validação, com as
+#: coordenadas em precisão dupla, ocupa uns 42 KB; a maior área da semente, 2,4 KB.
+TAMANHO_MAXIMO_CORPO = 256 * 1024
+
 
 def create_app(config: Config | None = None) -> Flask:
     """Fábrica da aplicação Flask."""
     config = config or Config.do_ambiente()
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = TAMANHO_MAXIMO_CORPO
     app.json.ensure_ascii = False  # type: ignore[attr-defined]
     app.json.sort_keys = False  # type: ignore[attr-defined]
     app.extensions["repositorio"] = RepositorioGeo(config.diretorio_dados, config.diretorio_semente)

@@ -23,6 +23,13 @@ MENSAGENS_PYDANTIC = {
     "extra_forbidden": "Campo não reconhecido.",
 }
 
+#: Mensagens em português para os erros HTTP que a API produz.
+MENSAGENS_HTTP = {
+    400: "Requisição inválida.",
+    404: "Rota não encontrada.",
+    405: "Método não permitido nesta rota.",
+}
+
 
 def resposta_erro(
     mensagem: str, status: int, campo: str | None = None, detalhes: list[dict] | None = None
@@ -38,6 +45,14 @@ def _detalhes(erro: ValidationError) -> list[dict[str, str]]:
         }
         for item in erro.errors()
     ]
+
+
+def _mensagem_http(erro: HTTPException) -> str:
+    if erro.code == 413:
+        # Só acontece com MAX_CONTENT_LENGTH definido, como faz a fábrica da aplicação.
+        limite = current_app.config["MAX_CONTENT_LENGTH"] // 1024
+        return f"O corpo da requisição passa do limite de {limite} KB."
+    return MENSAGENS_HTTP.get(erro.code or 500, erro.description or "Erro.")
 
 
 def registrar_erros(app: Flask) -> None:
@@ -61,14 +76,7 @@ def registrar_erros(app: Flask) -> None:
     def _http(erro: HTTPException):
         if not request.path.startswith("/api/"):
             return erro
-        mensagens = {
-            400: "Requisição inválida.",
-            404: "Rota não encontrada.",
-            405: "Método não permitido nesta rota.",
-            415: "Envie o corpo em JSON.",
-        }
-        status = erro.code or 500
-        return resposta_erro(mensagens.get(status, erro.description or "Erro."), status)
+        return resposta_erro(_mensagem_http(erro), erro.code or 500)
 
     @app.errorhandler(Exception)
     def _nao_previsto(erro: Exception):

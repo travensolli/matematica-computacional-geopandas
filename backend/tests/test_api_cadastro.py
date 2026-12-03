@@ -2,6 +2,8 @@
 
 import pytest
 
+from zoneamento import TAMANHO_MAXIMO_CORPO
+from zoneamento.geo.validacao import MAXIMO_VERTICES
 from zoneamento.servicos import cadastro
 
 A, C, D = 1, 3, 4
@@ -70,6 +72,27 @@ def test_corpo_que_nao_e_json(cliente):
     r = cliente.post("/api/areas", data="nome=x", content_type="text/plain")
     assert r.status_code == 422
     assert "objeto JSON" in r.get_json()["erro"]
+
+
+def test_corpo_grande_demais(cliente):
+    r = cliente.post(
+        "/api/areas", data="x" * (TAMANHO_MAXIMO_CORPO + 1), content_type="application/json"
+    )
+    assert r.status_code == 413
+    assert r.get_json()["erro"] == "O corpo da requisição passa do limite de 256 KB."
+
+
+def test_limite_de_vertices_cabe_no_limite_do_corpo(cliente, poligono_regular):
+    # Quem passa do teto de vértices recebe o motivo (422), não a recusa genérica do corpo (413).
+    demais = poligono_regular(MAXIMO_VERTICES + 1)
+    r = cliente.post("/api/areas", json={"nome": "Demais", "geometry": demais})
+    assert r.status_code == 422
+    assert "no máximo" in r.get_json()["erro"]
+    no_limite = poligono_regular(MAXIMO_VERTICES)
+    assert (
+        cliente.post("/api/areas", json={"nome": "No limite", "geometry": no_limite}).status_code
+        == 201
+    )
 
 
 def test_edita_e_exclui_area(cliente):

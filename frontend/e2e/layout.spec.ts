@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './base';
 import { abrirMapa, esperarParado, ROTA_POLO } from './auxiliares';
 
@@ -146,4 +146,24 @@ test('os atalhos levam do painel ao mapa e de volta, sem mexer no histórico', a
   await page.keyboard.press('Enter');
   await expect(page.getByRole('complementary', { name: 'Painel do mapa' })).toBeFocused();
   expect(page.url()).toBe(endereco);
+});
+
+test('a 320 px, nenhum segmento corta o rótulo, e as operações dizem o nome', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const semCorte = (grupo: Locator) =>
+    grupo.evaluate((el) =>
+      [...el.querySelectorAll('[role="radio"], [role="radio"] *')].every(
+        (filho) => filho.scrollWidth <= filho.clientWidth + 1,
+      ),
+    );
+
+  await abrirMapa(page);
+  expect(await semCorte(page.getByRole('radiogroup', { name: 'O que fazer no mapa' }))).toBe(true);
+
+  await page.goto('/operacoes');
+  const operacao = page.getByRole('radiogroup', { name: 'Operação' });
+  expect(await semCorte(operacao)).toBe(true);
+  for (const nome of ['União', 'Intersecção', 'Diferença simétrica']) {
+    await expect(operacao.getByRole('radio', { name: nome, exact: true })).toContainText(nome);
+  }
 });

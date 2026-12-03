@@ -28,7 +28,10 @@ export interface ListaAreasProps {
   areas: FeatureArea[];
   selecionada: number | null;
   aoSelecionar: (area: FeatureArea) => void;
-  /** Ações de cada área (renomear, redesenhar, excluir), quando o cadastro está disponível. */
+  /**
+   * Ações da área selecionada (renomear, redesenhar, excluir), com texto, abaixo dela. Só numa
+   * linha por vez: três ícones sem rótulo em cada linha não diziam nada no toque.
+   */
   acoes?: (area: FeatureArea) => ReactNode;
 }
 
@@ -73,15 +76,12 @@ export function ListaAreas({ areas, selecionada, aoSelecionar, acoes }: ListaAre
           const p = area.properties;
           const ativa = selecionada === p.id;
           return (
-            <li
-              key={p.id}
-              className={juntarClasses('flex items-start gap-1', ativa && 'bg-superficie-suave')}
-            >
+            <li key={p.id} className={juntarClasses(ativa && 'bg-superficie-suave')}>
               <button
                 type="button"
                 onClick={() => aoSelecionar(area)}
                 aria-current={ativa || undefined}
-                className="flex min-h-toque flex-1 items-start gap-2.5 rounded-controle px-1.5 py-2 text-left hover:bg-superficie-suave"
+                className="flex min-h-toque w-full items-start gap-2.5 rounded-controle px-1.5 py-2 text-left hover:bg-superficie-suave"
               >
                 <Amostra aparencia={aparencia(p.classes)} className="mt-0.5" />
                 <span className="min-w-0">
@@ -92,7 +92,9 @@ export function ListaAreas({ areas, selecionada, aoSelecionar, acoes }: ListaAre
                   <span className="block text-sm text-tinta-suave">{resumoContagem(p)}</span>
                 </span>
               </button>
-              {acoes ? <div className="flex shrink-0 py-1.5">{acoes(area)}</div> : null}
+              {acoes && ativa ? (
+                <div className="flex flex-wrap gap-1.5 pr-1.5 pb-2 pl-8.5">{acoes(area)}</div>
+              ) : null}
             </li>
           );
         })}

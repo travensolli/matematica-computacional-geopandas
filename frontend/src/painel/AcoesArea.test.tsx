@@ -11,6 +11,15 @@ import { AcoesArea } from './AcoesArea';
 const area = ColecaoAreasSchema.parse(AREAS).features[0]!;
 
 describe('AcoesArea', () => {
+  it('diz cada ação por escrito, e o nome acessível inclui a área', () => {
+    renderizar(<AcoesArea area={area} aoRedesenhar={() => {}} />);
+    for (const acao of ['Renomear', 'Redesenhar', 'Excluir']) {
+      expect(screen.getByRole('button', { name: `${acao} Jardim Santa Maria` })).toHaveTextContent(
+        acao,
+      );
+    }
+  });
+
   it('exclui depois de confirmar no diálogo', async () => {
     const excluir = vi.fn(() => new HttpResponse(null, { status: 204 }));
     servidorMock.use(http.delete('/api/areas/1', excluir));

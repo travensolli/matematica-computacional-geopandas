@@ -24,10 +24,17 @@ import { RelacoesAreas } from '../operacoes/RelacoesAreas';
 import { ResultadoOperacaoCartao } from '../operacoes/ResultadoOperacao';
 import { contar, formatarNumero } from '../utilitarios/formatar';
 
+/* O símbolo e o nome à vista; o leitor de tela lê só o nome, sem soletrar o símbolo antes. */
 const OPCOES = ORDEM_OPERACOES.map((op) => ({
   valor: op,
-  rotulo: <span className="notacao text-[1.05rem]">{OPERACOES[op].simbolo}</span>,
-  rotuloAcessivel: OPERACOES[op].nome,
+  rotulo: (
+    <>
+      <span aria-hidden="true" className="notacao text-[1.05rem]">
+        {OPERACOES[op].simbolo}
+      </span>
+      <span>{OPERACOES[op].nome}</span>
+    </>
+  ),
 }));
 
 const CAMPO =

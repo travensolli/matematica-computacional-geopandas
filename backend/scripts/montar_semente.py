@@ -30,7 +30,11 @@ SEMENTE = RAIZ / "dados" / "semente"
 # O UTM 23S serve só para construir com distâncias em metros (o buffer e a folga das envoltórias).
 # As medidas da aplicação são feitas no elipsoide.
 GEOGRAFICO, METRICO = "EPSG:4326", "EPSG:31983"
+#: Data de criação gravada nas áreas da semente.
 CRIADO_EM = "2026-11-24T00:00:00"
+#: Dia em que a semente foi montada, publicado em metadados.json. Atualize a cada remontagem com
+#: dados brutos novos: o script para se a Overpass trouxer uma data posterior a esta.
+MONTADA_EM = "2026-11-24"
 #: Área de Jacareí nos metadados da malha 2022 do IBGE, se o arquivo bruto não a trouxer.
 AREA_OFICIAL_KM2 = 464.272
 #: Figura 14 das notas de aula: o ponto "Fatec Jacareí" (latitude −23,29521, longitude −45,96692).
@@ -307,11 +311,17 @@ def metadados(lista_areas: gpd.GeoDataFrame, lista_estabelecimentos: gpd.GeoData
             "timestamp_osm_base da Overpass não foi copiado dos dados brutos, que não são "
             "versionados."
         )
+    extraidos = [d for d in (osm_locais, osm_areas) if d is not None]
+    if extraidos and max(extraidos)[:10] > MONTADA_EM:
+        raise ValueError(
+            f"Os dados brutos são de {max(extraidos)[:10]}, depois de MONTADA_EM ({MONTADA_EM}): "
+            "atualize a constante com a data desta montagem."
+        )
     por_fonte = lista_estabelecimentos["fonte"].value_counts()
     do_osm = lista_estabelecimentos[lista_estabelecimentos["fonte"] == "OpenStreetMap"]
     por_tipo = do_osm["tipo"].value_counts()
     return {
-        "semente": {"montada_em": CRIADO_EM[:10], "observacao": observacao},
+        "semente": {"montada_em": MONTADA_EM, "observacao": observacao},
         "referencial": REFERENCIAL,
         "camadas": [
             {

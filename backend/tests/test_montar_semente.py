@@ -59,3 +59,24 @@ def test_malha_do_ibge_com_a_data_dos_limites(gravado):
     ibge = gravado["camadas"][0]["origens"][0]
     assert ibge["periodo"] == "2022"
     assert "31/07/2022" in ibge["descricao"]
+
+
+def _overpass(pasta: Path, instante: str) -> None:
+    for arquivo in ("osm_ensino", "osm_industria", "osm_uso_do_solo", "osm_parques"):
+        resposta = {"osm3s": {"timestamp_osm_base": instante}, "elements": []}
+        (pasta / f"{arquivo}.json").write_text(json.dumps(resposta), encoding="utf-8")
+
+
+def test_data_da_overpass_vai_para_os_metadados(script, camadas, tmp_path):
+    _overpass(tmp_path, "2026-11-20T09:15:00Z")
+    gerado = script.metadados(*camadas)
+    assert gerado["semente"] == {"montada_em": "2026-11-24", "observacao": None}
+    locais = gerado["camadas"][1]["origens"][0]
+    assert locais["extraido_em"] == "2026-11-20T09:15:00Z"
+
+
+def test_montagem_nao_fica_antes_da_extracao(script, camadas, tmp_path):
+    # Remontar com brutos novos sem atualizar a data publicaria uma montagem anterior à extração.
+    _overpass(tmp_path, "2027-01-05T09:15:00Z")
+    with pytest.raises(ValueError, match="MONTADA_EM"):
+        script.metadados(*camadas)

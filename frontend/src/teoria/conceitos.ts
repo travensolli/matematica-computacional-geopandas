@@ -66,7 +66,7 @@ export const CONCEITOS: Conceito[] = [
     leitura:
       'Cada conjunto numérico estende o anterior. O computador guarda números reais como aproximações racionais, os números de ponto flutuante.',
     noSistema:
-      'Ids e contagens são naturais. Latitude e longitude são reais, gravados com 7 casas decimais, cerca de 1 cm. A área em km² é um real positivo, calculada depois de projetar as coordenadas para metros (SIRGAS 2000 / UTM 23S), porque grau não é unidade de área.',
+      'Ids e contagens são naturais. Latitude e longitude são reais, gravados com 7 casas decimais, cerca de 1 cm. A área é um real positivo, em m², calculada sobre o elipsoide WGS 84 e não sobre os graus, porque grau não é unidade de área.',
     figura: 'numeros',
     funcoes: [],
   },

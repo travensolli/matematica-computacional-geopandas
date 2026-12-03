@@ -19,7 +19,7 @@ from zoneamento.dominio.tipos import TipoEstabelecimento
 from zoneamento.geo import conjuntos
 from zoneamento.geo.camada import camada_vazia
 from zoneamento.geo.crs import CRS_GEOGRAFICO
-from zoneamento.geo.medidas import area_km2, area_m2
+from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2, perimetro_m
 from zoneamento.geo.validacao import validar_ponto
 
 TIPOS = [tipo.value for tipo in TipoEstabelecimento]
@@ -40,10 +40,11 @@ def _coluna_objeto(valores: list[Any], indice: pd.Index) -> pd.Series:
 def classificar_areas(
     areas: gpd.GeoDataFrame, estabelecimentos: gpd.GeoDataFrame
 ) -> gpd.GeoDataFrame:
-    """Acrescenta a cada área E(a), as contagens por tipo, T(a), as classes e a área em km².
+    """Acrescenta a cada área E(a), as contagens por tipo, T(a), as classes e as medidas.
 
     E(a) = {e ∈ E | e ∈ a} vem da pertinência, uma junção espacial. As contagens são as
-    cardinalidades |E(a) ∩ escolas|, |E(a) ∩ indústrias| e |E(a) ∩ residências|.
+    cardinalidades |E(a) ∩ escolas|, |E(a) ∩ indústrias| e |E(a) ∩ residências|. A área (m² e
+    km²) e o perímetro (m) são medidos no elipsoide.
     """
     resultado = areas.copy()
     ids_area = pd.Index(resultado["id"].astype(int), name="area_id")
@@ -73,7 +74,10 @@ def classificar_areas(
     resultado["estabelecimentos"] = _coluna_objeto(
         [elementos[int(i)] for i in ids_area], resultado.index
     )
-    resultado["area_km2"] = area_km2(resultado)
+    area = area_m2(resultado)
+    resultado["area_m2"] = area.round(1)
+    resultado["area_km2"] = (area / METROS_QUADRADOS_POR_KM2).round(3)
+    resultado["perimetro_m"] = perimetro_m(resultado).round(1)
     return resultado
 
 

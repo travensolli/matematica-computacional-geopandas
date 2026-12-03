@@ -30,6 +30,8 @@ def test_lista_areas_classificadas(cliente):
     assert p["estabelecimentos"] == [2, 5]
     assert p["dentro_do_municipio"] is True
     assert p["area_km2"] > 0
+    assert p["area_m2"] == pytest.approx(p["area_km2"] * 1e6, abs=500)
+    assert p["perimetro_m"] > 0
     assert d["geometry"]["type"] == "Polygon"
 
 
@@ -38,6 +40,11 @@ def test_cria_area_e_devolve_ja_classificada(cliente):
     assert r.status_code == 201
     p = r.get_json()["properties"]
     assert (p["id"], p["nome"], p["classes"], p["fonte"]) == (5, "Nova", [], "cadastro")
+    # A precisão da grade deixa o anel em sentido horário na memória: a área tem de sair
+    # positiva mesmo assim, e igual à lida de novo do disco.
+    assert p["area_m2"] == pytest.approx(1_137_000, rel=1e-2)
+    relida = cliente.get("/api/areas").get_json()["features"][-1]["properties"]
+    assert (relida["area_m2"], relida["perimetro_m"]) == (p["area_m2"], p["perimetro_m"])
 
 
 @pytest.mark.parametrize(

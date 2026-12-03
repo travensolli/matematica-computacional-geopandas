@@ -82,6 +82,16 @@ def test_motivos_de_invalidez_em_portugues(aneis, trecho):
     assert "[" not in erro.value.mensagem
 
 
+def test_poligono_no_limite_de_vertices(poligono_regular):
+    assert validacao.validar_poligono(poligono_regular(validacao.MAXIMO_VERTICES)).is_valid
+
+
+def test_poligono_com_vertices_demais(poligono_regular):
+    with pytest.raises(ErroValidacao, match=r"no máximo 1\.000 vértices") as erro:
+        validacao.validar_poligono(poligono_regular(validacao.MAXIMO_VERTICES + 1))
+    assert erro.value.campo == "geometry"
+
+
 @pytest.mark.parametrize(
     ("geometria", "trecho"),
     [

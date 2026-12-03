@@ -10,6 +10,8 @@ from zoneamento.dominio.erros import ErroValidacao
 from zoneamento.dominio.tipos import TipoEstabelecimento
 
 TAMANHO_MAXIMO_NOME = 120
+#: Vértices de um polígono, somando todos os anéis. A maior área da semente tem 81.
+MAXIMO_VERTICES = 1000
 
 _MOTIVOS = {
     "Self-intersection": "as arestas do polígono se cruzam",
@@ -83,6 +85,11 @@ def validar_poligono(geometria: Any, campo: str = "geometry") -> Polygon:
         raise ErroValidacao("A área deve ser um polígono.", campo)
     if poligono.is_empty or len(set(poligono.exterior.coords)) < 3:
         raise ErroValidacao(_MOTIVOS["Too few points"].capitalize() + ".", campo)
+    # Cada anel repete o primeiro vértice no fim, para fechar.
+    vertices = sum(len(anel.coords) - 1 for anel in (poligono.exterior, *poligono.interiors))
+    if vertices > MAXIMO_VERTICES:
+        limite = f"{MAXIMO_VERTICES:,}".replace(",", ".")
+        raise ErroValidacao(f"O polígono deve ter no máximo {limite} vértices.", campo)
     minx, miny, maxx, maxy = poligono.bounds
     if minx < -180 or maxx > 180 or miny < -90 or maxy > 90:
         raise ErroValidacao("O polígono tem vértices fora do intervalo de coordenadas.", campo)

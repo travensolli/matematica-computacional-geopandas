@@ -40,5 +40,5 @@ def test_comando_semear(app):
     repo = app.extensions["repositorio"]
     repo.remover("areas", 1)
     resultado = app.test_cli_runner().invoke(args=["semear", "--reset"])
-    assert "4 áreas e 9 estabelecimentos" in resultado.output
+    assert "4 áreas e 9 locais em " in resultado.output
     assert len(repo.areas()) == 4

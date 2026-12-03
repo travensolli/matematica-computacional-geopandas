@@ -104,6 +104,13 @@ def test_edita_e_exclui_area(cliente):
     assert cliente.patch("/api/areas/99", json={"nome": "x"}).status_code == 404
 
 
+def test_registro_inexistente_diz_local_ou_area(cliente):
+    r = cliente.delete("/api/estabelecimentos/999")
+    assert (r.status_code, r.get_json()["erro"]) == (404, "Local 999 não encontrado.")
+    r = cliente.delete("/api/areas/99")
+    assert (r.status_code, r.get_json()["erro"]) == (404, "Área 99 não encontrada.")
+
+
 def test_area_excluida_antes_da_resposta(cliente, monkeypatch):
     # Outra requisição exclui a área entre a gravação e a leitura que monta a resposta.
     def editar_e_perder(repo, area_id, *_):

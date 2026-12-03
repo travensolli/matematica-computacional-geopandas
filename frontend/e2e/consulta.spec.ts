@@ -95,7 +95,7 @@ test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
   await page.mouse.click(caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2);
   await expect(page.getByText('p ∈ Viveiro Municipal')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'O ponto está numa área ainda sem estabelecimentos' }),
+    page.getByRole('heading', { name: 'O ponto está numa área ainda sem locais' }),
   ).toBeVisible();
 });
 

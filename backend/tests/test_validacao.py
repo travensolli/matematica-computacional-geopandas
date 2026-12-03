@@ -23,7 +23,7 @@ def test_nome_invalido(nome):
 
 def test_tipo():
     assert validacao.validar_tipo("escola") is TipoEstabelecimento.ESCOLA
-    with pytest.raises(ErroValidacao, match="escola, industria ou residencia"):
+    with pytest.raises(ErroValidacao, match="O tipo de local deve ser escola, industria ou"):
         validacao.validar_tipo("fabrica")
 
 

@@ -107,7 +107,7 @@ def test_estabelecimento(repo):
     assert (movido["geometry"].x, movido["geometry"].y) == (-45.9, -23.3)
     assert cadastro.editar_estabelecimento(repo, e["id"], nome="Outro nome")["nome"] == "Outro nome"
 
-    with pytest.raises(ErroValidacao, match="Informe o nome, o tipo ou a posição"):
+    with pytest.raises(ErroValidacao, match="Informe o nome, o tipo ou a localização"):
         cadastro.editar_estabelecimento(repo, e["id"])
     with pytest.raises(ErroValidacao):
         cadastro.cadastrar_estabelecimento(repo, "x", "fabrica", -23.3, -45.9)

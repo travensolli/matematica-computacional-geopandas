@@ -34,8 +34,7 @@ def create_app(config: Config | None = None) -> Flask:
         if reset:
             repo.restaurar()
         click.echo(
-            f"{len(repo.areas())} áreas e {len(repo.estabelecimentos())} estabelecimentos "
-            f"em {repo.diretorio}"
+            f"{len(repo.areas())} áreas e {len(repo.estabelecimentos())} locais em {repo.diretorio}"
         )
 
     return app

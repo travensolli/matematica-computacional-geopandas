@@ -72,6 +72,17 @@ def test_registro_inexistente(tmp_path, acao):
         chamadas[acao]()
 
 
+@pytest.mark.parametrize(
+    ("camada", "mensagem"),
+    [("areas", "Área 7 não encontrada."), ("estabelecimentos", "Local 7 não encontrado.")],
+)
+def test_registro_inexistente_com_o_nome_da_interface(tmp_path, camada, mensagem):
+    # A mensagem chega ao diálogo de exclusão: diz "local", não o nome da camada.
+    with pytest.raises(NaoEncontrado) as erro:
+        RepositorioGeo(tmp_path).remover(camada, 7)
+    assert str(erro.value) == mensagem
+
+
 def test_gravacao_atomica_e_com_sete_casas(tmp_path):
     repo = RepositorioGeo(tmp_path)
     repo.inserir("estabelecimentos", {"nome": "x", "tipo": "escola"}, Point(-45.96692111, -23.2952))

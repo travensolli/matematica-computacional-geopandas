@@ -66,12 +66,14 @@ export function LegendaZoneamento({ camadas, aoMudar, rodape }: LegendaZoneament
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="12 5 2 5" cor="var(--mapa-universo)" />}
           rotulo="Limite do município (U)"
+          detalhe="o universo U: o conjunto de referência"
           ligada={camadas.municipio}
           aoMudar={(municipio) => mudar({ municipio })}
         />
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="2 4" espessura={1.5} />}
           rotulo="Sobreposições (A ∩ B)"
+          detalhe="a parte comum a duas áreas"
           ligada={camadas.sobreposicoes}
           aoMudar={(sobreposicoes) => mudar({ sobreposicoes })}
         />

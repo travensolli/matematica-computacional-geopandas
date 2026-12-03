@@ -140,6 +140,7 @@ function LegendaOperacao() {
         <LinhaDaLegenda
           amostra={<AmostraLinha tracejado="12 5 2 5" cor="var(--mapa-universo)" />}
           rotulo="Limite do município (U)"
+          detalhe="o universo U: o conjunto de referência"
         />
       </GrupoDaLegenda>
     </LegendaDoMapa>

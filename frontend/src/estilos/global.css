@@ -446,6 +446,21 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 }
 
 /* Norte: seta discreta na tinta do mapa, com halo para ler sobre qualquer fundo. */
+/* Onde estou: o ponto azul das convenções de navegação, com halo, e o círculo de precisão. */
+.onde-estou-ponto {
+  fill: var(--color-acao);
+  fill-opacity: 1;
+  stroke: var(--mapa-halo);
+  stroke-width: 3;
+}
+.onde-estou-precisao {
+  fill: var(--color-acao);
+  fill-opacity: 0.12;
+  stroke: var(--color-acao);
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+
 .controle-norte svg {
   display: block;
   overflow: visible;

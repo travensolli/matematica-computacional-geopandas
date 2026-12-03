@@ -5,6 +5,7 @@ import { ScaleControl, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
 import { ControleReact } from './ControleReact';
 import { Coordenadas } from './Coordenadas';
 import { enquadrar } from './enquadramento';
+import { OndeEstou } from './OndeEstou';
 
 export interface ControlesDoMapaProps {
   /** Limites das áreas, para "Enquadrar as áreas". */
@@ -88,7 +89,7 @@ function PosicaoDasFontes() {
 
 /**
  * Os elementos do mapa, cada canto com uma função, igual nas duas telas (3.4.1): em cima à
- * esquerda, a navegação (zoom, enquadrar) e o norte; em cima à direita, a legenda; embaixo à
+ * esquerda, a navegação (zoom, enquadrar, onde estou) e o norte; em cima à direita, a legenda; embaixo à
  * esquerda, a escala e as coordenadas; embaixo à direita, as fontes. Os títulos do zoom viram o
  * nome acessível dos botões; o botão de fechar do popup nasce "Close popup" e é renomeado.
  */
@@ -105,6 +106,7 @@ export function ControlesDoMapa(props: ControlesDoMapaProps) {
     <>
       <ZoomControl position="topleft" zoomInTitle="Aproximar" zoomOutTitle="Afastar" />
       <Enquadrar {...props} />
+      <OndeEstou limitesDoMunicipio={props.limitesDoMunicipio} />
       <Norte />
       {/* Só a escala gráfica: a numérica dependeria do tamanho do pixel e ficaria falsa numa
           figura redimensionada. A coordenada, montada depois, fica acima dela no canto. */}

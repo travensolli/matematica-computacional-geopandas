@@ -262,3 +262,19 @@ sempre a opção mais fiel ao texto original.
     a fixa pelo SHA do commit, com a versão num comentário.
 - **Consequência:** o mesmo `pnpm ci:local` roda em Linux, macOS e Windows. Para mudar uma
   dependência do backend, edite o `pyproject.toml` e rode `uv lock`.
+
+## 2026-12-03: Mapa base da Esri, com imagem de satélite
+
+- **Contexto:** a entrada "Mapa base e acessibilidade do mapa" descreve os blocos do
+  OpenStreetMap acinzentados por filtro CSS. A demonstração passou a pedir também uma imagem de
+  satélite, para reconhecer o terreno, e o CARTO Positron, alternativa clara, exige chave de API.
+- **Decisão:**
+  - dois fundos sem chave, no seletor do canto do mapa (`mapa/FundoDoMapa.tsx`): "Mapa" (Esri
+    World Light Gray Canvas, padrão) e "Imagem de satélite" (Esri World Imagery);
+  - o cinza-claro dispensa filtro no tema claro; no tema escuro, a curva de tons `#fundo-escuro`
+    (`index.html`) escurece o fundo e mantém as ruas claras; o satélite nunca recebe filtro;
+  - o cinza-claro só tem blocos até o zoom 16; até o 19, o Leaflet amplia o último nível;
+  - a atribuição de cada fundo cita as fontes da Esri e o limite municipal do IBGE.
+- **Consequência:** o mapa continua dependendo da internet, agora de um servidor da Esri. O
+  cinza-claro está em suporte maduro, sem atualização; o plano de melhorias propõe a carta do
+  OpenStreetMap em cores como fundo padrão.

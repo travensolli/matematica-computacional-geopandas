@@ -596,3 +596,28 @@ sempre a opção mais fiel ao texto original.
   fórmulas que mais importam.
 - **Consequência:** cada fórmula vira uma parada de Tab na Teoria. As notações do painel do mapa
   (o resultado da consulta) ganham a dica depois da fase 5, que mexe nesses arquivos.
+
+## 2026-12-03: Contêineres sem root
+
+- **Contexto:** a API e o nginx rodavam como root. O cadastro em uso fica no volume `dados`, e os
+  volumes já criados têm arquivos de root, gravados pela API antiga.
+- **Decisão:** cada contêiner roda o seu processo com um usuário sem privilégio.
+  - **API:** usuário `zoneamento` (uid 10001). A imagem não declara `USER`: o `entrada.sh` começa
+    como root, passa para o usuário o dono do que em `/dados` não for dele e troca de usuário com o
+    `setpriv` (util-linux, já presente na imagem) antes do gunicorn. Um volume antigo sobe sem
+    intervenção; a partir da segunda subida o `find` não muda nada. Com `user:` no Compose, o
+    script roda o comando direto.
+  - **nginx:** a imagem oficial, com `USER nginx`, escutando na 8080, com o pid em `/tmp` e o
+    cache temporário do usuário nginx.
+  - No Compose, a API fica só com as capabilities do script (`CHOWN`, `DAC_OVERRIDE`, `SETUID`,
+    `SETGID`), o nginx com nenhuma, e os dois com `no-new-privileges`. Depois da troca, o
+    gunicorn roda sem nenhuma capability.
+  - O `HEALTHCHECK` do nginx usa o `wget` do BusyBox numa rota `/saude` fora do log de acesso; o
+    da API continua no Python da imagem.
+- **Alternativas descartadas:** `USER` na imagem da API com um serviço de uma execução no Compose
+  para o `chown`: deixa a imagem mais estrita, mas acrescenta um contêiner que fica parado na
+  lista e não serve para quem roda a imagem com `docker run`. `gosu`: o `setpriv` já vem na imagem
+  base.
+- **Consequência:** `docker compose exec api` entra como root, como antes; o processo da API não.
+  Comandos avulsos, como `docker compose run --rm api flask --app zoneamento semear --reset`,
+  passam pelo mesmo script e gravam com o dono certo.

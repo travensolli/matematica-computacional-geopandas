@@ -4,13 +4,21 @@ services:
     build: ./backend
     volumes:
       - dados:/dados
+    # A API roda sem root. O entrada.sh começa como root só para acertar o dono de /dados
+    # (CHOWN, DAC_OVERRIDE) e trocar de usuário (SETUID, SETGID); o resto é cortado.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+    security_opt: ['no-new-privileges:true']
 
   web:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
-      - '${PORTA_WEB:-8080}:80'
+      - '${PORTA_WEB:-8080}:8080'
+    # O nginx já começa sem root, na porta 8080: nenhuma capability é necessária.
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
     depends_on:
       api:
         condition: service_healthy

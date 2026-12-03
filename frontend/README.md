@@ -11,12 +11,13 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 
 ## Variáveis de ambiente
 
-| Variável         | Padrão                  | Para que serve                                                         |
-| ---------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `VITE_PROXY_API` | `http://127.0.0.1:5000` | Para onde o Vite (dev e preview) encaminha `/api`                      |
-| `VITE_API_URL`   | vazio (mesma origem)    | Prefixo das chamadas à API, para servir a interface sem encaminhamento |
-| `FLASK`          | `uv run flask`          | Comando que sobe o Flask nos testes de ponta a ponta                   |
-| `BASE`           | `http://127.0.0.1:5173` | Endereço da interface que o `pnpm figuras` fotografa                   |
+| Variável                                                                                                 | Padrão                               | Para que serve                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `VITE_PROXY_API`                                                                                         | `http://127.0.0.1:5000`              | Para onde o Vite (dev e preview) encaminha `/api`                                         |
+| `VITE_API_URL`                                                                                           | vazio (mesma origem)                 | Prefixo das chamadas à API, para servir a interface sem encaminhamento                    |
+| `VITE_FUNDO_CARTA_URL`, `VITE_FUNDO_TOPOGRAFICA_URL`, `VITE_FUNDO_SATELITE_URL`, `VITE_FUNDO_NEUTRO_URL` | os servidores públicos de cada fundo | Endereço dos blocos de cada mapa base, no formato `{z}/{x}/{y}` do Leaflet, lido no build |
+| `FLASK`                                                                                                  | `uv run flask`                       | Comando que sobe o Flask nos testes de ponta a ponta                                      |
+| `BASE`                                                                                                   | `http://127.0.0.1:5173`              | Endereço da interface que o `pnpm figuras` fotografa                                      |
 
 ## Telas
 

@@ -305,3 +305,249 @@ sempre a opção mais fiel ao texto original.
   debaixo da folha; e abas "Mapa" e "Painel", porque todo fluxo vai e volta entre os dois.
 - **Consequência:** a atribuição do mapa base fica sempre à vista, na borda de baixo do mapa. O
   arraste da folha e o teclado virtual ainda precisam ser conferidos num celular de verdade.
+
+## 2026-12-03: Vocabulário: local, localização e marcador
+
+- **Contexto:**
+  - o enunciado fala em escola, fábrica ou indústria e residência; "estabelecimento" foi um termo do projeto, não do professor;
+  - no Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) do IBGE, moradia é "domicílio" e "estabelecimento" é o que não é moradia, então o termo deixava as residências de fora;
+  - a interface também chamava de "Local" as coordenadas no formulário de cadastro, e o modo do mapa se chamava "Estabelecimento";
+  - dois princípios do geoprocessamento orientam a troca: uma classe de feições leva o nome do que todos os seus membros são, e a coisa, a posição dela e o símbolo que a representa têm nomes diferentes.
+- **Decisão:** a interface, as mensagens da API e a documentação usam este glossário:
+
+  | Conceito                                                      | Antes, na tela           | Agora                                    |
+  | ------------------------------------------------------------- | ------------------------ | ---------------------------------------- |
+  | A feição pontual: uma escola, uma indústria ou uma residência | estabelecimento          | **local**                                |
+  | Onde ela fica: latitude e longitude                           | "Local"                  | **localização**                          |
+  | O atributo que a classifica                                   | tipo de estabelecimento  | **tipo de local**                        |
+  | O símbolo dela no mapa                                        | marcador                 | marcador                                 |
+  | Uma posição qualquer, clicada para consultar                  | ponto                    | ponto                                    |
+  | Criar uma                                                     | modo "Estabelecimento"   | modo **"Novo local"**, verbo **marcar**  |
+  | O conjunto, na teoria                                         | E, "os estabelecimentos" | E, "os elementos": os locais cadastrados |
+  - Os identificadores (`TipoEstabelecimento`, `FormEstabelecimento`), as rotas (`/api/estabelecimentos`), as chaves JSON e o arquivo da camada (`estabelecimentos.geojson`) ficam como estão até o PRJ.17, quando o esquema do banco for desenhado.
+  - Sob o código exibido, a Teoria avisa que o tipo de local ainda se chama `TipoEstabelecimento` porque os locais tinham outro nome no começo do projeto.
+  - Nas entradas anteriores deste arquivo, "estabelecimento" quer dizer "local".
+
+- **Alternativas descartadas:**
+  - "localização" para a feição: nomeia a posição, não a coisa, e fica com as coordenadas;
+  - "ponto de interesse": é o termo técnico dos mapas na web, mas é longo para um botão, e "ponto" já nomeia a posição consultada;
+  - "edificação", a categoria da ET-EDGV: nomeia o prédio, e o cadastro marca a escola ou a fábrica inteira, que pode ter vários;
+  - renomear também identificadores, rotas e arquivo agora: são mais de 400 ocorrências em dezenas de arquivos, mudam o contrato da API e o arquivo gravado, e `local` é difícil de buscar no código (`localStorage`, `locale`).
+- **Consequência:**
+  - na edição de um local, o seletor de modo some, como no redesenho de área, e o formulário mostra "Editar “Nome”": com o rótulo "Novo local", o modo de cadastro escolhido faria a edição parecer um cadastro novo; ao concluir ou cancelar, o painel volta ao modo em que estava;
+  - os 404 dizem "Local 5 não encontrado." ou "Área 5 não encontrada." em vez de "Registro", também quando o registro some entre a gravação e a resposta;
+  - um teste unitário que lê os fontes e um e2e que lê as três telas impedem a volta do termo ao texto visível e aos nomes acessíveis; a legenda do painel, que ainda dizia "Estabelecimentos", saiu com a legenda sobre o mapa.
+
+## 2026-12-03: Área no elipsoide e unidade por tamanho
+
+- **Contexto:** a área era medida projetando as geometrias para SIRGAS 2000 / UTM 23S
+  (EPSG:31983). A zona fixa só vale perto de Jacareí, e mesmo aqui o fator de escala encolhe a
+  área em cerca de 0,056%: o município dava 464,03 km², contra os 464,272 km² do IBGE. Na tela, a
+  lista mostrava "0,036 km²" para o Parque da Cidade, e a dica do mapa mostrava a mesma grandeza
+  em hectares.
+- **Decisão:**
+  - A área e o perímetro são medidos no elipsoide WGS 84 com
+    `pyproj.Geod.geometry_area_perimeter` (`geo/medidas.py`), como o PostGIS faz com `geography`,
+    numa só chamada por geometria (`medidas()`). O município passa a dar 464,29 km², a 0,003% do
+    IBGE.
+  - Cada polígono é orientado antes (`orient(p, 1.0)`): o `Geod` dá área negativa ao anel
+    horário, e o `set_precision` do cadastro deixa o anel horário na memória.
+  - A API manda `area_m2` e `perimetro_m` com uma casa, mantendo `area_km2`, agora geodésico,
+    por compatibilidade. As operações e o município ganham `area_m2`.
+  - O UTM 23S fica só para construir geometrias com distância em metros, como o buffer da
+    semente.
+  - No frontend, `formatarArea()` escolhe a unidade: m² abaixo de 1 ha, ha até 1 km², km² acima.
+    Usa três algarismos significativos sem cortar a parte inteira, escolhe a unidade depois de
+    arredondar e separa a unidade com espaço que não quebra.
+- **Alternativas descartadas:**
+  - Estimar a zona UTM de cada geometria (`estimate_utm_crs`). Ainda distorce na borda da zona,
+    e uma área que cruza duas zonas não tem uma certa.
+  - Uma projeção de área igual (Albers para o Brasil). Exige escolher parâmetros e não dá o
+    perímetro certo.
+  - Só `abs()` da área geodésica. Erra com buracos no mesmo sentido do anel externo.
+  - Manter km² com mais casas. Áreas pequenas continuariam ilegíveis ("0,0036 km²").
+- **Consequência:** as áreas mudam até 0,056%. Na semente, o Entorno passa de 1,251 para
+  1,252 km², o Raio de 3,137 para 3,138 km² e o Polo de 1,700 para 1,701 km². Os números batem com
+  os do PostGIS em `geography` (PRJ.17). A medida custa uma chamada ao PROJ por geometria, sem
+  vetorização.
+
+## 2026-12-03: Ponto do rótulo calculado no backend
+
+- **Contexto:** o Raio de 1 km, o Entorno da Fatec e o Parque da Cidade são aninhados, e o
+  centroide põe os três rótulos quase no mesmo lugar.
+- **Decisão:** `geo/rotulos.py` calcula, para cada área, o polo de inacessibilidade
+  (`shapely.ops.polylabel`) da parte visível: a área menos a união das áreas desenhadas por cima
+  dela e que a cruzam, com a longitude escalada por cos φ. O cálculo supõe que o mapa desenhe por
+  `area_m2` decrescente, com o id crescente no empate, e o mapa precisa seguir essa ordem. O ponto
+  sai como `ponto_do_rotulo` `[lng, lat]` só nas rotas de `/api/areas`. A consulta de ponto não o
+  calcula, e ele nunca é gravado.
+- **Consequência:** na semente, os três rótulos aninhados ficam a mais de 600 m um do outro, e o
+  cálculo leva cerca de 7 ms.
+
+## 2026-12-03: Referencial, plano de cálculo e metadados das camadas
+
+- **Contexto:** o limite do município vem do IBGE em SIRGAS 2000, e os locais e parte das áreas
+  vêm do OpenStreetMap em WGS 84. O mapa não dizia de onde vinha cada camada, nem que a malha
+  municipal é generalizada na escala 1:250.000 e fica grossa no zoom de rua. A data da extração
+  do OpenStreetMap não foi guardada: o `baixar_fontes.py` grava a resposta inteira da Overpass,
+  mas o `montar_semente.py` lia só os `elements` e descartava o `timestamp_osm_base`, e os
+  dados brutos não são versionados.
+- **Decisão:**
+  - **Datum:** SIRGAS 2000 e WGS 84 são tratados como equivalentes, porque a diferença, de
+    centímetros a poucos decímetros, fica abaixo da precisão dos dados (a malha 1:250.000 tem
+    trechos de centenas de metros).
+  - **Plano de cálculo:** as operações de conjunto (pertinência, união, intersecção, diferenças)
+    rodam em longitude e latitude, sem projetar. Medidas de área e perímetro são feitas no
+    elipsoide. O ponto do rótulo é calculado com a longitude escalada por cos φ.
+  - **Exibição:** Web Mercator (EPSG:3857), a projeção dos mapas de fundo do Leaflet.
+  - **Metadados:**
+    - A semente ganha `metadados.json`, com fonte, período, escala, datum, licença, atribuição,
+      data de extração e quantidade de cada origem, e o referencial acima. A malha do IBGE é a
+      de 2022, com os limites de 31/07/2022.
+    - O arquivo é servido em `GET /api/metadados`, lido uma vez da pasta da semente e nunca do
+      cadastro em uso. Sem o arquivo, a rota responde com as camadas vazias.
+    - O `baixar_fontes.py` pede a malha com `periodo=2022`. O `montar_semente.py` grava o
+      arquivo com o `timestamp_osm_base` das respostas. A data da montagem é a constante
+      `MONTADA_EM`, atualizada à mão a cada remontagem, e o script para se a Overpass trouxer
+      uma data posterior a ela. A data do dia não foi usada para a saída continuar a mesma para
+      os mesmos dados brutos.
+    - O arquivo desta semente foi escrito agora e diz que a data da extração do OpenStreetMap
+      não foi registrada.
+- **Alternativas descartadas:**
+  - Transformar SIRGAS 2000 em WGS 84 com parâmetros de época: o ganho fica abaixo do ruído dos
+    dados.
+  - Fazer as operações de conjunto numa projeção métrica: a topologia é a mesma em lon/lat para
+    áreas deste tamanho, e projetar e voltar só acrescentaria arredondamento.
+  - Guardar os metadados no próprio GeoJSON: o GeoJSON RFC 7946 não tem lugar para eles, e a
+    cópia para o cadastro em uso os levaria junto.
+- **Consequência:**
+  - O quadro "Sobre o mapa" e o README podem citar fonte, escala e licença a partir da API.
+  - O `municipio.geojson` é copiado para o diretório de dados, que no Docker é um volume, e é
+    lido de lá. Uma imagem com semente nova não troca o limite de quem já tem o volume, e
+    `/api/metadados`, lido da semente, passa a descrever um arquivo diferente do que está em uso.
+    É uma consequência conhecida: resolve-se com `flask semear --reset`, que também descarta o
+    cadastro, ou, numa mudança futura, lendo o município sempre da semente, que é só leitura.
+  - A licença formal da malha do IBGE fica a confirmar.
+
+## 2026-12-03: Carta do OpenStreetMap como mapa base, com Topográfica, Satélite e Fundo neutro
+
+- **Contexto:** o cinza-claro da Esri, padrão desde a entrada "Mapa base da Esri, com imagem de
+  satélite", desenha rio, vegetação e quadras quase no mesmo tom: o Rio Paraíba do Sul, principal
+  referência de Jacareí, quase some. O serviço está em suporte maduro, sem atualização.
+- **Decisão:** quatro fundos, escolhidos na legenda (`mapa/fundos.ts`, `mapa/FundoDoMapa.tsx`):
+  - **Carta** (padrão): blocos padrão do OpenStreetMap, em cores, até o zoom 19;
+  - **Topográfica**: OpenTopoMap, com curvas de nível e relevo, só até o zoom 17;
+  - **Satélite**: Esri World Imagery;
+  - **Fundo neutro**: o cinza-claro da Esri, para quando o tema precisa de toda a ênfase.
+  - A base fica subordinada ao tema por filtro CSS no painel dos blocos (`.leaflet-tile-pane`; a
+    opacidade da camada o Leaflet escreve no próprio elemento). Valores medidos nas pranchas:
+    Carta clara `saturate(.6)` com opacidade 0,7 sobre o papel; Carta escura
+    `invert(1) hue-rotate(180deg) saturate(.6) contrast(.85) brightness(.95)`; Satélite
+    `brightness(.7)`; Fundo neutro escuro `invert(1) contrast(.9) brightness(1.1)`; Topográfica
+    sem filtro, porque a inversão estraga o relevo sombreado.
+  - Cada fundo declara o seu tom em cada tema da interface (`tom`): a Topográfica é sempre clara e
+    o Satélite sempre escuro. O contêiner do mapa ganha `data-fundo` e `data-fundo-tom`, que
+    escolhem as cores do mapa e as dos controles sobre ele. O filtro SVG `#fundo-escuro` saiu do
+    `index.html`.
+  - Se a Topográfica não responde (três blocos da vista com erro e nenhum carregado, ou 10 s sem
+    bloco), o mapa volta para a Carta, sem guardar a troca, e avisa. Se outro fundo falha, uma
+    faixa embaixo, ao centro, diz que as áreas continuam visíveis e oferece "Tentar de novo".
+  - O endereço de cada fundo vem de `VITE_FUNDO_CARTA_URL`, `VITE_FUNDO_TOPOGRAFICA_URL`,
+    `VITE_FUNDO_SATELITE_URL` e `VITE_FUNDO_NEUTRO_URL`, como recomenda a política de uso dos
+    blocos do OpenStreetMap; sem elas, os endereços públicos.
+- **Alternativas descartadas:** a Topográfica como padrão, pelo limite do zoom 17 e pela
+  disponibilidade do servidor; o topográfico da Esri, da mesma família em suporte maduro; blocos
+  vetoriais com estilo próprio (MapLibre), uma biblioteca de mapa a mais; e os serviços do IBGE,
+  na escala 1:250.000, grossos demais para o zoom de bairro.
+- **Consequência:** o crédito de cada fundo cita a fonte dele, e o crédito dos dados (IBGE,
+  OpenStreetMap ODbL e cadastro) fica ligado às camadas de dados, não ao fundo. Os testes de ponta
+  a ponta recebem blocos simulados e nunca chamam os servidores de blocos. O item 3.2.6 do plano
+  (base própria, servida sem internet) ficou de fora: a demonstração continua dependendo da
+  internet da sala.
+
+## 2026-12-03: Simbologia do mapa: paleta medida, cores pelo fundo e locais por escala
+
+- **Contexto:** `--escolar` e `--industrial` tinham a mesma luminância (0,11 e 0,10), as cores do
+  mapa seguiam o tema da interface e não o fundo, e 118 marcadores de 22 px cobriam as áreas em
+  qualquer zoom.
+- **Decisão:**
+  - Variáveis próprias do mapa (`--mapa-*`, em `estilos/tokens.css`), escolhidas pelo tom do
+    fundo. O industrial ficou mais claro e mais magenta que o escolar. Um teste unitário confere o
+    contraste de 3:1 de cada contorno contra a cor de referência de cada fundo e a distância
+    entre as classes sob simulação de protanopia, deuteranopia e tritanopia.
+  - As hachuras do mapa têm as suas próprias definições (`DefinicoesHachurasDoMapa`), com um véu
+    claro semiopaco sob as linhas, para a carta recuar dentro da área.
+  - Áreas maiores embaixo, menores em cima (`ordemDeDesenho`: `area_m2` decrescente, id crescente
+    no empate). O Entorno da Fatec deixa de ficar sob o Raio de 1 km.
+  - A área consultada ou selecionada ganha contorno duplo: halo largo na cor do fundo e o contorno
+    da classe por cima.
+  - Locais por faixa de zoom (`mapa/generalizacao.ts`): ponto de 10 px até o zoom 14 (região e
+    cidade), símbolo de 20 px com ícone no bairro (15 e 16) e de 22 px na rua (17 em diante). Uma
+    classe no contêiner troca a faixa sem recriar os marcadores. Cada tipo tem forma própria além
+    da cor: escola redonda, indústria quadrada, residência em losango.
+  - Sobre fundo escuro, o halo dos rótulos e dos contornos é escuro, e os matizes mais luminosos.
+    O plano previa halo claro sobre fundo escuro; nas pranchas, o halo claro ofuscava o nome e
+    apagava o satélite em volta.
+- **Consequência:** a amostra da legenda usa as mesmas variáveis do mapa e muda junto com o fundo.
+
+## 2026-12-03: Legenda dentro do mapa, que também liga e desliga as camadas
+
+- **Contexto:** a legenda vivia no meio do painel e rolava para fora da tela; em Operações não
+  existia. As camadas eram controladas em três lugares: duas listas da legenda do painel e o
+  seletor de fundo do Leaflet, com título em inglês e fora do tema.
+- **Decisão:**
+  - Cada canto do mapa tem uma função, igual nas duas telas: em cima, à esquerda, navegação (zoom,
+    "Enquadrar as áreas", "Enquadrar o município") e o norte; em cima, à direita, a legenda; embaixo,
+    à esquerda, escala e coordenadas; embaixo, à direita, as fontes; embaixo, ao centro, os avisos
+    do mapa.
+  - A legenda (`mapa/LegendaDoMapa.tsx`) é um quadro recolhível, aberto quando o mapa é largo e
+    reduzido a um botão quando é estreito; a escolha fica guardada. O Esc dentro dela a recolhe e
+    devolve o foco ao botão, sem apagar o desenho em curso. Aberta, ela passa por cima dos controles
+    de baixo, que no mapa baixo do celular ela alcança.
+  - Grupos por tipo de feição: Áreas (por classe), Locais (por tipo, com o símbolo real),
+    Limites (município e sobreposições), Consulta e Referência (nomes das áreas e gratícula), e o
+    mapa base como opção única. Cada linha tem amostra, nome e interruptor; o título do grupo liga e
+    desliga o grupo inteiro.
+  - O filtro por classe da lista de áreas é o mesmo estado da legenda: a lista diz quantas áreas
+    estão à vista e oferece "Mostrar todas".
+  - O rodapé tem "Sobre o mapa" e, na tela Mapa, "Imprimir carta". Em Operações, a legenda mostra
+    A, B, o resultado e os locais do resultado, com as amostras do diagrama de Venn.
+- **Consequência:** o enquadramento desconta o quadro aberto, para a feição não ficar atrás dele.
+  Os testes que clicam em frações fixas do mapa recolhem a legenda antes.
+
+## 2026-12-03: Rótulos, escala, norte, coordenadas e gratícula
+
+- **Contexto:** sobre o mapa só havia o zoom, o seletor de fundo e a atribuição, e o nome de uma
+  área só aparecia ao passar o mouse, o que não existe no toque.
+- **Decisão:**
+  - **Rótulos:** nome permanente das áreas a partir do zoom de cidade, no ponto calculado pelo
+    backend (entrada "Ponto do rótulo calculado no backend"). Em colisão, ficam o da área
+    selecionada e o da menor; os outros voltam ao aproximar. As letras A e B de Operações usam o
+    mesmo ponto, num painel acima dos locais.
+  - **Escala gráfica** métrica, sem escala numérica, que fica falsa quando a figura é redimensionada.
+  - **Norte:** seta discreta. O mapa nunca gira; a seta é convenção e vai para a carta impressa.
+  - **Coordenadas:** do cursor, com mouse; do centro, no toque, com uma mira no meio do mapa. Em
+    graus decimais, no formato dos campos de consulta, com o datum (SIRGAS 2000), botão de copiar e
+    alternância para graus, minutos e segundos.
+  - **Gratícula:** meridianos e paralelos opcionais, com os valores na borda, desligados por padrão.
+  - **Fontes:** no mapa estreito, a atribuição vai para o canto de baixo à esquerda, sob a escala,
+    para nunca ficar atrás de um botão.
+  - **Enquadramento:** a vista inicial enquadra as áreas cadastradas, com zoom mínimo regional e
+    sem cerca rígida, porque o cadastro aceita áreas fora do município.
+- **Consequência:** a escala, o norte, as coordenadas, a gratícula e a falta de colisão entre os
+  rótulos têm testes de ponta a ponta (`e2e/cartografia.spec.ts`).
+
+## 2026-12-03: Carta para imprimir
+
+- **Contexto:** as figuras do artigo eram capturas da interface, com botões e painel.
+- **Decisão:** a rota `/carta`, fora do layout da aplicação, monta uma folha A4 deitada: título,
+  moldura dupla, mapa com gratícula e valores na moldura, legenda estática, escala, norte, mapa de
+  situação (o município com o retângulo da vista), fontes, referencial, data e autoria.
+  - "Imprimir carta", na legenda, abre a carta com a vista atual (`limites`, cinco casas) e chama a
+    impressão do navegador quando os blocos, os dados e as fontes estão prontos. O PDF sai
+    vetorial, sem biblioteca de captura.
+  - A folha é sempre clara, em qualquer tema da interface: o papel é claro.
+  - Na impressão, o halo dos rótulos vira uma faixa clara atrás do nome: `text-shadow` e
+    `-webkit-text-stroke` duplicavam o texto no PDF (cinco e duas cópias de cada nome).
+- **Consequência:** o script de figuras passa a fotografar a carta. A barra de cima (voltar, mapa
+  base, imprimir) some no papel.

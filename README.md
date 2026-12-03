@@ -173,20 +173,20 @@ Cada operação e relação das notas de aula tem uma função curta em
 [`backend/src/zoneamento/geo/conjuntos.py`](backend/src/zoneamento/geo/conjuntos.py), que cita a
 equação de origem. A tela Teoria mostra o código-fonte dessas funções lido do próprio backend.
 
-| Conceito (notas de aula)            | No sistema                                                              | GeoPandas                                         |
-| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
-| Pertinência (§1, eq. 1 e 2)         | O ponto clicado está em quais áreas?                                    | `gpd.sjoin(pontos, areas, predicate="within")`    |
-| Enumeração e propriedade (§2)       | E(a) listado; classes definidas por propriedade                         | máscaras booleanas e `groupby`                    |
-| Venn e universo (§2, Figura 1)      | U = Jacareí (IBGE 3524402); cada área ⊆ U                               | `covers`                                          |
-| Conjuntos numéricos (§3)            | ids e contagens em ℕ; coordenadas em ℝ, guardadas com 7 casas           | `float64`, `to_crs("EPSG:31983")` para medir área |
-| Vazio e cardinalidade (§2 e §2.1)   | área sem locais; contagem por tipo                                      | `len`, `size()`                                   |
-| Igualdade (§4.1, eq. 9)             | o cadastro recusa uma área igual a outra, em qualquer ordem de vértices | `equals`                                          |
-| Subconjunto (§4.2, eq. 10 e 11)     | regra residencial; Parque da Cidade ⊂ entorno da Fatec                  | `covers`, `equals`                                |
-| Conjunto das partes (§4.3, eq. 12)  | as 8 combinações de tipos e as 5 classes                                | `itertools.combinations`                          |
-| União (§4.4, eq. 13)                | classes de um ponto; A ∪ B no laboratório                               | `gpd.overlay(..., how="union")`                   |
-| Intersecção (§4.5, eq. 14)          | ponto em polígono; sobreposições A ∩ B                                  | `sjoin`, `gpd.overlay(..., how="intersection")`   |
-| Diferença (§4.6, eq. 15; Figura 21) | A − B, B − A, A Δ B; locais fora de toda área                           | `overlay(how="difference")`, `sjoin(how="left")`  |
-| Produto cartesiano (§4.7, eq. 16)   | E × A: a junção espacial é uma seleção sobre os pares                   | `merge(how="cross")`                              |
+| Conceito (notas de aula)            | No sistema                                                              | GeoPandas                                             |
+| ----------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------- |
+| Pertinência (§1, eq. 1 e 2)         | O ponto clicado está em quais áreas?                                    | `gpd.sjoin(pontos, areas, predicate="within")`        |
+| Enumeração e propriedade (§2)       | E(a) listado; classes definidas por propriedade                         | máscaras booleanas e `groupby`                        |
+| Venn e universo (§2, Figura 1)      | U = Jacareí (IBGE 3524402); cada área ⊆ U                               | `covers`                                              |
+| Conjuntos numéricos (§3)            | ids e contagens em ℕ; coordenadas em ℝ, guardadas com 7 casas           | `float64`, `pyproj.Geod` para medir área no elipsoide |
+| Vazio e cardinalidade (§2 e §2.1)   | área sem locais; contagem por tipo                                      | `len`, `size()`                                       |
+| Igualdade (§4.1, eq. 9)             | o cadastro recusa uma área igual a outra, em qualquer ordem de vértices | `equals`                                              |
+| Subconjunto (§4.2, eq. 10 e 11)     | regra residencial; Parque da Cidade ⊂ entorno da Fatec                  | `covers`, `equals`                                    |
+| Conjunto das partes (§4.3, eq. 12)  | as 8 combinações de tipos e as 5 classes                                | `itertools.combinations`                              |
+| União (§4.4, eq. 13)                | classes de um ponto; A ∪ B no laboratório                               | `gpd.overlay(..., how="union")`                       |
+| Intersecção (§4.5, eq. 14)          | ponto em polígono; sobreposições A ∩ B                                  | `sjoin`, `gpd.overlay(..., how="intersection")`       |
+| Diferença (§4.6, eq. 15; Figura 21) | A − B, B − A, A Δ B; locais fora de toda área                           | `overlay(how="difference")`, `sjoin(how="left")`      |
+| Produto cartesiano (§4.7, eq. 16)   | E × A: a junção espacial é uma seleção sobre os pares                   | `merge(how="cross")`                                  |
 
 ### 2.4 A junção espacial como seleção sobre o produto cartesiano
 
@@ -207,8 +207,10 @@ semente de Jacareí são 118 · 7 = 826 pares, dos quais só 31 têm $e \in a$.
 As coordenadas são números reais guardados como aproximações racionais, os números de ponto
 flutuante (§3). O sistema grava 7 casas decimais, cerca de 1 cm, e leva toda geometria nova para
 essa grade antes de compará-la, para a igualdade da §4.1 funcionar com o que está gravado. Área é
-um real positivo, mas grau não é unidade de comprimento: antes de medir, as geometrias são
-projetadas para SIRGAS 2000 / UTM zona 23S (EPSG:31983), em metros, a zona que cobre Jacareí.
+um real positivo, mas grau não é unidade de comprimento: a área e o perímetro são medidos sobre o
+elipsoide WGS 84 (`pyproj.Geod`), em metros, como o PostGIS faz com `geography`, o que vale em
+qualquer região e não só na zona UTM de Jacareí. A interface mostra a área em m², ha ou km²,
+conforme o tamanho.
 
 ---
 
@@ -343,9 +345,9 @@ cobrem todos os casos de classificação:
 
 | Área                          | Origem da forma                            | km²   | Escolas | Indústrias | Residências | Classe               |
 | ----------------------------- | ------------------------------------------ | ----- | ------- | ---------- | ----------- | -------------------- |
-| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,251 | 4       | 0          | 3           | escolar              |
-| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,137 | 5       | 0          | 3           | escolar              |
-| Polo industrial da Via Dutra  | envoltória dos lotes industriais do OSM    | 1,700 | 1       | 5          | 0           | escolar e industrial |
+| Entorno da Fatec Jacareí      | desenhada sobre o mapa                     | 1,252 | 4       | 0          | 3           | escolar              |
+| Raio de 1 km da Fatec         | `buffer` de 1 km calculado com o GeoPandas | 3,138 | 5       | 0          | 3           | escolar              |
+| Polo industrial da Via Dutra  | envoltória dos lotes industriais do OSM    | 1,701 | 1       | 5          | 0           | escolar e industrial |
 | Distrito industrial BASF–Sany | envoltória dos lotes industriais do OSM    | 0,622 | 0       | 2          | 0           | industrial           |
 | Residencial Fogaça            | OpenStreetMap, way/769926686               | 0,220 | 0       | 0          | 8           | residencial          |
 | Viveiro Municipal             | OpenStreetMap, way/618513666               | 0,555 | 0       | 0          | 0           | sem classificação    |
@@ -363,6 +365,16 @@ Três casos merecem destaque, porque saem dos dados reais e não de exemplos mon
 
 ![O mapa de Jacareí com as sete áreas, as escolas e as indústrias](docs/figuras/mapa-jacarei.png)
 
+O mapa se lê como uma carta: a legenda fica dentro dele e também liga e desliga as camadas e
+escolhe o mapa base (Carta do OpenStreetMap, Topográfica, Satélite ou Fundo neutro); há escala
+gráfica, norte, coordenadas em SIRGAS 2000 e gratícula opcional, e cada área tem o nome escrito
+no ponto mais afastado das bordas da sua parte visível. "Sobre o mapa", no rodapé da legenda, diz a
+fonte, a escala, a licença e a data de cada camada (`GET /api/metadados`). "Imprimir carta" abre a
+vista atual numa folha A4 com moldura, legenda, mapa de situação e notas, e o navegador salva o
+PDF vetorial.
+
+![A carta impressa: Jacareí com as áreas, a legenda, o mapa de situação e as notas](docs/figuras/carta.png)
+
 ### 4.2 Roteiro de demonstração
 
 | Ação                                                               | Resposta do sistema                                              |
@@ -372,7 +384,7 @@ Três casos merecem destaque, porque saem dos dados reais e não de exemplos mon
 | Consultar o Viveiro Municipal                                      | O ponto está numa área ainda sem locais                          |
 | Consultar um ponto fora das áreas (−23,342; −45,93)                | O ponto não está em nenhuma área cadastrada: ∀ a ∈ A, p ∉ a      |
 | Marcar uma escola (modo "Novo local") dentro do Residencial Fogaça | "Residencial Fogaça passou de residencial para escolar"          |
-| Operações: entorno da Fatec ∩ Parque da Cidade                     | O próprio parque, 0,036 km², e a relação B ⊂ A                   |
+| Operações: entorno da Fatec ∩ Parque da Cidade                     | O próprio parque, 3,62 ha, e a relação B ⊂ A                     |
 
 ![Consulta de um ponto no polo industrial: escolar e industrial, com a explicação em conjuntos](docs/figuras/consulta-polo.png)
 
@@ -398,7 +410,7 @@ A parte teórica abre o sistema:
 | Classificar as áreas  | `JOIN` espacial com `GROUP BY`                  | `sjoin` e `groupby` do pandas                 |
 | Sobreposições         | `ST_Intersection`                               | `gpd.overlay(how="intersection")`             |
 | União e diferenças    | `ST_Union`, `ST_Difference`, `ST_SymDifference` | `gpd.overlay(how="union"/"difference"/...)`   |
-| Área em km²           | `ST_Area(geom::geography)`                      | `to_crs("EPSG:31983").area`                   |
+| Área em km²           | `ST_Area(geom::geography)`                      | `Geod(ellps="WGS84").geometry_area_perimeter` |
 
 O laboratório de operações mostra, para cada operação, a chamada GeoPandas que o backend executa e
 a consulta PostGIS equivalente. As duas soluções aplicam as mesmas operações de conjuntos; o que
@@ -498,15 +510,16 @@ No backend, dentro de `backend/`: `uv run pytest`, `uv run ruff check .` e
 
 ### A.6 Variáveis de ambiente
 
-| Variável             | Padrão                    | Onde vale                                                  |
-| -------------------- | ------------------------- | ---------------------------------------------------------- |
-| `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Backend: o cadastro em uso                                 |
-| `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | Backend: o cadastro inicial                                |
-| `VITE_PROXY_API`     | `http://127.0.0.1:5000`   | Vite: para onde ele encaminha `/api`                       |
-| `VITE_API_URL`       | vazio (mesma origem)      | Interface: prefixo das chamadas à API, sem encaminhamento  |
-| `PORTA_WEB`          | `8080`                    | Docker Compose: porta da interface na máquina              |
-| `FLASK`              | `uv run flask`            | Testes de ponta a ponta: comando que sobe o Flask          |
-| `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada |
+| Variável             | Padrão                    | Onde vale                                                                                                      |
+| -------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `ZONEAMENTO_DADOS`   | `backend/dados/execucao/` | Backend: o cadastro em uso                                                                                     |
+| `ZONEAMENTO_SEMENTE` | `backend/dados/semente/`  | Backend: o cadastro inicial                                                                                    |
+| `VITE_PROXY_API`     | `http://127.0.0.1:5000`   | Vite: para onde ele encaminha `/api`                                                                           |
+| `VITE_API_URL`       | vazio (mesma origem)      | Interface: prefixo das chamadas à API, sem encaminhamento                                                      |
+| `VITE_FUNDO_*_URL`   | servidores públicos       | Interface: endereço dos blocos de cada mapa base (`CARTA`, `TOPOGRAFICA`, `SATELITE`, `NEUTRO`), lido no build |
+| `PORTA_WEB`          | `8080`                    | Docker Compose: porta da interface na máquina                                                                  |
+| `FLASK`              | `uv run flask`            | Testes de ponta a ponta: comando que sobe o Flask                                                              |
+| `BASE`               | `http://127.0.0.1:5173`   | `pnpm figuras`: endereço da interface que será fotografada                                                     |
 
 ---
 
@@ -535,7 +548,7 @@ interpretação e de projeto, com data e motivo, em [`docs/decisoes.md`](docs/de
 | `docker compose up` falha porque a porta 8080 está ocupada       | Escolha outra porta: `PORTA_WEB=8081 docker compose up`.                                                                                                                        |
 | A interface mostra "Não foi possível falar com o servidor"       | O Flask não está rodando, ou está noutra porta. Suba com `pnpm dev:api` ou ajuste `VITE_PROXY_API`.                                                                             |
 | Depois de `semear --reset` o mapa continua com o cadastro antigo | O servidor guarda o cadastro em memória. Pare o Flask, rode o `semear --reset` e suba de novo.                                                                                  |
-| O fundo do mapa não aparece                                      | Os blocos do mapa vêm da Esri e precisam de internet. As áreas, a consulta e o cadastro funcionam sem eles.                                                                     |
+| O fundo do mapa não aparece                                      | Os blocos vêm do OpenStreetMap, do OpenTopoMap ou da Esri e precisam de internet. Uma faixa avisa; as áreas, a consulta e o cadastro funcionam sem eles.                        |
 | `baixar_fontes.py` demora ou falha                               | A Overpass API costuma ficar sobrecarregada; o script tenta de novo com espera crescente em cinco servidores. Rode outra vez mais tarde. A semente versionada não depende dele. |
 | `pip install` não acha o `geopandas` ou o `pyogrio`              | Use Python 3.12 ou mais novo, que têm pacotes prontos para Linux, macOS e Windows.                                                                                              |
 | O `pnpm e2e` diz que falta o navegador                           | Instale o Chromium do Playwright: `pnpm --filter @zoneamento/web exec playwright install chromium`.                                                                             |

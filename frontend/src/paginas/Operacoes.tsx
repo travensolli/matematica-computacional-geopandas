@@ -1,6 +1,6 @@
 import { ArrowLeftRight } from 'lucide-react';
 import { useEffect, useId } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation } from 'react-router';
 import {
   useAreas,
   useEstabelecimentos,
@@ -13,6 +13,7 @@ import { Botao } from '../componentes/Botao';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
+import { type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { MapaOperacao } from '../operacoes/MapaOperacao';
 import { OPERACOES, ORDEM_OPERACOES } from '../operacoes/operacoes';
@@ -38,7 +39,7 @@ export default function PaginaOperacoes() {
   useTituloPagina('Operações');
   const idCampoA = useId();
   const idCampoB = useId();
-  const [parametros, setParametros] = useSearchParams();
+  const [parametros, mudarParametros] = useParametrosUrl();
   const { hash } = useLocation();
 
   const areas = useAreas();
@@ -60,20 +61,13 @@ export default function PaginaOperacoes() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, areas.isSuccess]);
 
-  function mudar(valores: Record<string, string | number | null>) {
-    setParametros(
-      (atual) => {
-        const novos = new URLSearchParams(atual);
-        if (idA !== null && !novos.has('a')) novos.set('a', String(idA));
-        if (idB !== null && !novos.has('b')) novos.set('b', String(idB));
-        for (const [chave, valor] of Object.entries(valores)) {
-          if (valor === null) novos.delete(chave);
-          else novos.set(chave, String(valor));
-        }
-        return novos;
-      },
-      { replace: true },
-    );
+  /* Fixa na URL as áreas mostradas por padrão: mudar só a operação não as troca depois. */
+  function mudar(valores: MudancaParametros) {
+    mudarParametros({
+      a: parametros.has('a') ? undefined : idA,
+      b: parametros.has('b') ? undefined : idB,
+      ...valores,
+    });
   }
 
   return (

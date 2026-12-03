@@ -2,7 +2,6 @@ import type { Map as MapaLeaflet } from 'leaflet';
 import { ChevronRight, Crosshair, MapPinPlus, Pentagon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GeoJSON } from 'react-leaflet';
-import { useSearchParams } from 'react-router';
 import {
   useAreas,
   useConsultaPonto,
@@ -21,6 +20,7 @@ import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { aparencia } from '../dominio/classes';
+import { useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { DesenhoPoligono, EdicaoPoligono, MarcadorNovo } from '../mapa/Desenho';
 import { limitesDasAreas } from '../mapa/geometria';
@@ -80,7 +80,7 @@ function SecaoRecolhivel({ titulo, children }: { titulo: string; children: React
 
 export default function PaginaMapa() {
   useTituloPagina('Mapa');
-  const [parametros, setParametros] = useSearchParams();
+  const [parametros, mudarParametros] = useParametrosUrl();
   const ponto = useMemo(() => lerPonto(parametros), [parametros]);
 
   const areas = useAreas();
@@ -149,10 +149,10 @@ export default function PaginaMapa() {
   const consultar = useCallback(
     (lat: number, lng: number) => {
       setSelecionada(null);
-      setParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
+      mudarParametros({ lat: lat.toFixed(CASAS_URL), lng: lng.toFixed(CASAS_URL) });
       mapa.current?.panTo([lat, lng]);
     },
-    [setParametros],
+    [mudarParametros],
   );
 
   function selecionarArea(area: FeatureArea) {
@@ -241,7 +241,7 @@ export default function PaginaMapa() {
                       carregando={consulta.isPending}
                       erro={consulta.error}
                       aoTentarDeNovo={() => void consulta.refetch()}
-                      aoLimpar={() => setParametros({})}
+                      aoLimpar={() => mudarParametros({ lat: null, lng: null })}
                     />
                   ) : (
                     <div className="rounded-painel border border-dashed border-linha-forte p-4">

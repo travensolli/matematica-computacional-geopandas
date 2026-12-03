@@ -31,6 +31,22 @@ test('consulta por coordenadas, sem usar o mouse', async ({ page }) => {
   await expect(page).toHaveURL(/lat=-23\.342000&lng=-45\.930000/);
 });
 
+test('consultar vários pontos não enche o histórico: Voltar sai do mapa', async ({ page }) => {
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Mapa' })
+    .click();
+  await expect(page.getByRole('button', { name: /^Residencial Fogaça/ })).toBeVisible();
+  await consultarPorCoordenadas(page, -23.342, -45.93);
+  await expect(page).toHaveURL(/lat=-23\.342000/);
+  await page.getByLabel('Latitude').fill('-23,3');
+  await page.getByRole('button', { name: 'Consultar ponto' }).click();
+  await expect(page).toHaveURL(/lat=-23\.300000/);
+  await page.goBack();
+  await expect(page).toHaveTitle('Teoria – Conjuntos no mapa');
+});
+
 test('o cursor sobre o mapa é a mira de consulta', async ({ page }) => {
   await abrirMapa(page);
   await expect(page.locator('.leaflet-container')).toHaveCSS('cursor', 'crosshair');

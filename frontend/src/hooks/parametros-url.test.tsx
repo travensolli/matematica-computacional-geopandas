@@ -1,0 +1,47 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { type MudancaParametros, useParametrosUrl } from './parametros-url';
+
+function Sonda({ mudancas }: { mudancas: MudancaParametros }) {
+  const [, mudar] = useParametrosUrl();
+  const { search } = useLocation();
+  return (
+    <>
+      <p>busca: {search}</p>
+      <p>navegação: {useNavigationType()}</p>
+      <button type="button" onClick={() => mudar(mudancas)}>
+        Mudar
+      </button>
+    </>
+  );
+}
+
+function renderizarSonda(rota: string, mudancas: MudancaParametros) {
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <Sonda mudancas={mudancas} />
+    </MemoryRouter>,
+  );
+}
+
+describe('useParametrosUrl', () => {
+  it('mescla com os parâmetros que já existem e apaga os nulos', async () => {
+    renderizarSonda('/operacoes?a=1&b=2&op=uniao', { op: 'diferenca', b: null });
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar' }));
+    expect(screen.getByText(/^busca:/)).toHaveTextContent('busca: ?a=1&op=diferenca');
+  });
+
+  it('ignora os indefinidos', async () => {
+    renderizarSonda('/mapa?lat=1&lng=2', { lat: 3, lng: undefined });
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar' }));
+    expect(screen.getByText(/^busca:/)).toHaveTextContent('busca: ?lat=3&lng=2');
+  });
+
+  it('substitui a entrada do histórico em vez de criar outra', async () => {
+    renderizarSonda('/mapa', { lat: -23.3, lng: -45.9 });
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar' }));
+    expect(screen.getByText(/^navegação:/)).toHaveTextContent('navegação: REPLACE');
+  });
+});

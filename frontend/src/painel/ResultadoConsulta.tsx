@@ -50,7 +50,9 @@ function AjudaDaNotacao({ semArea, uniao, vazio }: AjudaDaNotacaoProps) {
         </div>
         {semArea ? (
           <div>
-            <dt className="notacao">∀ a ∈ A: p ∉ a</dt>
+            <dt>
+              <span className="notacao">∀</span> (para todo)
+            </dt>
             <dd>
               Para toda área a do conjunto A das áreas cadastradas, p não pertence a a: o ponto está
               fora de todas.

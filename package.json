@@ -11,7 +11,7 @@
   "scripts": {
     "prepare": "husky",
     "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm dev:api\" \"pnpm --filter @zoneamento/web dev\"",
-    "dev:api": "cd backend && .venv/bin/flask --app zoneamento run --port 5000 --debug",
+    "dev:api": "uv run --directory backend flask --app zoneamento run --port 5000 --debug",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -20,7 +20,7 @@
     "test": "pnpm --filter @zoneamento/web test",
     "build": "pnpm --filter @zoneamento/web build",
     "e2e": "pnpm --filter @zoneamento/web e2e",
-    "ci:local": "sh scripts/ci-local.sh",
+    "ci:local": "node scripts/ci-local.mjs",
     "figuras": "pnpm --filter @zoneamento/web figuras"
   },
   "devDependencies": {

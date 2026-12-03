@@ -1,5 +1,8 @@
 {
   "*.{ts,tsx,js,mjs,cjs}": ["eslint --fix --no-warn-ignored", "prettier --write"],
   "*.{json,md,yml,yaml,css,html}": ["prettier --write"],
-  "backend/**/*.py": ["backend/.venv/bin/ruff check --fix", "backend/.venv/bin/ruff format"]
+  "backend/**/*.py": [
+    "uv run --project backend ruff check --fix",
+    "uv run --project backend ruff format"
+  ]
 }

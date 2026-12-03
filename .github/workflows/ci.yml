@@ -49,15 +49,16 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version-file: backend/.python-version
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: pytest --cov=zoneamento
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      # --locked: falha se o uv.lock não acompanhar o pyproject.toml.
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest --cov=zoneamento
 
   frontend:
     name: Frontend (lint, tipos, testes e build)
@@ -84,12 +85,13 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version-file: backend/.python-version
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - run: pip install -e "backend[dev]"
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+        working-directory: backend
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -100,8 +102,6 @@ jobs:
           HUSKY: '0'
       - run: pnpm --filter @zoneamento/web exec playwright install --with-deps chromium
       - run: pnpm e2e
-        env:
-          FLASK: flask
       - if: always()
         uses: actions/upload-artifact@v4
         with:

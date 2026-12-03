@@ -5,7 +5,9 @@ from typing import Any
 from flask import Blueprint, Response, jsonify, url_for
 
 from zoneamento.api.contexto import leitura, repositorio
+from zoneamento.api.contrato import contrato
 from zoneamento.api.esquemas import EdicaoEstabelecimento, NovoEstabelecimento, corpo
+from zoneamento.api.respostas import ColecaoEstabelecimentos, FeatureEstabelecimento
 from zoneamento.api.serializacao import colecao, linha_como_feature
 from zoneamento.api.versao import por_versao
 from zoneamento.servicos import cadastro
@@ -19,18 +21,21 @@ def _feature(estabelecimento_id: int) -> dict[str, Any]:
 
 
 @bp.get("")
+@contrato(ColecaoEstabelecimentos, condicional=True)
 def listar() -> Response:
     """GET /api/estabelecimentos: todos os locais, em GeoJSON."""
     return por_versao(lambda derivados: colecao(derivados.instantaneo.estabelecimentos))
 
 
 @bp.get("/<int:estabelecimento_id>")
+@contrato(FeatureEstabelecimento)
 def obter(estabelecimento_id: int) -> dict[str, Any]:
     """GET /api/estabelecimentos/<id>: um local."""
     return _feature(estabelecimento_id)
 
 
 @bp.post("")
+@contrato(FeatureEstabelecimento, status=201, corpo=NovoEstabelecimento, erros=(413,))
 def criar() -> tuple[Response, int]:
     """POST /api/estabelecimentos: cadastra e devolve o local (201)."""
     d = corpo(NovoEstabelecimento)
@@ -41,6 +46,7 @@ def criar() -> tuple[Response, int]:
 
 
 @bp.patch("/<int:estabelecimento_id>")
+@contrato(FeatureEstabelecimento, corpo=EdicaoEstabelecimento, erros=(413,))
 def editar(estabelecimento_id: int) -> dict[str, Any]:
     """PATCH /api/estabelecimentos/<id>: altera nome, tipo ou posição."""
     d = corpo(EdicaoEstabelecimento)
@@ -49,6 +55,7 @@ def editar(estabelecimento_id: int) -> dict[str, Any]:
 
 
 @bp.delete("/<int:estabelecimento_id>")
+@contrato(None, status=204)
 def excluir(estabelecimento_id: int) -> tuple[str, int]:
     """DELETE /api/estabelecimentos/<id>: exclui o local, que fica na lixeira (204)."""
     cadastro.excluir_estabelecimento(repositorio(), estabelecimento_id)
@@ -56,6 +63,7 @@ def excluir(estabelecimento_id: int) -> tuple[str, int]:
 
 
 @bp.post("/<int:estabelecimento_id>/restaurar")
+@contrato(FeatureEstabelecimento)
 def restaurar(estabelecimento_id: int) -> dict[str, Any]:
     """POST /api/estabelecimentos/<id>/restaurar: desfaz a exclusão, com o mesmo id."""
     cadastro.restaurar_estabelecimento(repositorio(), estabelecimento_id)

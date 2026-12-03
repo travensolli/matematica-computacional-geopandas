@@ -2,12 +2,16 @@
 
 flask --app zoneamento run              # servidor de desenvolvimento
 flask --app zoneamento semear --reset   # volta o cadastro à semente (com o servidor parado)
+flask --app zoneamento openapi          # grava backend/openapi.json
 """
+
+from pathlib import Path
 
 import click
 from flask import Flask
 
 from zoneamento.api import registrar_api
+from zoneamento.api.contrato import ARQUIVO_OPENAPI, gravar_openapi
 from zoneamento.api.metadados import ler_metadados
 from zoneamento.api.versao import marca_da_aplicacao
 from zoneamento.config import Config
@@ -56,5 +60,17 @@ def create_app(config: Config | None = None) -> Flask:
         except RepositorioIndisponivel as erro:
             raise click.ClickException(str(erro)) from None
         click.echo(f"{resumo.areas} áreas e {resumo.estabelecimentos} locais em {repo.diretorio}")
+
+    @app.cli.command("openapi")
+    @click.option(
+        "--saida",
+        type=click.Path(dir_okay=False, path_type=Path),
+        default=ARQUIVO_OPENAPI,
+        show_default=True,
+        help="Onde gravar o documento.",
+    )
+    def openapi(saida: Path) -> None:
+        """Grava o documento OpenAPI gerado a partir dos contratos das rotas."""
+        click.echo(f"OpenAPI gravado em {gravar_openapi(app, saida)}")
 
     return app

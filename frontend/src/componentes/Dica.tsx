@@ -19,6 +19,10 @@ export interface DicaProps {
   children: ReactNode;
   /** Gatilho em bloco (`div`) ou em linha (`span`, o padrão). */
   bloco?: boolean;
+  /** Com `href`, o gatilho é um link (para o termo na Teoria, por exemplo). */
+  href?: string;
+  /** O link abre em nova aba; quem usa avisa no nome acessível. */
+  novaAba?: boolean;
   className?: string;
 }
 
@@ -64,7 +68,15 @@ function aVista(elemento: HTMLElement, topo: number): boolean {
  * rolagem. O texto também é a
  * descrição acessível do gatilho.
  */
-export function Dica({ texto, titulo, children, bloco = false, className }: DicaProps) {
+export function Dica({
+  texto,
+  titulo,
+  children,
+  bloco = false,
+  href,
+  novaAba = false,
+  className,
+}: DicaProps) {
   const idDescricao = useId();
   const gatilho = useRef<HTMLElement | null>(null);
   const dica = useRef<HTMLDivElement>(null);
@@ -144,7 +156,11 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
     };
   }, [aberta, fechar, posicionar]);
 
-  const Elemento = bloco ? 'div' : 'span';
+  const Elemento = href ? 'a' : bloco ? 'div' : 'span';
+  // O link já é focável; o span e o div precisam do tabIndex.
+  const comoGatilho = href
+    ? { href, ...(novaAba ? { target: '_blank', rel: 'noopener' } : {}) }
+    : { tabIndex: 0 };
   return (
     <>
       <Elemento
@@ -153,7 +169,7 @@ export function Dica({ texto, titulo, children, bloco = false, className }: Dica
         }}
         // Focável para o teclado e para o toque; a fórmula dentro dele continua sendo lida como
         // matemática, o que um <button> impediria.
-        tabIndex={0}
+        {...comoGatilho}
         aria-describedby={idDescricao}
         className={juntarClasses('dica-gatilho', className)}
         onPointerEnter={(evento) => {

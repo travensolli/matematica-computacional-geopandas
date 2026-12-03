@@ -5,7 +5,7 @@ from flask import Blueprint, request
 from zoneamento.api.contexto import areas_classificadas, repositorio
 from zoneamento.api.serializacao import colecao
 from zoneamento.dominio.erros import NaoEncontrado
-from zoneamento.geo.medidas import area_km2
+from zoneamento.geo.medidas import METROS_QUADRADOS_POR_KM2, area_m2
 from zoneamento.geo.zoneamento import consultar_ponto, sobreposicoes
 
 bp = Blueprint("consultas", __name__, url_prefix="/api")
@@ -25,9 +25,11 @@ def listar_sobreposicoes():
 
 @bp.get("/municipio")
 def municipio():
-    """O conjunto universo U da demonstração: o limite do município."""
+    """O conjunto universo U da demonstração: o limite do município, com a área no elipsoide."""
     camada = repositorio().municipio()
     if camada is None or camada.empty:
         raise NaoEncontrado("O limite do município não foi carregado.")
-    camada["area_km2"] = area_km2(camada, casas=1)
+    area = area_m2(camada)
+    camada["area_m2"] = area.round(1)
+    camada["area_km2"] = (area / METROS_QUADRADOS_POR_KM2).round(1)
     return colecao(camada)["features"][0]

@@ -12,7 +12,7 @@ describe('ListaAreas', () => {
   it('lista as áreas com classe, área e contagens em português', () => {
     renderizar(<ListaAreas areas={areas} selecionada={null} aoSelecionar={() => {}} />);
     const item = screen.getByRole('button', { name: /Jardim Santa Maria/ });
-    expect(item).toHaveTextContent('escolar, 1,234 km²');
+    expect(item).toHaveTextContent('escolar, 1,23 km²');
     expect(item).toHaveTextContent('2 escolas, 3 residências');
     expect(screen.getByRole('button', { name: /Parque sem cadastro/ })).toHaveTextContent(
       'nenhum local',

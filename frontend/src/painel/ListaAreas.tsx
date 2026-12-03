@@ -4,7 +4,7 @@ import { EstadoVazio } from '../componentes/Estados';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia, type Aparencia, descreverClasses, PLURAL_TIPO } from '../dominio/classes';
 import { juntarClasses } from '../utilitarios/classes';
-import { contar, formatarNumero } from '../utilitarios/formatar';
+import { contar, formatarArea } from '../utilitarios/formatar';
 
 const FILTROS: Array<{ valor: Aparencia | 'todas'; rotulo: string }> = [
   { valor: 'todas', rotulo: 'Todas as classes' },
@@ -87,7 +87,7 @@ export function ListaAreas({ areas, selecionada, aoSelecionar, acoes }: ListaAre
                 <span className="min-w-0">
                   <span className="block font-semibold">{p.nome}</span>
                   <span className="block text-sm text-tinta-suave">
-                    {descreverClasses(p.classes)}, {formatarNumero(p.area_km2)} km²
+                    {descreverClasses(p.classes)}, {formatarArea(p.area_m2)}
                   </span>
                   <span className="block text-sm text-tinta-suave">{resumoContagem(p)}</span>
                 </span>

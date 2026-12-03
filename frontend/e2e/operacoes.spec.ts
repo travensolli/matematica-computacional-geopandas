@@ -4,7 +4,7 @@ test('o Parque da Cidade está contido no entorno da Fatec', async ({ page }) =>
   await page.goto('/operacoes?a=1&b=7&op=interseccao');
   await expect(page.getByRole('heading', { name: 'Intersecção: A ∩ B' })).toBeVisible();
   await expect(page.getByText('A = Entorno da Fatec Jacareí; B = Parque da Cidade')).toBeVisible();
-  await expect(page.getByText('0,036 km²', { exact: true })).toBeVisible();
+  await expect(page.getByText('3,62 ha', { exact: true })).toBeVisible();
   const relacoes = page.getByRole('region', { name: 'Relações entre A e B' });
   await expect(relacoes.getByRole('listitem').nth(2)).toHaveText(/B ⊆ A\s*sim\s*e próprio: B ⊂ A/);
 });
@@ -12,7 +12,7 @@ test('o Parque da Cidade está contido no entorno da Fatec', async ({ page }) =>
 test('o resultado é anunciado ao leitor de tela', async ({ page }) => {
   await page.goto('/operacoes?a=1&b=7&op=interseccao');
   await expect(
-    page.getByRole('status').filter({ hasText: 'Intersecção: 0,036 km², 0 locais dentro.' }),
+    page.getByRole('status').filter({ hasText: 'Intersecção: 3,62 ha, 0 locais dentro.' }),
   ).toHaveCount(1);
   await page.getByRole('radio', { name: 'União' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^União: / })).toHaveCount(1);

@@ -3,6 +3,7 @@ import {
   AREAS,
   CONSULTA_SOBREPOSICAO,
   ESTABELECIMENTOS,
+  METADADOS,
   MUNICIPIO,
   OPERACAO_INTERSECCAO,
   PARTES,
@@ -29,4 +30,5 @@ export const handlers = [
     return HttpResponse.json({ ...OPERACAO_INTERSECCAO, operacao: op });
   }),
   http.get('/api/conjuntos/relacoes', () => HttpResponse.json(RELACOES)),
+  http.get('/api/metadados', () => HttpResponse.json(METADADOS)),
 ];

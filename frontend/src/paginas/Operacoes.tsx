@@ -22,7 +22,7 @@ import { OPERACOES, ORDEM_OPERACOES } from '../operacoes/operacoes';
 import { ProdutoCartesiano } from '../operacoes/ProdutoCartesiano';
 import { RelacoesAreas } from '../operacoes/RelacoesAreas';
 import { ResultadoOperacaoCartao } from '../operacoes/ResultadoOperacao';
-import { contar, formatarNumero } from '../utilitarios/formatar';
+import { contar, formatarArea } from '../utilitarios/formatar';
 
 /* O símbolo e o nome à vista; o leitor de tela lê só o nome, sem soletrar o símbolo antes. */
 const OPCOES = ORDEM_OPERACOES.map((op) => ({
@@ -80,7 +80,7 @@ export default function PaginaOperacoes() {
 
   const r = resultado.data;
   const anuncio = r
-    ? `${OPERACOES[r.operacao].nome}: ${r.vazio ? 'conjunto vazio' : `${formatarNumero(r.area_km2)} km²`}, ${contar(r.estabelecimentos.length, 'local dentro', 'locais dentro')}.`
+    ? `${OPERACOES[r.operacao].nome}: ${r.vazio ? 'conjunto vazio' : formatarArea(r.area_m2)}, ${contar(r.estabelecimentos.length, 'local dentro', 'locais dentro')}.`
     : '';
 
   return (

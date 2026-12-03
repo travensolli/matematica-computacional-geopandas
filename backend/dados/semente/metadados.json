@@ -1,0 +1,100 @@
+{
+  "semente": {
+    "montada_em": "2026-11-24",
+    "observacao": "A data da extração do OpenStreetMap não foi registrada nesta semente: o timestamp_osm_base da Overpass não foi copiado dos dados brutos, que não são versionados."
+  },
+  "referencial": {
+    "datum": "SIRGAS 2000 (IBGE) e WGS 84 (OpenStreetMap), tratados como equivalentes: a diferença entre eles fica abaixo da precisão dos dados.",
+    "coordenadas": "Longitude e latitude em graus (EPSG:4326), gravadas com 7 casas decimais.",
+    "conjuntos": "União, intersecção, diferença e pertinência calculadas em longitude e latitude.",
+    "medidas": "Área e perímetro medidos no elipsoide WGS 84 (pyproj.Geod).",
+    "exibicao": "Web Mercator (EPSG:3857), a projeção dos mapas de fundo."
+  },
+  "camadas": [
+    {
+      "camada": "municipio",
+      "titulo": "Limite do município",
+      "aviso": "Limite generalizado, publicado na escala 1:250.000: de perto, o traço é aproximado.",
+      "origens": [
+        {
+          "fonte": "IBGE, Malha Municipal 2022",
+          "descricao": "API de malhas v3 do IBGE, na qualidade máxima, com os limites de 31/07/2022.",
+          "url": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3524402?periodo=2022",
+          "periodo": "2022",
+          "escala": "1:250.000",
+          "datum": "SIRGAS 2000",
+          "licenca": "Dados públicos, com citação da fonte; licença formal a confirmar.",
+          "atribuicao": "IBGE",
+          "quantidade": 1,
+          "area_oficial_km2": 464.272
+        }
+      ]
+    },
+    {
+      "camada": "estabelecimentos",
+      "titulo": "Locais",
+      "origens": [
+        {
+          "fonte": "OpenStreetMap",
+          "descricao": "74 escolas e 32 indústrias, pela Overpass API.",
+          "url": "https://www.openstreetmap.org/copyright",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap",
+          "extraido_em": null,
+          "quantidade": 106
+        },
+        {
+          "fonte": "material de apoio, Figura 14",
+          "descricao": "A Fatec Jacareí, na coordenada das notas de aula.",
+          "quantidade": 1
+        },
+        {
+          "fonte": "ilustrativa",
+          "descricao": "Residências em grade regular: o OpenStreetMap não mapeia as casas uma a uma.",
+          "quantidade": 11
+        }
+      ]
+    },
+    {
+      "camada": "areas",
+      "titulo": "Áreas",
+      "origens": [
+        {
+          "fonte": "desenhada sobre o mapa",
+          "descricao": "Polígono desenhado à mão sobre o mapa de fundo.",
+          "quantidade": 1
+        },
+        {
+          "fonte": "buffer de 1 km calculado com o GeoPandas",
+          "descricao": "Buffer de 1 km em volta da Fatec, construído em SIRGAS 2000 / UTM 23S.",
+          "quantidade": 1
+        },
+        {
+          "fonte": "envoltória dos lotes industriais do OpenStreetMap",
+          "descricao": "Envoltória convexa de lotes industriais do OpenStreetMap, com folga de 120 m a 150 m.",
+          "url": "https://www.openstreetmap.org/copyright",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap",
+          "extraido_em": null,
+          "quantidade": 2
+        },
+        {
+          "fonte": "OpenStreetMap, way",
+          "descricao": "Contorno de um way do OpenStreetMap; o id está na fonte de cada área.",
+          "url": "https://www.openstreetmap.org/copyright",
+          "datum": "WGS 84",
+          "licenca": "ODbL 1.0",
+          "atribuicao": "© colaboradores do OpenStreetMap",
+          "extraido_em": null,
+          "quantidade": 3
+        },
+        {
+          "fonte": "cadastro",
+          "descricao": "Áreas desenhadas na interface."
+        }
+      ]
+    }
+  ]
+}

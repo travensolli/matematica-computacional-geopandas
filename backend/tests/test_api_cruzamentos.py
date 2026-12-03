@@ -1,5 +1,7 @@
 """Rotas de cruzamento: consulta de ponto, sobreposições, município e conjuntos."""
 
+import pytest
+
 from zoneamento import create_app
 from zoneamento.config import Config
 
@@ -19,6 +21,7 @@ def test_sobreposicoes_e_municipio(cliente):
     u = cliente.get("/api/municipio").get_json()
     assert u["properties"]["codarea"] == "3524402"
     assert u["properties"]["area_km2"] > 0
+    assert u["properties"]["area_m2"] == pytest.approx(u["properties"]["area_km2"] * 1e6, rel=1e-3)
 
 
 def test_municipio_ausente(tmp_path):
@@ -30,6 +33,7 @@ def test_municipio_ausente(tmp_path):
 def test_operacoes_entre_areas(cliente):
     r = cliente.get(f"/api/conjuntos/operacao?a={A}&b={D}&op=uniao").get_json()
     assert r["estabelecimentos"] == [1, 2, 3, 4, 5]
+    assert r["area_m2"] == pytest.approx(r["area_km2"] * 1e6, abs=500)
     assert cliente.get(f"/api/conjuntos/operacao?a={A}&b={D}&op=x").status_code == 422
     assert cliente.get(f"/api/conjuntos/operacao?a={A}&b=99&op=uniao").status_code == 404
     erro = cliente.get("/api/conjuntos/operacao?a=um&b=2&op=uniao")

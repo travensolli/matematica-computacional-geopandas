@@ -9,6 +9,7 @@ import type {
   ColecaoEstabelecimentosSchema,
   ColecaoSobreposicoesSchema,
   Consulta,
+  Metadados,
   MunicipioSchema,
 } from '../api/esquemas';
 
@@ -53,8 +54,11 @@ function area(
       tipos_presentes,
       classes,
       estabelecimentos: [],
+      area_m2: 1_234_000,
       area_km2: 1.234,
+      perimetro_m: 4_444.4,
       dentro_do_municipio: true,
+      ponto_do_rotulo: [x + 0.005, -23.305] as [number, number],
     },
     geometry: quadrado(x, -23.31),
   };
@@ -120,7 +124,7 @@ export const SOBREPOSICOES: z.input<typeof ColecaoSobreposicoesSchema> = {
 
 export const MUNICIPIO: z.input<typeof MunicipioSchema> = {
   type: 'Feature',
-  properties: { codarea: '3524402', nome: 'Jacareí', area_km2: 459.4 },
+  properties: { codarea: '3524402', nome: 'Jacareí', area_m2: 459_400_000, area_km2: 459.4 },
   geometry: quadrado(-46.15, -23.42, 0.36),
 };
 
@@ -186,6 +190,7 @@ export const OPERACAO_INTERSECCAO: ResultadoOperacao = {
       ],
     ],
   },
+  area_m2: 123_000,
   area_km2: 0.123,
   estabelecimentos: [1, 2],
 };
@@ -199,4 +204,37 @@ export const RELACOES: Relacoes = {
   a_subconjunto_proprio_b: true,
   b_subconjunto_proprio_a: false,
   disjuntos: false,
+};
+
+export const METADADOS: Metadados = {
+  semente: { montada_em: '2026-11-24', observacao: null },
+  referencial: {
+    datum: 'SIRGAS 2000 e WGS 84, tratados como equivalentes.',
+    coordenadas: 'Longitude e latitude em graus (EPSG:4326).',
+    conjuntos: 'Em longitude e latitude.',
+    medidas: 'No elipsoide WGS 84.',
+    exibicao: 'Web Mercator (EPSG:3857).',
+  },
+  camadas: [
+    {
+      camada: 'municipio',
+      titulo: 'Limite do município',
+      aviso: 'Limite generalizado: de perto, o traço é aproximado.',
+      origens: [
+        {
+          fonte: 'IBGE, Malha Municipal 2022',
+          descricao: null,
+          url: null,
+          periodo: '2022',
+          escala: '1:250.000',
+          datum: 'SIRGAS 2000',
+          licenca: null,
+          atribuicao: 'IBGE',
+          extraido_em: null,
+          quantidade: 1,
+          area_oficial_km2: 464.272,
+        },
+      ],
+    },
+  ],
 };

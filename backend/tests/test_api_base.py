@@ -23,7 +23,7 @@ def test_erro_nao_previsto_em_portugues_e_no_log(cliente, monkeypatch, caplog):
     def falhar(*_):
         raise RuntimeError("detalhe interno")
 
-    monkeypatch.setattr("zoneamento.api.areas.areas_classificadas", falhar)
+    monkeypatch.setattr("zoneamento.servicos.leitura.classificar_areas", falhar)
     r = cliente.get("/api/areas")
     assert r.status_code == 500
     assert r.get_json() == {

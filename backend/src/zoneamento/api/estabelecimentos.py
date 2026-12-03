@@ -1,43 +1,62 @@
-"""Cadastro de estabelecimentos: escolas, indústrias e residências."""
+"""Cadastro de locais (a camada `estabelecimentos`): escolas, indústrias e residências."""
 
-from flask import Blueprint
+from typing import Any
 
-from zoneamento.api.contexto import repositorio
+from flask import Blueprint, Response, jsonify, url_for
+
+from zoneamento.api.contexto import leitura, repositorio
 from zoneamento.api.esquemas import EdicaoEstabelecimento, NovoEstabelecimento, corpo
 from zoneamento.api.serializacao import colecao, linha_como_feature
+from zoneamento.api.versao import por_versao
 from zoneamento.servicos import cadastro
 
 bp = Blueprint("estabelecimentos", __name__, url_prefix="/api/estabelecimentos")
 
 
+def _feature(estabelecimento_id: int) -> dict[str, Any]:
+    estabelecimentos = leitura().atual().instantaneo.estabelecimentos
+    return linha_como_feature(estabelecimentos, "estabelecimentos", estabelecimento_id)
+
+
 @bp.get("")
-def listar():
-    """GET /api/estabelecimentos: todos os estabelecimentos, em GeoJSON."""
-    return colecao(repositorio().estabelecimentos())
+def listar() -> Response:
+    """GET /api/estabelecimentos: todos os locais, em GeoJSON."""
+    return por_versao(lambda derivados: colecao(derivados.instantaneo.estabelecimentos))
+
+
+@bp.get("/<int:estabelecimento_id>")
+def obter(estabelecimento_id: int) -> dict[str, Any]:
+    """GET /api/estabelecimentos/<id>: um local."""
+    return _feature(estabelecimento_id)
 
 
 @bp.post("")
-def criar():
-    """POST /api/estabelecimentos: cadastra e devolve o estabelecimento (201)."""
+def criar() -> tuple[Response, int]:
+    """POST /api/estabelecimentos: cadastra e devolve o local (201)."""
     d = corpo(NovoEstabelecimento)
     registro = cadastro.cadastrar_estabelecimento(repositorio(), d.nome, d.tipo, d.lat, d.lng)
-    return linha_como_feature(
-        repositorio().estabelecimentos(), "estabelecimentos", registro["id"]
-    ), 201
+    resposta = jsonify(_feature(registro["id"]))
+    resposta.headers["Location"] = url_for(".obter", estabelecimento_id=registro["id"])
+    return resposta, 201
 
 
 @bp.patch("/<int:estabelecimento_id>")
-def editar(estabelecimento_id: int):
+def editar(estabelecimento_id: int) -> dict[str, Any]:
     """PATCH /api/estabelecimentos/<id>: altera nome, tipo ou posição."""
     d = corpo(EdicaoEstabelecimento)
     cadastro.editar_estabelecimento(repositorio(), estabelecimento_id, d.nome, d.tipo, d.lat, d.lng)
-    return linha_como_feature(
-        repositorio().estabelecimentos(), "estabelecimentos", estabelecimento_id
-    )
+    return _feature(estabelecimento_id)
 
 
 @bp.delete("/<int:estabelecimento_id>")
-def excluir(estabelecimento_id: int):
-    """DELETE /api/estabelecimentos/<id>: exclui o estabelecimento (204)."""
+def excluir(estabelecimento_id: int) -> tuple[str, int]:
+    """DELETE /api/estabelecimentos/<id>: exclui o local, que fica na lixeira (204)."""
     cadastro.excluir_estabelecimento(repositorio(), estabelecimento_id)
     return "", 204
+
+
+@bp.post("/<int:estabelecimento_id>/restaurar")
+def restaurar(estabelecimento_id: int) -> dict[str, Any]:
+    """POST /api/estabelecimentos/<id>/restaurar: desfaz a exclusão, com o mesmo id."""
+    cadastro.restaurar_estabelecimento(repositorio(), estabelecimento_id)
+    return _feature(estabelecimento_id)

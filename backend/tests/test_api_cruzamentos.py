@@ -15,6 +15,21 @@ def test_consulta_de_ponto(cliente):
     assert cliente.get("/api/consulta?lat=abc&lng=1").status_code == 422
 
 
+@pytest.mark.parametrize(
+    ("consulta", "campo", "mensagem"),
+    [
+        ("lat=abc&lng=1", "lat", "A latitude deve ser um número."),
+        ("lat=1", "lng", "A longitude deve ser um número."),
+        ("lat=91&lng=1", "lat", "A latitude deve estar entre −90 e 90."),
+        ("lat=1&lng=nan", "lng", "A longitude deve ser um número finito."),
+    ],
+)
+def test_consulta_valida_a_coordenada_na_borda(cliente, consulta, campo, mensagem):
+    r = cliente.get(f"/api/consulta?{consulta}")
+    assert r.status_code == 422
+    assert (r.get_json()["campo"], r.get_json()["erro"]) == (campo, mensagem)
+
+
 def test_sobreposicoes_e_municipio(cliente):
     sobre = cliente.get("/api/sobreposicoes").get_json()["features"]
     assert {(f["properties"]["id_1"], f["properties"]["id_2"]) for f in sobre} == {(A, D), (B, D)}

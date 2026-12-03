@@ -9,8 +9,10 @@ from flask import Flask
 
 from zoneamento.api import registrar_api
 from zoneamento.api.metadados import ler_metadados
+from zoneamento.api.versao import marca_da_aplicacao
 from zoneamento.config import Config
 from zoneamento.repositorio.camadas import RepositorioGeo
+from zoneamento.servicos.leitura import Leitura
 from zoneamento.servicos.porta import RepositorioIndisponivel
 
 #: Teto do corpo das requisições, em bytes. Um polígono no teto de vértices da validação, com as
@@ -19,13 +21,20 @@ TAMANHO_MAXIMO_CORPO = 256 * 1024
 
 
 def create_app(config: Config | None = None) -> Flask:
-    """Fábrica da aplicação Flask."""
+    """Fábrica da aplicação Flask.
+
+    Criar a aplicação não abre o cadastro: ele é aberto, sob a trava do diretório de dados, na
+    primeira requisição que o usa (ver `repositorio/camadas.py`).
+    """
     config = config or Config.do_ambiente()
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = TAMANHO_MAXIMO_CORPO
     app.json.ensure_ascii = False  # type: ignore[attr-defined]
     app.json.sort_keys = False  # type: ignore[attr-defined]
-    app.extensions["repositorio"] = RepositorioGeo(config.diretorio_dados, config.diretorio_semente)
+    repo = RepositorioGeo(config.diretorio_dados, config.diretorio_semente)
+    app.extensions["repositorio"] = repo
+    app.extensions["leitura"] = Leitura(repo)
+    app.extensions["marca_etag"] = marca_da_aplicacao()
     # Os metadados descrevem a semente versionada, não o cadastro em uso: lidos uma vez, dela.
     app.extensions["metadados"] = ler_metadados(config.diretorio_semente)
     registrar_api(app)
@@ -37,7 +46,6 @@ def create_app(config: Config | None = None) -> Flask:
 
         Recusa com o servidor no ar: o cadastro fica travado pelo processo que o abriu.
         """
-        repo: RepositorioGeo = app.extensions["repositorio"]
         try:
             if reset:
                 repo.voltar_a_semente()

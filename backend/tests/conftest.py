@@ -1,5 +1,6 @@
 """Fixtures compartilhadas pelos testes do backend."""
 
+import math
 import shutil
 from pathlib import Path
 
@@ -52,6 +53,19 @@ def pontos() -> gpd.GeoDataFrame:
         ],
         crs=CRS_METRICO,
     )
+
+
+@pytest.fixture
+def poligono_regular():
+    """Fábrica de polígonos GeoJSON regulares em Jacareí, com as coordenadas em precisão dupla."""
+
+    def fazer(vertices: int, centro=(-45.97, -23.30), raio=0.01) -> dict:
+        x0, y0 = centro
+        angulos = (2 * math.pi * k / vertices for k in range(vertices))
+        anel = [[x0 + raio * math.cos(a), y0 + raio * math.sin(a)] for a in angulos]
+        return {"type": "Polygon", "coordinates": [[*anel, anel[0]]]}
+
+    return fazer
 
 
 FIXTURES = Path(__file__).parent / "fixtures"

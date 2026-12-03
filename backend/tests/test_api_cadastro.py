@@ -2,6 +2,10 @@
 
 import pytest
 
+from zoneamento import TAMANHO_MAXIMO_CORPO
+from zoneamento.geo.validacao import MAXIMO_VERTICES
+from zoneamento.servicos import cadastro
+
 A, C, D = 1, 3, 4
 NOVA = {
     "type": "Polygon",
@@ -70,6 +74,27 @@ def test_corpo_que_nao_e_json(cliente):
     assert "objeto JSON" in r.get_json()["erro"]
 
 
+def test_corpo_grande_demais(cliente):
+    r = cliente.post(
+        "/api/areas", data="x" * (TAMANHO_MAXIMO_CORPO + 1), content_type="application/json"
+    )
+    assert r.status_code == 413
+    assert r.get_json()["erro"] == "O corpo da requisição passa do limite de 256 KB."
+
+
+def test_limite_de_vertices_cabe_no_limite_do_corpo(cliente, poligono_regular):
+    # Quem passa do teto de vértices recebe o motivo (422), não a recusa genérica do corpo (413).
+    demais = poligono_regular(MAXIMO_VERTICES + 1)
+    r = cliente.post("/api/areas", json={"nome": "Demais", "geometry": demais})
+    assert r.status_code == 422
+    assert "no máximo" in r.get_json()["erro"]
+    no_limite = poligono_regular(MAXIMO_VERTICES)
+    assert (
+        cliente.post("/api/areas", json={"nome": "No limite", "geometry": no_limite}).status_code
+        == 201
+    )
+
+
 def test_edita_e_exclui_area(cliente):
     r = cliente.patch(f"/api/areas/{A}", json={"nome": "Centro"})
     assert r.get_json()["properties"]["nome"] == "Centro"
@@ -77,6 +102,17 @@ def test_edita_e_exclui_area(cliente):
     assert cliente.delete(f"/api/areas/{A}").status_code == 204
     assert cliente.delete(f"/api/areas/{A}").status_code == 404
     assert cliente.patch("/api/areas/99", json={"nome": "x"}).status_code == 404
+
+
+def test_area_excluida_antes_da_resposta(cliente, monkeypatch):
+    # Outra requisição exclui a área entre a gravação e a leitura que monta a resposta.
+    def editar_e_perder(repo, area_id, *_):
+        repo.remover("areas", area_id)
+
+    monkeypatch.setattr(cadastro, "editar_area", editar_e_perder)
+    r = cliente.patch(f"/api/areas/{A}", json={"nome": "Centro"})
+    assert r.status_code == 404
+    assert r.get_json()["erro"] == f"Registro {A} não encontrado."
 
 
 def test_escola_reclassifica_area_residencial(cliente):
@@ -106,9 +142,17 @@ def test_estabelecimentos_crud(cliente):
         ({"nome": "x", "tipo": "escola", "lat": "abc", "lng": -45.9}, "lat"),
         ({"nome": "x", "tipo": "fabrica", "lat": -23.3, "lng": -45.9}, "tipo"),
         ({"nome": "x", "tipo": "escola", "lat": 95, "lng": -45.9}, "lat"),
+        # O JSON do Python aceita NaN, e o pydantic também: quem recusa é a validação do domínio.
+        ({"nome": "x", "tipo": "escola", "lat": -23.3, "lng": float("nan")}, "lng"),
     ],
 )
 def test_estabelecimento_invalido(cliente, corpo, campo):
     r = cliente.post("/api/estabelecimentos", json=corpo)
     assert r.status_code == 422
     assert r.get_json()["campo"] == campo
+
+
+def test_mover_estabelecimento_com_uma_coordenada_so(cliente):
+    r = cliente.patch("/api/estabelecimentos/1", json={"lat": -23.3})
+    assert r.status_code == 422
+    assert r.get_json()["campo"] == "lng"

@@ -3,12 +3,15 @@
 Por orientação do professor, o PRJ.15 não usa banco de dados. Cada camada é um GeoDataFrame
 lido com `geopandas.read_file` e gravado de novo com `GeoDataFrame.to_file` a cada alteração.
 A gravação é atômica (arquivo temporário seguido de `os.replace`), e uma trava serializa as
-escritas, porque o servidor atende requisições em várias threads.
+escritas, porque o servidor atende requisições em várias threads. Quem precisa conferir e
+gravar sem que outra thread grave no meio usa `transacao()`.
 """
 
 import os
 import shutil
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -90,6 +93,18 @@ class RepositorioGeo:
         """Um registro pelo id; levanta NaoEncontrado se ele não existir."""
         with self._trava:
             return self._registro(camada, registro_id)
+
+    # ---- transação ----------------------------------------------------------------------------
+
+    @contextmanager
+    def transacao(self) -> Iterator[None]:
+        """Junta leituras e escritas numa operação só: nenhuma outra thread grava no meio delas.
+
+        É a mesma trava das leituras e escritas. Como ela é reentrante, os métodos do
+        repositório continuam funcionando dentro do bloco.
+        """
+        with self._trava:
+            yield
 
     # ---- escrita ------------------------------------------------------------------------------
 

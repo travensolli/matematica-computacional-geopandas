@@ -22,7 +22,11 @@ def _na_grade(geometria: Any) -> Any:
 
 
 def _recusar_area_igual(repo: RepositorioGeo, poligono: Polygon, ignorar: int | None) -> None:
-    """Igualdade de conjuntos, eq. (9): duas áreas com exatamente os mesmos pontos não."""
+    """Igualdade de conjuntos, eq. (9): duas áreas com exatamente os mesmos pontos não.
+
+    Chamar dentro de `repo.transacao()`, junto da gravação: se não, duas requisições
+    simultâneas com a mesma área passam as duas pela conferência antes de qualquer gravação.
+    """
     areas = repo.areas()
     for area_id, nome, geometria in zip(areas["id"], areas["nome"], areas.geometry, strict=True):
         if area_id != ignorar and conjuntos.iguais(geometria, poligono):
@@ -34,8 +38,9 @@ def _recusar_area_igual(repo: RepositorioGeo, poligono: Polygon, ignorar: int | 
 def cadastrar_area(repo: RepositorioGeo, nome: Any, geometria: Any) -> dict:
     nome_valido = validar_nome(nome)
     poligono = _na_grade(validar_poligono(geometria))
-    _recusar_area_igual(repo, poligono, ignorar=None)
-    return repo.inserir("areas", {"nome": nome_valido, "fonte": FONTE_CADASTRO}, poligono)
+    with repo.transacao():
+        _recusar_area_igual(repo, poligono, ignorar=None)
+        return repo.inserir("areas", {"nome": nome_valido, "fonte": FONTE_CADASTRO}, poligono)
 
 
 def editar_area(
@@ -45,10 +50,11 @@ def editar_area(
     poligono = None if geometria is None else _na_grade(validar_poligono(geometria))
     if not atributos and poligono is None:
         raise ErroValidacao("Informe o nome ou a geometria a alterar.")
-    repo.obter("areas", area_id)  # id inexistente falha antes de comparar geometrias
-    if poligono is not None:
-        _recusar_area_igual(repo, poligono, ignorar=area_id)
-    return repo.atualizar("areas", area_id, atributos, poligono)
+    with repo.transacao():
+        repo.obter("areas", area_id)  # id inexistente falha antes de comparar geometrias
+        if poligono is not None:
+            _recusar_area_igual(repo, poligono, ignorar=area_id)
+        return repo.atualizar("areas", area_id, atributos, poligono)
 
 
 def excluir_area(repo: RepositorioGeo, area_id: int) -> None:
@@ -80,7 +86,12 @@ def editar_estabelecimento(
     if tipo is not None:
         atributos["tipo"] = validar_tipo(tipo).value
     ponto = None
-    if lat is not None or lng is not None:
+    if (lat is None) != (lng is None):
+        raise ErroValidacao(
+            "Para mudar a localização, informe a latitude e a longitude.",
+            "lng" if lng is None else "lat",
+        )
+    if lat is not None:
         ponto = _na_grade(validar_ponto(lat, lng))
     if not atributos and ponto is None:
         raise ErroValidacao("Informe o nome, o tipo ou a posição a alterar.")

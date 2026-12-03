@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { dicaDeDesenvolvimento } from '../utilitarios/desenvolvimento';
 import {
   ColecaoAreasSchema,
   ColecaoEstabelecimentosSchema,
@@ -93,7 +94,8 @@ async function requisitar<T extends z.ZodType>(
     if (init.signal?.aborted) throw erro;
     if (limite.aborted) throw new ErroTempoEsgotado();
     throw new ErroApi(
-      'Não foi possível falar com o servidor. Confira se o backend está rodando.',
+      'Não foi possível falar com o servidor. Verifique a sua conexão e tente de novo.' +
+        dicaDeDesenvolvimento('Confira se o backend está rodando.'),
       0,
     );
   }
@@ -104,14 +106,29 @@ async function requisitar<T extends z.ZodType>(
   if (!resposta.ok) {
     const erro = ErroSchema.safeParse(corpo);
     if (erro.success) throw new ErroApi(erro.data.erro, resposta.status, erro.data.campo);
-    throw new ErroApi(`O servidor respondeu com o erro ${resposta.status}.`, resposta.status);
+    throw new ErroApi(mensagemSemCorpo(resposta.status), resposta.status);
   }
 
   const analise = schema.safeParse(corpo);
   if (!analise.success) {
-    throw new ErroApi('A resposta do servidor não está no formato esperado.', resposta.status);
+    /* O caso típico é uma aba aberta antes de uma atualização do sistema: recarregar traz a
+       página nova, que conhece o formato novo. */
+    throw new ErroApi(
+      'A resposta do servidor veio num formato que esta página não reconhece. Recarregue a ' +
+        'página para buscar a versão mais nova.' +
+        dicaDeDesenvolvimento('Confira se o frontend e o backend estão na mesma versão.'),
+      resposta.status,
+    );
   }
   return analise.data;
+}
+
+/* Erro sem a mensagem do backend, vindo de algo no meio do caminho (o nginx, um proxy). O código
+   fica entre parênteses para quem for relatar o problema. */
+function mensagemSemCorpo(status: number): string {
+  return status >= 500
+    ? `O servidor teve um problema e não atendeu ao pedido (erro ${status}). Tente de novo em instantes.`
+    : `O servidor não aceitou o pedido (erro ${status}).`;
 }
 
 function enviar<T extends z.ZodType>(metodo: string, caminho: string, corpo: unknown, schema: T) {

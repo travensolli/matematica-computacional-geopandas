@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { servidorMock } from '../mocks/servidor';
 import { api, deveRepetir, ErroApi, ErroTempoEsgotado, TEMPO_LIMITE_MS } from './cliente';
 
@@ -31,7 +31,7 @@ describe('cliente da API', () => {
     });
   });
 
-  it('explica quando o servidor não responde', async () => {
+  it('em desenvolvimento, lembra de rodar o backend quando o servidor não responde', async () => {
     servidorMock.use(http.get('/api/areas', () => HttpResponse.error()));
     await expect(api.areas()).rejects.toThrow('Confira se o backend está rodando');
   });
@@ -44,6 +44,46 @@ describe('cliente da API', () => {
   it('aceita a resposta vazia de uma exclusão', async () => {
     servidorMock.use(http.delete('/api/areas/1', () => new HttpResponse(null, { status: 204 })));
     await expect(api.excluirArea(1)).resolves.toBeUndefined();
+  });
+});
+
+describe('mensagens no site publicado', () => {
+  beforeEach(() => {
+    vi.stubEnv('DEV', false);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sem conexão, pede para verificar a conexão, sem falar de backend', async () => {
+    servidorMock.use(http.get('/api/areas', () => HttpResponse.error()));
+    await expect(api.areas()).rejects.toMatchObject({
+      message: 'Não foi possível falar com o servidor. Verifique a sua conexão e tente de novo.',
+      status: 0,
+    });
+  });
+
+  it('erro sem a mensagem do backend vira um texto com o código', async () => {
+    servidorMock.use(
+      http.get('/api/areas', () => new HttpResponse('<h1>Bad Gateway</h1>', { status: 502 })),
+      http.get('/api/municipio', () => new HttpResponse(null, { status: 404 })),
+    );
+    await expect(api.areas()).rejects.toMatchObject({
+      message:
+        'O servidor teve um problema e não atendeu ao pedido (erro 502). Tente de novo em instantes.',
+    });
+    await expect(api.municipio()).rejects.toMatchObject({
+      message: 'O servidor não aceitou o pedido (erro 404).',
+    });
+  });
+
+  it('resposta fora do contrato pede para recarregar a página', async () => {
+    servidorMock.use(http.get('/api/areas', () => HttpResponse.json({ type: 'outra coisa' })));
+    await expect(api.areas()).rejects.toMatchObject({
+      message:
+        'A resposta do servidor veio num formato que esta página não reconhece. Recarregue a ' +
+        'página para buscar a versão mais nova.',
+    });
   });
 });
 

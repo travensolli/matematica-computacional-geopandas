@@ -2,6 +2,8 @@
 
 import pytest
 
+from zoneamento.servicos import cadastro
+
 A, C, D = 1, 3, 4
 NOVA = {
     "type": "Polygon",
@@ -77,6 +79,17 @@ def test_edita_e_exclui_area(cliente):
     assert cliente.delete(f"/api/areas/{A}").status_code == 204
     assert cliente.delete(f"/api/areas/{A}").status_code == 404
     assert cliente.patch("/api/areas/99", json={"nome": "x"}).status_code == 404
+
+
+def test_area_excluida_antes_da_resposta(cliente, monkeypatch):
+    # Outra requisição exclui a área entre a gravação e a leitura que monta a resposta.
+    def editar_e_perder(repo, area_id, *_):
+        repo.remover("areas", area_id)
+
+    monkeypatch.setattr(cadastro, "editar_area", editar_e_perder)
+    r = cliente.patch(f"/api/areas/{A}", json={"nome": "Centro"})
+    assert r.status_code == 404
+    assert r.get_json()["erro"] == f"Registro {A} não encontrado."
 
 
 def test_escola_reclassifica_area_residencial(cliente):

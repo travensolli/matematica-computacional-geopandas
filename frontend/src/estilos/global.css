@@ -771,3 +771,149 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 .graticula-esquerda span {
   translate: 0 -50%;
 }
+
+/* Carta (paginas/Carta.tsx): folha A4 deitada, com a mesma medida na tela e no papel. A folha leva
+   data-fundo-tom="claro" e fica clara em qualquer tema; o quadro da legenda leva o tom do mapa
+   base, para as amostras ficarem sobre o fundo que pressupõem. */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+.carta-tela {
+  min-height: 100dvh;
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--color-superficie-suave);
+}
+.carta-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 281mm;
+  margin: 0 auto 1rem;
+}
+.carta-folha {
+  display: grid;
+  grid-template-areas:
+    'titulo titulo'
+    'mapa coluna';
+  grid-template-columns: minmax(0, 1fr) 64mm;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 3.5mm 5mm;
+  width: 281mm;
+  height: 194mm;
+  margin: 0 auto;
+  padding: 5mm;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--shadow-flutuante);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.carta-titulo {
+  grid-area: titulo;
+  padding-bottom: 2mm;
+  border-bottom: 0.3mm solid var(--tinta);
+}
+.carta-titulo h1 {
+  font-size: 14pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.carta-titulo p {
+  color: var(--tinta-suave);
+  font-size: 9pt;
+}
+/* Moldura dupla, como nas cartas: um traço grosso e um fino por fora. */
+.carta-moldura {
+  grid-area: mapa;
+  position: relative;
+  margin: 1.2mm;
+  border: 0.5mm solid var(--tinta);
+  outline: 0.2mm solid var(--tinta);
+  outline-offset: 1mm;
+}
+.carta-coluna {
+  grid-area: coluna;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  min-height: 0;
+  font-size: 7pt;
+  line-height: 1.3;
+}
+.carta-quadro {
+  padding: 1.5mm 2.5mm 2mm;
+  border: 0.2mm solid var(--linha-forte);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.carta-quadro h2 {
+  margin-bottom: 0.5mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.carta-situacao {
+  height: 21mm;
+  border: 0.2mm solid var(--linha);
+}
+.mapa-de-situacao.leaflet-container {
+  background: var(--superficie);
+}
+.carta-nota {
+  margin-top: 0.5mm;
+  color: var(--tinta-suave);
+}
+.carta-notas dt {
+  font-weight: 600;
+}
+.carta-notas dd {
+  margin-bottom: 0.8mm;
+  color: var(--tinta-suave);
+}
+.legenda-da-carta .legenda-grupo {
+  margin-top: 0.8mm;
+}
+.legenda-da-carta .legenda-titulo {
+  padding: 0;
+  font-size: 6.5pt;
+}
+.legenda-da-carta .legenda-linha {
+  gap: 2mm;
+  min-height: 0;
+  padding: 0.25mm 0;
+}
+.legenda-da-carta .legenda-linha .text-xs {
+  font-size: 6.5pt;
+}
+@media print {
+  .so-na-tela,
+  .regiao-avisos,
+  .faixa-do-mapa,
+  .carta-moldura .leaflet-control-zoom {
+    display: none !important;
+  }
+  html,
+  body,
+  .carta-tela {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  .carta-folha {
+    margin: 0;
+    box-shadow: none;
+  }
+  /* No PDF, cada sombra (e até um contorno do texto) vira uma cópia do nome, que sai repetido ao
+     selecionar ou buscar. Impresso, o halo vira uma tarja clara atrás do nome. */
+  .rotulo-area,
+  .icone-graticula span {
+    padding: 0 0.2em;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--mapa-halo) 78%, transparent);
+    text-shadow: none;
+  }
+}

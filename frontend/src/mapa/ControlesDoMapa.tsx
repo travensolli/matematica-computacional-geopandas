@@ -42,9 +42,9 @@ function Enquadrar({ limitesDasAreas, limitesDoMunicipio }: ControlesDoMapaProps
 }
 
 /** Seta de norte discreta: o mapa nunca gira, mas a seta é convenção e vai para a carta. */
-function Norte() {
+export function Norte({ posicao = 'topleft' }: { posicao?: L.ControlPosition }) {
   return (
-    <ControleReact posicao="topleft" classe="controle-norte">
+    <ControleReact posicao={posicao} classe="controle-norte">
       <svg role="img" aria-label="Norte para cima" viewBox="0 0 24 32" width="22" height="30">
         <path d="M12 2 19 22 12 18 5 22Z" className="norte-seta" />
         <text x="12" y="31" textAnchor="middle" className="norte-letra">

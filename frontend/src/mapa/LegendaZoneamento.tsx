@@ -1,23 +1,21 @@
 import type { ReactNode } from 'react';
 import type { TipoEstabelecimento } from '../api/esquemas';
 import { Amostra } from '../componentes/MarcaClasse';
-import { type Aparencia, ROTULO_TIPO, TIPOS } from '../dominio/classes';
+import { ROTULO_TIPO, TIPOS } from '../dominio/classes';
 import {
   AmostraDestaque,
   AmostraLinha,
   AmostraPontoConsulta,
   SimboloLocal,
 } from './AmostrasDoMapa';
-import { APARENCIAS, type CamadasVisiveis, estadoDoGrupo, todosIguais } from './camadas';
+import {
+  APARENCIAS,
+  type CamadasVisiveis,
+  estadoDoGrupo,
+  ROTULO_APARENCIA,
+  todosIguais,
+} from './camadas';
 import { GrupoDaLegenda, LegendaDoMapa, LinhaDaLegenda } from './LegendaDoMapa';
-
-const ROTULO_APARENCIA: Record<Aparencia, { rotulo: string; detalhe: string }> = {
-  escolar: { rotulo: 'Escolar', detalhe: 'contém ao menos uma escola' },
-  industrial: { rotulo: 'Industrial', detalhe: 'contém ao menos uma indústria' },
-  residencial: { rotulo: 'Residencial', detalhe: 'contém somente residências' },
-  misto: { rotulo: 'Escolar e industrial', detalhe: 'as duas hachuras se cruzam' },
-  nenhuma: { rotulo: 'Sem classificação', detalhe: 'nenhum local dentro' },
-};
 
 export interface LegendaZoneamentoProps {
   camadas: CamadasVisiveis;

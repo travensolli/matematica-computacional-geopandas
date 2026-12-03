@@ -25,6 +25,15 @@ export const APARENCIAS: readonly Aparencia[] = [
   'nenhuma',
 ];
 
+/** Nome e explicação de cada aparência de área, na legenda do mapa e na da carta. */
+export const ROTULO_APARENCIA: Record<Aparencia, { rotulo: string; detalhe: string }> = {
+  escolar: { rotulo: 'Escolar', detalhe: 'contém ao menos uma escola' },
+  industrial: { rotulo: 'Industrial', detalhe: 'contém ao menos uma indústria' },
+  residencial: { rotulo: 'Residencial', detalhe: 'contém somente residências' },
+  misto: { rotulo: 'Escolar e industrial', detalhe: 'as duas hachuras se cruzam' },
+  nenhuma: { rotulo: 'Sem classificação', detalhe: 'nenhum local dentro' },
+};
+
 export const CAMADAS_INICIAIS: CamadasVisiveis = {
   aparencias: { escolar: true, industrial: true, residencial: true, misto: true, nenhuma: true },
   tipos: { escola: true, industria: true, residencia: true },

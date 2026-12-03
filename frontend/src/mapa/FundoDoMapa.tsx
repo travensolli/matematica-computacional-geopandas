@@ -2,7 +2,7 @@ import L, { type TileErrorEvent, type TileLayer as CamadaDeBlocos } from 'leafle
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import { useAvisar } from '../componentes/avisos-contexto';
-import { useTema } from '../hooks/tema';
+import { type Tema, useTema } from '../hooks/tema';
 import {
   CONTAGEM_ZERADA,
   type ContagemDeBlocos,
@@ -26,12 +26,14 @@ function naVista(mapa: L.Map, camada: CamadaDeBlocos, evento: TileErrorEvent): b
  * O mapa base escolhido na legenda, o mesmo nas duas telas. Marca o contêiner com o fundo e o
  * tom dele (data-fundo e data-fundo-tom), que escolhem o filtro dos blocos e as cores do mapa.
  * Se a Topográfica não responde, o mapa volta para a Carta e avisa; se outro fundo falha, uma
- * faixa diz que as áreas continuam visíveis e oferece tentar de novo.
+ * faixa diz que as áreas continuam visíveis e oferece tentar de novo. A carta impressa fixa o
+ * tema claro: o papel é claro em qualquer tema da interface.
  */
-export function FundoDoMapa() {
+export function FundoDoMapa({ temaFixo }: { temaFixo?: Tema } = {}) {
   const mapa = useMap();
   const [fundo] = useFundoDoMapa();
-  const { tema } = useTema();
+  const { tema: temaDaInterface } = useTema();
+  const tema = temaFixo ?? temaDaInterface;
   const avisar = useAvisar();
   const camada = useRef<CamadaDeBlocos | null>(null);
   const contagem = useRef<ContagemDeBlocos>(CONTAGEM_ZERADA);

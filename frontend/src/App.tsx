@@ -9,6 +9,7 @@ import { PaginaTeoria } from './paginas/Teoria';
 /* O Leaflet só é baixado quando alguém abre uma tela com mapa. */
 const PaginaMapa = lazy(() => import('./paginas/Mapa'));
 const PaginaOperacoes = lazy(() => import('./paginas/Operacoes'));
+const PaginaCarta = lazy(() => import('./paginas/Carta'));
 
 function Carregando() {
   return (
@@ -29,6 +30,15 @@ function Tela({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <Routes>
+      {/* A carta é uma folha para imprimir: sem o cabeçalho nem a navegação da interface. */}
+      <Route
+        path="carta"
+        element={
+          <Tela>
+            <PaginaCarta />
+          </Tela>
+        }
+      />
       <Route element={<Layout />}>
         <Route
           index

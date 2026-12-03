@@ -1,6 +1,6 @@
 import L, { type Map as MapaLeaflet } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { GeoJSON, MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import type {
   ColecaoSobreposicoes,
@@ -16,7 +16,7 @@ import {
   ESTILO_MUNICIPIO,
   ESTILO_SOBREPOSICAO,
   estiloArea,
-  htmlMarcador,
+  marcadorEstabelecimento,
   ZOOM_INICIAL,
 } from './estilos';
 import { FundoDoMapa } from './FundoDoMapa';
@@ -26,6 +26,7 @@ export interface CamadasVisiveis {
   areas: boolean;
   sobreposicoes: boolean;
   estabelecimentos: boolean;
+  residencias: boolean;
 }
 
 export interface MapaZoneamentoProps {
@@ -55,18 +56,6 @@ const ICONE_CONSULTA = L.divIcon({
   iconAnchor: [16, 16],
 });
 
-/** Zoom a partir do qual as residências aparecem: antes disso seriam só uma mancha de pontos. */
-const ZOOM_RESIDENCIAS = 15;
-
-function OuvinteDeZoom({ aoMudar }: { aoMudar: (zoom: number) => void }) {
-  const mapa = useMapEvents({
-    zoomend() {
-      aoMudar(mapa.getZoom());
-    },
-  });
-  return null;
-}
-
 function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) => void }) {
   useMapEvents({
     click(evento) {
@@ -74,11 +63,6 @@ function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) =
     },
   });
   return null;
-}
-
-/** Valor de um token de cor do tema; o canvas do Leaflet não entende `var(--…)`. */
-function corDoToken(token: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || '#e8b730';
 }
 
 function rotuloArea(feature: FeatureArea): string {
@@ -106,14 +90,13 @@ export function MapaZoneamento({
 }: MapaZoneamentoProps) {
   const mapa = useRef<MapaLeaflet | null>(null);
   const canvas = useMemo(() => L.canvas({ padding: 0.5 }), []);
-  const [zoom, setZoom] = useState(ZOOM_INICIAL);
-  const mostrarResidencias = zoom >= ZOOM_RESIDENCIAS;
+  // Residências numa camada própria, que pode ser desligada; escolas e indústrias na outra.
   const visiveis = useMemo(
     () =>
-      mostrarResidencias
-        ? estabelecimentos
-        : estabelecimentos.filter((e) => e.properties.tipo !== 'residencia'),
-    [estabelecimentos, mostrarResidencias],
+      estabelecimentos.filter((e) =>
+        e.properties.tipo === 'residencia' ? camadas.residencias : camadas.estabelecimentos,
+      ),
+    [estabelecimentos, camadas.residencias, camadas.estabelecimentos],
   );
   const clicarEstabelecimento = useRef(aoClicarEstabelecimento);
   useEffect(() => {
@@ -181,30 +164,17 @@ export function MapaZoneamento({
           }}
         />
       ) : null}
-      {camadas.estabelecimentos ? (
+      {visiveis.length ? (
         <GeoJSON
-          key={`estabelecimentos-${versaoEstabelecimentos}-${mostrarResidencias}`}
+          key={`estabelecimentos-${versaoEstabelecimentos}-${camadas.estabelecimentos}-${camadas.residencias}`}
           data={{ type: 'FeatureCollection', features: visiveis } as GeoJSON.FeatureCollection}
-          pointToLayer={(feature, posicao) => {
-            const tipo = (feature as FeatureEstabelecimento).properties.tipo;
-            if (tipo === 'residencia') {
-              // Milhares de residências: círculos no canvas em vez de um marcador HTML para cada.
-              // O clique continua chegando ao mapa (bubblingMouseEvents), para a consulta.
-              const cor = corDoToken('--residencial');
-              return L.circleMarker(posicao, {
-                renderer: canvas,
-                radius: 3,
-                weight: 1,
-                color: corDoToken('--residencial-traco'),
-                fillColor: cor,
-                fillOpacity: 0.9,
-              });
-            }
-            return L.marker(posicao, {
-              keyboard: false,
-              icon: L.divIcon({ className: '', html: htmlMarcador(tipo), iconSize: [22, 22] }),
-            });
-          }}
+          pointToLayer={(feature, posicao) =>
+            marcadorEstabelecimento(
+              (feature as FeatureEstabelecimento).properties.tipo,
+              posicao,
+              canvas,
+            )
+          }
           onEachFeature={(feature, camada) => {
             const p = (feature as FeatureEstabelecimento).properties;
             camada.bindTooltip(
@@ -227,7 +197,6 @@ export function MapaZoneamento({
         />
       ) : null}
       <OuvinteDeClique aoClicar={aoClicar} />
-      <OuvinteDeZoom aoMudar={setZoom} />
       {children}
     </MapContainer>
   );

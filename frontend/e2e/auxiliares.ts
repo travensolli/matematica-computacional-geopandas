@@ -11,7 +11,7 @@ export async function abrirMapa(pagina: Page, caminho = '/mapa') {
 
 /** Some com os marcadores, para que um clique no mapa caia no mapa e não num marcador. */
 export async function ocultarEstabelecimentos(pagina: Page) {
-  await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).uncheck();
+  await pagina.getByRole('checkbox', { name: 'Escolas e indústrias' }).uncheck();
 }
 
 export async function consultarPorCoordenadas(pagina: Page, lat: number, lng: number) {

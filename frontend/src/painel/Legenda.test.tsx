@@ -8,7 +8,13 @@ describe('Legenda', () => {
     const aoMudarCamada = vi.fn();
     render(
       <Legenda
-        camadas={{ municipio: true, areas: true, sobreposicoes: false, estabelecimentos: true }}
+        camadas={{
+          municipio: true,
+          areas: true,
+          sobreposicoes: false,
+          estabelecimentos: true,
+          residencias: false,
+        }}
         aoMudarCamada={aoMudarCamada}
       />,
     );

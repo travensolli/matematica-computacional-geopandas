@@ -1,6 +1,6 @@
 import L, { type Map as MapaLeaflet, type PathOptions } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { GeoJSON, MapContainer } from 'react-leaflet';
 import type {
   FeatureArea,
@@ -10,7 +10,12 @@ import type {
 } from '../api/esquemas';
 import { preenchimento } from '../componentes/padroes-hachura';
 import { ROTULO_TIPO } from '../dominio/classes';
-import { CENTRO_JACAREI, ESTILO_MUNICIPIO, htmlMarcador, ZOOM_INICIAL } from '../mapa/estilos';
+import {
+  CENTRO_JACAREI,
+  ESTILO_MUNICIPIO,
+  marcadorEstabelecimento,
+  ZOOM_INICIAL,
+} from '../mapa/estilos';
 import { FundoDoMapa } from '../mapa/FundoDoMapa';
 import { limitesDasAreas } from '../mapa/geometria';
 import { escaparHtml } from '../utilitarios/html';
@@ -58,6 +63,7 @@ export function MapaOperacao({
   municipio,
 }: MapaOperacaoProps) {
   const mapa = useRef<MapaLeaflet | null>(null);
+  const canvas = useMemo(() => L.canvas({ padding: 0.5 }), []);
   const idA = areaA?.properties.id;
   const idB = areaB?.properties.id;
 
@@ -119,14 +125,11 @@ export function MapaOperacao({
         key={`e-${[...dentro].join(',')}`}
         data={{ type: 'FeatureCollection', features: selecionados } as GeoJSON.FeatureCollection}
         pointToLayer={(feature, posicao) =>
-          L.marker(posicao, {
-            keyboard: false,
-            icon: L.divIcon({
-              className: '',
-              html: htmlMarcador((feature as FeatureEstabelecimento).properties.tipo),
-              iconSize: [22, 22],
-            }),
-          })
+          marcadorEstabelecimento(
+            (feature as FeatureEstabelecimento).properties.tipo,
+            posicao,
+            canvas,
+          )
         }
         onEachFeature={(feature, camada) => {
           const p = (feature as FeatureEstabelecimento).properties;

@@ -93,6 +93,7 @@ export default function PaginaMapa() {
     areas: true,
     sobreposicoes: true,
     estabelecimentos: true,
+    residencias: false,
   });
   const [selecionada, setSelecionada] = useState<number | null>(null);
 

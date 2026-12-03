@@ -1,4 +1,4 @@
-import type { PathOptions } from 'leaflet';
+import L, { type PathOptions } from 'leaflet';
 import type { Classe, TipoEstabelecimento } from '../api/esquemas';
 import { aparencia, type Aparencia } from '../dominio/classes';
 import { preenchimento } from '../componentes/padroes-hachura';
@@ -98,6 +98,35 @@ export const COR_TIPO: Record<TipoEstabelecimento, string> = {
   industria: 'var(--industrial)',
   residencia: 'var(--residencial)',
 };
+
+/** Valor de um token de cor do tema; o canvas do Leaflet não entende `var(--…)`. */
+function corDoToken(token: string, padrao: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || padrao;
+}
+
+/**
+ * Camada de um estabelecimento no mapa. As residências são milhares: viram um ponto pequeno no
+ * canvas em vez de um marcador HTML cada, e o clique segue para o mapa (bubblingMouseEvents).
+ */
+export function marcadorEstabelecimento(
+  tipo: TipoEstabelecimento,
+  posicao: L.LatLng,
+  canvas: L.Renderer,
+): L.Layer {
+  if (tipo === 'residencia') {
+    return L.circleMarker(posicao, {
+      renderer: canvas,
+      radius: 2.5,
+      stroke: false,
+      fillColor: corDoToken('--residencial', '#e8b730'),
+      fillOpacity: 0.85,
+    });
+  }
+  return L.marker(posicao, {
+    keyboard: false,
+    icon: L.divIcon({ className: '', html: htmlMarcador(tipo), iconSize: [22, 22] }),
+  });
+}
 
 /** HTML do marcador de um estabelecimento: círculo na cor do tipo com o ícone do tipo. */
 export function htmlMarcador(tipo: TipoEstabelecimento): string {

@@ -66,7 +66,16 @@ const CAMADAS: Array<{ chave: keyof CamadasVisiveis; rotulo: string; amostra: Re
     ),
   },
   { chave: 'sobreposicoes', rotulo: 'Sobreposições (A ∩ B)', amostra: <Linha tracejado="2 4" /> },
-  { chave: 'estabelecimentos', rotulo: 'Estabelecimentos', amostra: <Ponto /> },
+  { chave: 'estabelecimentos', rotulo: 'Escolas e indústrias', amostra: <Ponto /> },
+  {
+    chave: 'residencias',
+    rotulo: 'Residências (Overture Maps)',
+    amostra: (
+      <span className="flex w-[26px] shrink-0 justify-center" aria-hidden="true">
+        <span className="size-2 rounded-full bg-residencial" />
+      </span>
+    ),
+  },
 ];
 
 export interface LegendaProps {

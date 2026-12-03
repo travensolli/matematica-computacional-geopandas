@@ -191,7 +191,10 @@ export default function PaginaMapa() {
         : [];
 
   return (
-    <div className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[minmax(21rem,25rem)_1fr] md:grid-rows-[minmax(0,1fr)]">
+    <div
+      data-painel-lateral
+      className="flex flex-1 flex-col md:grid md:h-[calc(100dvh_-_3.5rem)] md:flex-none md:grid-cols-[var(--largura-painel)_1fr] md:grid-rows-[minmax(0,1fr)]"
+    >
       <aside
         aria-label="Painel do mapa"
         className="rolagem-fina relative order-2 border-t border-linha bg-superficie md:order-1 md:overflow-y-auto md:border-t-0 md:border-r"

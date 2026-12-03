@@ -108,6 +108,14 @@
   animation: surgir-fundo 150ms var(--ease-suave) both;
 }
 
+/* Avisos embaixo e ao centro. Nas telas com painel ao lado do mapa, o centro é o do mapa, para o
+   aviso não cobrir a lista do painel. */
+@media (width >= 48rem) {
+  body:has([data-painel-lateral]) .regiao-avisos {
+    left: var(--largura-painel);
+  }
+}
+
 /* Leaflet: controles e textos com a mesma tipografia e o mesmo foco do resto da interface. */
 .leaflet-container {
   font-family: var(--font-sans);

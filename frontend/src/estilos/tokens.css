@@ -91,6 +91,12 @@
   }
 }
 
+/* Largura do painel ao lado do mapa, no Mapa e em Operações a partir de 48rem. Os avisos usam a
+   mesma medida para ficar ao centro do mapa, e não da janela inteira. */
+:root {
+  --largura-painel: 26rem;
+}
+
 @theme inline {
   /* Fontes servidas pelo próprio app, sem depender de serviço externo. Os blocos do mapa base, ao
      contrário, vêm da internet. */

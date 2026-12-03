@@ -1,7 +1,11 @@
 # Sobe o sistema inteiro sem instalar Python nem Node: http://localhost:8080
+# A verificação de funcionamento de cada serviço vem do HEALTHCHECK da imagem: a API responde em
+# /api/saude, e o nginx em /saude. `docker compose ps` mostra o estado (healthy).
 services:
   api:
     build: ./backend
+    # Volta sozinha depois de uma falha ou de reiniciar o Docker, até alguém parar de propósito.
+    restart: unless-stopped
     volumes:
       - dados:/dados
     # A API roda sem root. O entrada.sh começa como root só para acertar o dono de /dados
@@ -14,6 +18,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+    restart: unless-stopped
     ports:
       - '${PORTA_WEB:-8080}:8080'
     # O nginx já começa sem root, na porta 8080: nenhuma capability é necessária.

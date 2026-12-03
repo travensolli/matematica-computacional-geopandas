@@ -1,6 +1,12 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 
+/** Id de registro lido da URL, ou null se não for um inteiro positivo. */
+export function lerId(valor: string | null): number | null {
+  const numero = Number(valor);
+  return Number.isInteger(numero) && numero > 0 ? numero : null;
+}
+
 /** Valor novo de cada parâmetro: `null` apaga e `undefined` deixa como está. */
 export type MudancaParametros = Record<string, string | number | null | undefined>;
 

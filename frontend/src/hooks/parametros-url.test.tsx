@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { type MudancaParametros, useParametrosUrl } from './parametros-url';
+import { lerId, type MudancaParametros, useParametrosUrl } from './parametros-url';
 
 function Sonda({ mudancas }: { mudancas: MudancaParametros }) {
   const [, mudar] = useParametrosUrl();
@@ -25,6 +25,13 @@ function renderizarSonda(rota: string, mudancas: MudancaParametros) {
     </MemoryRouter>,
   );
 }
+
+describe('lerId', () => {
+  it('aceita só inteiros positivos', () => {
+    expect(lerId('3')).toBe(3);
+    for (const valor of [null, '', ' ', '0', '-1', '2.5', 'abc']) expect(lerId(valor)).toBeNull();
+  });
+});
 
 describe('useParametrosUrl', () => {
   it('mescla com os parâmetros que já existem e apaga os nulos', async () => {

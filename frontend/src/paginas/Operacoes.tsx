@@ -13,7 +13,7 @@ import { Botao } from '../componentes/Botao';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
-import { type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
+import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { MapaOperacao } from '../operacoes/MapaOperacao';
 import { OPERACOES, ORDEM_OPERACOES } from '../operacoes/operacoes';
@@ -29,11 +29,6 @@ const OPCOES = ORDEM_OPERACOES.map((op) => ({
 
 const CAMPO =
   'mt-1 min-h-toque w-full rounded-controle border border-linha-forte bg-superficie px-2 text-sm';
-
-function lerId(valor: string | null): number | null {
-  const numero = Number(valor);
-  return valor !== null && Number.isInteger(numero) ? numero : null;
-}
 
 export default function PaginaOperacoes() {
   useTituloPagina('Operações');

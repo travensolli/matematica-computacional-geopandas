@@ -45,18 +45,18 @@ describe('FormEstabelecimento', () => {
         />
       </>,
     );
-    expect(await screen.findByText('Local: -23,31000; -45,92500')).toBeInTheDocument();
+    expect(await screen.findByText('Localização: -23,31000; -45,92500')).toBeInTheDocument();
     await screen.findByRole('radio', { name: 'Escola' });
     await new Promise((r) => setTimeout(r, 50));
     await userEvent.type(screen.getByRole('textbox', { name: 'Nome' }), 'EE Nova');
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar estabelecimento' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar local' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Escola salva: “EE Nova”. Vila residencial passou de residencial para escolar.',
     );
     expect(aoConcluir).toHaveBeenCalledOnce();
   });
 
-  it('pede o local antes de salvar', () => {
+  it('pede a localização antes de salvar', () => {
     renderizar(
       <FormEstabelecimento
         posicao={null}
@@ -66,7 +66,7 @@ describe('FormEstabelecimento', () => {
         aoConcluir={() => {}}
       />,
     );
-    expect(screen.getByText('Local: clique no mapa onde ele fica.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Salvar estabelecimento' })).toBeDisabled();
+    expect(screen.getByText('Clique no mapa para marcar o local.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar local' })).toBeDisabled();
   });
 });

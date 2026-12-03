@@ -46,7 +46,7 @@ describe('FormArea', () => {
     await userEvent.type(screen.getByLabelText('Nome da área'), 'Vila nova');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar área' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Área salva: “Vila nova”. Sem estabelecimentos dentro, ela fica sem classificação.',
+      'Área salva: “Vila nova”. Sem locais dentro, ela fica sem classificação.',
     );
     expect(aoSalvar).toHaveBeenCalledOnce();
   });

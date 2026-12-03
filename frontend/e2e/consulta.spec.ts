@@ -3,7 +3,7 @@ import {
   abrirMapa,
   consultarPorCoordenadas,
   esperarParado,
-  ocultarEstabelecimentos,
+  ocultarLocais,
   ROTA_POLO,
 } from './auxiliares';
 
@@ -76,7 +76,7 @@ test('clicar num marcador consulta o local e o destaca na lista', async ({ page 
   // A consulta vai para a posição exata do marcador, escrita com as 6 casas da URL.
   await expect(page).toHaveURL(/lat=-23\.295210&lng=-45\.966920/);
   await expect(page.getByRole('heading', { name: 'Área escolar' })).toBeVisible();
-  const lista = page.getByRole('region', { name: 'Estabelecimentos' });
+  const lista = page.getByRole('region', { name: 'Locais', exact: true });
   await expect(lista.getByRole('listitem').filter({ hasText: 'Fatec Jacareí' })).toHaveAttribute(
     'aria-current',
     'true',
@@ -85,7 +85,7 @@ test('clicar num marcador consulta o local e o destaca na lista', async ({ page 
 
 test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
   await abrirMapa(page);
-  await ocultarEstabelecimentos(page);
+  await ocultarLocais(page);
   await page.getByRole('button', { name: /^Viveiro Municipal/ }).click();
   // No celular a lista fica abaixo do mapa: volta o mapa para a tela antes de clicar nele.
   await page.locator('.leaflet-container').scrollIntoViewIfNeeded();

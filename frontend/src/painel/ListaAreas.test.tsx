@@ -15,7 +15,7 @@ describe('ListaAreas', () => {
     expect(item).toHaveTextContent('escolar, 1,234 km²');
     expect(item).toHaveTextContent('2 escolas, 3 residências');
     expect(screen.getByRole('button', { name: /Parque sem cadastro/ })).toHaveTextContent(
-      'nenhum estabelecimento',
+      'nenhum local',
     );
   });
 

@@ -47,7 +47,7 @@ const SEM_DESTAQUE: readonly number[] = [];
 const MODOS = [
   { valor: 'consultar' as const, rotulo: 'Consultar', icone: Crosshair },
   { valor: 'area' as const, rotulo: 'Nova área', icone: Pentagon },
-  { valor: 'estabelecimento' as const, rotulo: 'Estabelecimento', icone: MapPinPlus },
+  { valor: 'estabelecimento' as const, rotulo: 'Novo local', icone: MapPinPlus },
 ];
 
 const ESTILO_RASCUNHO = {
@@ -111,7 +111,7 @@ export default function PaginaMapa() {
   // redesenho de área existente
   const [redesenho, setRedesenho] = useState<FeatureArea | null>(null);
   const [novaForma, setNovaForma] = useState<Poligono | null>(null);
-  // estabelecimento novo ou em edição
+  // local novo ou em edição
   const [posicaoNova, setPosicaoNova] = useState<Posicao | null>(null);
   const [tipoNovo, setTipoNovo] = useState<TipoEstabelecimento>('escola');
   const [editandoEstabelecimento, setEditandoEstabelecimento] =
@@ -244,7 +244,7 @@ export default function PaginaMapa() {
       mapa={
         <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-(--z-sobre-o-mapa)">
           <MapaZoneamento
-            rotulo="Mapa de Jacareí com as áreas cadastradas"
+            rotulo="Mapa de Jacareí com as áreas e os locais cadastrados"
             areas={listaAreas}
             versaoAreas={areas.dataUpdatedAt}
             estabelecimentos={estabelecimentos.data?.features}
@@ -292,8 +292,8 @@ export default function PaginaMapa() {
         <header>
           <h1 className="text-xl font-bold">Mapa de Jacareí</h1>
           <p className="prosa mt-1 text-sm text-tinta-suave">
-            Cada área é um conjunto de pontos. A classe dela vem dos estabelecimentos que estão no
-            seu interior.
+            Cada área é um conjunto de pontos. A classe dela vem dos locais que estão no seu
+            interior.
           </p>
         </header>
 
@@ -436,7 +436,7 @@ export default function PaginaMapa() {
 
         <section aria-labelledby="titulo-estabelecimentos">
           <h2 id="titulo-estabelecimentos" className="mb-2 font-bold">
-            Estabelecimentos
+            Locais
           </h2>
           {estabelecimentos.isError ? (
             <EstadoErro
@@ -444,7 +444,7 @@ export default function PaginaMapa() {
               aoTentarDeNovo={() => void estabelecimentos.refetch()}
             />
           ) : estabelecimentos.isPending ? (
-            <Esqueleto rotulo="Carregando os estabelecimentos" linhas={3} />
+            <Esqueleto rotulo="Carregando os locais" linhas={3} />
           ) : (
             <ListaEstabelecimentos
               estabelecimentos={estabelecimentos.data.features}

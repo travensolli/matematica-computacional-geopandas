@@ -20,7 +20,7 @@ function mensagemAreaSalva(area: FeatureArea): string {
   const { nome, classes } = area.properties;
   return classes.length
     ? `Área salva: “${nome}”, classificada como ${descreverClasses(classes)}.`
-    : `Área salva: “${nome}”. Sem estabelecimentos dentro, ela fica sem classificação.`;
+    : `Área salva: “${nome}”. Sem locais dentro, ela fica sem classificação.`;
 }
 
 /** Desenho de uma área nova: vértices no mapa, nome aqui. */

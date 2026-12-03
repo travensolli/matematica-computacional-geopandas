@@ -21,7 +21,7 @@ function resumoContagem(area: FeatureArea['properties']): string {
     area.industrias ? contar(area.industrias, 'indústria', PLURAL_TIPO.industria) : null,
     area.residencias ? contar(area.residencias, 'residência', PLURAL_TIPO.residencia) : null,
   ].filter(Boolean);
-  return partes.length ? partes.join(', ') : 'nenhum estabelecimento';
+  return partes.length ? partes.join(', ') : 'nenhum local';
 }
 
 export interface ListaAreasProps {

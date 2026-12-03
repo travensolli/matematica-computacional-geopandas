@@ -31,8 +31,8 @@ export async function clicarNoMapa(pagina: Page, fx: number, fy: number, dx = 0,
 }
 
 /** Some com os marcadores, para que um clique no mapa caia no mapa e não num marcador. */
-export async function ocultarEstabelecimentos(pagina: Page) {
-  await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).uncheck();
+export async function ocultarLocais(pagina: Page) {
+  await pagina.getByRole('checkbox', { name: 'Locais', exact: true }).uncheck();
 }
 
 export async function consultarPorCoordenadas(pagina: Page, lat: number, lng: number) {

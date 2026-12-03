@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Route, Routes } from 'react-router';
 import { Esqueleto } from './componentes/Estados';
+import { LimiteDeErro } from './componentes/LimiteDeErro';
 import { Layout } from './layout/Layout';
 import { PaginaNaoEncontrada } from './paginas/NaoEncontrada';
 import { PaginaTeoria } from './paginas/Teoria';
@@ -15,25 +16,42 @@ function Carregando() {
   );
 }
 
+/* Cada tela tem o seu limite de erro: a falha de uma, inclusive ao baixar o código dela, não
+   apaga o cabeçalho, e a navegação continua levando às outras. */
+function Tela({ children }: { children: ReactNode }) {
+  return (
+    <LimiteDeErro titulo="Esta tela não abriu.">
+      <Suspense fallback={<Carregando />}>{children}</Suspense>
+    </LimiteDeErro>
+  );
+}
+
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<PaginaTeoria />} />
+        <Route
+          index
+          element={
+            <Tela>
+              <PaginaTeoria />
+            </Tela>
+          }
+        />
         <Route
           path="mapa"
           element={
-            <Suspense fallback={<Carregando />}>
+            <Tela>
               <PaginaMapa />
-            </Suspense>
+            </Tela>
           }
         />
         <Route
           path="operacoes"
           element={
-            <Suspense fallback={<Carregando />}>
+            <Tela>
               <PaginaOperacoes />
-            </Suspense>
+            </Tela>
           }
         />
         <Route path="*" element={<PaginaNaoEncontrada />} />

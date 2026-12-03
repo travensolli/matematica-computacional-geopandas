@@ -11,6 +11,7 @@ import {
 import { type Operacao, OperacaoSchema } from '../api/esquemas';
 import { Botao } from '../componentes/Botao';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
+import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { MapaOperacao } from '../operacoes/MapaOperacao';
@@ -180,13 +181,15 @@ export default function PaginaOperacoes() {
       </aside>
 
       <div className="relative order-1 h-[50dvh] md:order-2 md:h-auto">
-        <MapaOperacao
-          areaA={areaA}
-          areaB={areaB}
-          resultado={resultado.data}
-          estabelecimentos={estabelecimentos.data?.features}
-          municipio={municipio.data}
-        />
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+          <MapaOperacao
+            areaA={areaA}
+            areaB={areaB}
+            resultado={resultado.data}
+            estabelecimentos={estabelecimentos.data?.features}
+            municipio={municipio.data}
+          />
+        </LimiteDeErro>
       </div>
     </div>
   );

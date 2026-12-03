@@ -17,6 +17,7 @@ import type {
   TipoEstabelecimento,
 } from '../api/esquemas';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
+import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
 import { aparencia } from '../dominio/classes';
@@ -366,48 +367,50 @@ export default function PaginaMapa() {
             <span className="text-sm font-semibold text-link">Detalhes</span>
           </a>
         ) : null}
-        <MapaZoneamento
-          rotulo="Mapa de Jacareí com as áreas cadastradas"
-          areas={listaAreas}
-          versaoAreas={areas.dataUpdatedAt}
-          estabelecimentos={estabelecimentos.data?.features}
-          versaoEstabelecimentos={estabelecimentos.dataUpdatedAt}
-          sobreposicoes={sobreposicoes.data}
-          versaoSobreposicoes={sobreposicoes.dataUpdatedAt}
-          municipio={municipio.data}
-          camadas={camadas}
-          destacadas={destacadas}
-          pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
-          aoClicar={aoClicarMapa}
-          aoClicarEstabelecimento={
-            modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
-          }
-          estabelecimentoDestacado={estabelecimentoDestacado}
-          cursorDeMira={!emRedesenho}
-          aoCriar={(instancia) => {
-            mapa.current = instancia;
-            if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
-            enquadrar(instancia, listaAreas);
-          }}
-        >
-          {modo === 'area' && !emRedesenho && !rascunho ? (
-            <DesenhoPoligono
-              rodada={rodada}
-              pedidosDesfazer={pedidosDesfazer}
-              aoFechar={setRascunho}
-              aoMudarVertices={setVertices}
-            />
-          ) : null}
-          {modo === 'area' && rascunho ? (
-            <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
-          ) : null}
-          {emRedesenho ? (
-            <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
-          ) : null}
-          {modo === 'estabelecimento' && posicaoNova ? (
-            <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
-          ) : null}
-        </MapaZoneamento>
+        <LimiteDeErro titulo="O mapa não abriu." className="absolute inset-0 z-[1100]">
+          <MapaZoneamento
+            rotulo="Mapa de Jacareí com as áreas cadastradas"
+            areas={listaAreas}
+            versaoAreas={areas.dataUpdatedAt}
+            estabelecimentos={estabelecimentos.data?.features}
+            versaoEstabelecimentos={estabelecimentos.dataUpdatedAt}
+            sobreposicoes={sobreposicoes.data}
+            versaoSobreposicoes={sobreposicoes.dataUpdatedAt}
+            municipio={municipio.data}
+            camadas={camadas}
+            destacadas={destacadas}
+            pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
+            aoClicar={aoClicarMapa}
+            aoClicarEstabelecimento={
+              modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
+            }
+            estabelecimentoDestacado={estabelecimentoDestacado}
+            cursorDeMira={!emRedesenho}
+            aoCriar={(instancia) => {
+              mapa.current = instancia;
+              if (ponto) instancia.setView([ponto.lat, ponto.lng], 15);
+              enquadrar(instancia, listaAreas);
+            }}
+          >
+            {modo === 'area' && !emRedesenho && !rascunho ? (
+              <DesenhoPoligono
+                rodada={rodada}
+                pedidosDesfazer={pedidosDesfazer}
+                aoFechar={setRascunho}
+                aoMudarVertices={setVertices}
+              />
+            ) : null}
+            {modo === 'area' && rascunho ? (
+              <GeoJSON key={JSON.stringify(rascunho)} data={rascunho} style={ESTILO_RASCUNHO} />
+            ) : null}
+            {emRedesenho ? (
+              <EdicaoPoligono geometria={redesenho.geometry} aoMudar={setNovaForma} />
+            ) : null}
+            {modo === 'estabelecimento' && posicaoNova ? (
+              <MarcadorNovo posicao={posicaoNova} tipo={tipoNovo} aoMover={setPosicaoNova} />
+            ) : null}
+          </MapaZoneamento>
+        </LimiteDeErro>
       </div>
     </div>
   );

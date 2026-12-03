@@ -26,6 +26,7 @@ prod = ["gunicorn>=23.0"]
 # o pip 25.1 ou mais novo, `pip install -e . --group dev`.
 [dependency-groups]
 dev = [
+    "hypothesis>=6.170.27",
     "mypy>=2.4.1",
     "pytest>=8.3",
     "pytest-cov>=6.0",

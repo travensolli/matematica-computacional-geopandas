@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import {
   abrirMapa,
   consultarPorCoordenadas,
@@ -97,4 +97,16 @@ test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'O ponto está numa área ainda sem estabelecimentos' }),
   ).toBeVisible();
+});
+
+test('o mapa base troca para a imagem de satélite', async ({ page, blocos }) => {
+  await abrirMapa(page);
+  await expect(page.locator('.leaflet-layer.fundo-mapa')).toHaveCount(1);
+  /* O quadro abre com o ponteiro por cima, e o Leaflet ignora o clique que chega no mesmo instante
+     em que o ponteiro entra: primeiro passar por cima, depois escolher. */
+  await page.locator('.leaflet-control-layers').hover();
+  await page.getByRole('radio', { name: 'Imagem de satélite' }).check();
+  await expect(page.locator('.leaflet-layer.fundo-satelite')).toHaveCount(1);
+  await expect(page.locator('.leaflet-layer.fundo-mapa')).toHaveCount(0);
+  await expect.poll(() => blocos.some((url) => url.includes('/World_Imagery/'))).toBe(true);
 });

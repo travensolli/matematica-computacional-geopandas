@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 import { ROTA_POLO } from './auxiliares';
 
 const ROTAS = ['/', '/mapa', ROTA_POLO, '/operacoes?a=3&b=4&op=uniao'];

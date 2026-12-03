@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('a tabela de P(T) vem da regra do backend', async ({ page }) => {
   await page.goto('/#partes');

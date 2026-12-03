@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('o Parque da Cidade está contido no entorno da Fatec', async ({ page }) => {
   await page.goto('/operacoes?a=1&b=7&op=interseccao');

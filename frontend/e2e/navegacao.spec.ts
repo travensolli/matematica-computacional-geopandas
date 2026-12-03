@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base';
 
 test('a navegação principal leva às três telas', async ({ page }) => {
   await page.goto('/');

@@ -185,6 +185,8 @@
   --z-painel: 1;
   /* A cruz do centro do mapa no toque: acima dos locais (600), abaixo das dicas (650). */
   --z-mira-do-mapa: 640;
+  /* O canto da legenda aberta, acima dos outros cantos de controles (1000). */
+  --z-legenda-aberta: 1050;
   --z-sobre-o-mapa: 1100;
   --z-atalho-do-mapa: 1150;
   --z-cabecalho: 1200;

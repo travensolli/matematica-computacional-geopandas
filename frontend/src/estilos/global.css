@@ -553,6 +553,12 @@ body:has(.painel-com-mapa[data-forma='folha']) .regiao-avisos {
 .legenda[data-aberta='true'] {
   width: 17rem;
 }
+/* A legenda aberta é o quadro em uso: no mapa baixo do celular, ela desce até a escala e as
+   coordenadas e passa por cima delas. Sem isso, o canto de baixo, que vem depois no DOM, cobria o
+   rodapé da legenda e roubava o clique de "Imprimir carta". */
+.leaflet-top.leaflet-right:has(.legenda[data-aberta='true']) {
+  z-index: var(--z-legenda-aberta);
+}
 .legenda-botao {
   display: flex;
   align-items: center;

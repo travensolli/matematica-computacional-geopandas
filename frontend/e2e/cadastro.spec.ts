@@ -126,7 +126,7 @@ test(
     await page.getByRole('button', { name: /^Residencial Fogaça/ }).click();
     await page.getByRole('radio', { name: 'Novo local' }).click();
 
-    const fogaca = page.locator('path[stroke="var(--residencial-traco)"]').first();
+    const fogaca = page.locator('path.area-5');
     await clicarNoPoligono(page, fogaca, FOGACA, { lat: -23.3189, lng: -45.9861 });
     await expect(page.getByText(/^Localização: -23,31/)).toBeVisible();
     await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('Escola do teste e2e');

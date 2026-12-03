@@ -11,12 +11,8 @@ import { expect, test } from './base';
  */
 const TERMO = /estabelecimento/i;
 
-/**
- * Onde o termo ainda pode aparecer: o que é código e a legenda do painel, que ainda diz
- * "Estabelecimentos" e dá lugar à legenda sobre o mapa no item 3.4 do plano. É a mesma pendência
- * da lista PENDENTES de src/vocabulario.test.ts: quando a legenda do painel sair de lá, sai daqui.
- */
-const FORA_DA_GUARDA = 'pre, code, script, style, section[aria-labelledby="titulo-legenda"]';
+/** Onde o termo ainda pode aparecer: o que é código. */
+const FORA_DA_GUARDA = 'pre, code, script, style';
 
 /**
  * O que a página diz a quem vê e a quem ouve: os nós de texto fora de código, inclusive os ocultos

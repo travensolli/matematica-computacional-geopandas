@@ -77,7 +77,7 @@ test.describe('a folha, no celular em pé', () => {
 
     await page.getByRole('button', { name: /^Viveiro Municipal/ }).click();
     await expect(telaCheia).toHaveAttribute('aria-pressed', 'false');
-    const destacada = page.locator('.leaflet-overlay-pane path[stroke-width="4"]');
+    const destacada = page.locator('path.destaque');
     await expect(destacada).toHaveCount(1);
     await esperarParado(destacada);
     const mapa = (await page.locator('.leaflet-container').boundingBox())!;

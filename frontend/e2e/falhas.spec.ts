@@ -6,14 +6,14 @@ import { abrirMapa } from './auxiliares';
 
 const ERRO = { erro: 'Erro interno no servidor. Tente de novo em instantes.', campo: null };
 
-test('no mapa, a falha das sobreposições aparece junto da legenda', async ({ page }) => {
+test('no mapa, a falha das sobreposições aparece no painel', async ({ page }) => {
   await page.route('**/api/sobreposicoes', (rota) =>
     rota.fulfill({ status: 500, json: { ...ERRO, detalhes: [] } }),
   );
   await abrirMapa(page);
-  const legenda = page.getByRole('region', { name: 'Legenda' });
-  await expect(legenda.getByRole('alert')).toContainText('As sobreposições não carregaram.');
-  await expect(legenda.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  const camadas = page.getByRole('region', { name: 'Camadas do mapa' });
+  await expect(camadas.getByRole('alert')).toContainText('As sobreposições não carregaram.');
+  await expect(camadas.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 });
 
 test('em Operações, a falha das relações entre A e B não fica carregando para sempre', async ({

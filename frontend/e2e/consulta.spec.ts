@@ -1,5 +1,6 @@
 import { expect, test } from './base';
 import {
+  abrirLegenda,
   abrirMapa,
   consultarPorCoordenadas,
   esperarParado,
@@ -70,7 +71,7 @@ test('clicar num marcador consulta o local e o destaca na lista', async ({ page 
   // Aberto na Fatec, no zoom de bairro: a mira da consulta fica sobre o marcador dela. A mira
   // não recebe clique, que cai no marcador por baixo.
   await abrirMapa(page, '/mapa?lat=-23.29521&lng=-45.96692');
-  const mira = page.locator('.leaflet-marker-icon:not(.leaflet-interactive)');
+  const mira = page.locator('.icone-consulta');
   const caixa = (await mira.boundingBox())!;
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
   // A consulta vai para a posição exata do marcador, escrita com as 6 casas da URL.
@@ -89,7 +90,7 @@ test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
   await page.getByRole('button', { name: /^Viveiro Municipal/ }).click();
   // No celular a lista fica abaixo do mapa: volta o mapa para a tela antes de clicar nele.
   await page.locator('.leaflet-container').scrollIntoViewIfNeeded();
-  const viveiro = page.locator('path[stroke="var(--sem-classe)"]').first();
+  const viveiro = page.locator('path.area-6');
   await esperarParado(viveiro);
   const caixa = await viveiro.boundingBox();
   await page.mouse.click(caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2);
@@ -101,12 +102,12 @@ test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
 
 test('o mapa base troca para a imagem de satélite', async ({ page, blocos }) => {
   await abrirMapa(page);
-  await expect(page.locator('.leaflet-layer.fundo-mapa')).toHaveCount(1);
-  /* O quadro abre com o ponteiro por cima, e o Leaflet ignora o clique que chega no mesmo instante
-     em que o ponteiro entra: primeiro passar por cima, depois escolher. */
-  await page.locator('.leaflet-control-layers').hover();
-  await page.getByRole('radio', { name: 'Imagem de satélite' }).check();
+  await expect(page.locator('.leaflet-layer.fundo-carta')).toHaveCount(1);
+  const legenda = await abrirLegenda(page);
+  await legenda.getByRole('radio', { name: 'Satélite' }).check();
   await expect(page.locator('.leaflet-layer.fundo-satelite')).toHaveCount(1);
-  await expect(page.locator('.leaflet-layer.fundo-mapa')).toHaveCount(0);
+  await expect(page.locator('.leaflet-layer.fundo-carta')).toHaveCount(0);
+  // O tom do fundo escolhe as cores do mapa e dos controles sobre ele.
+  await expect(page.locator('.leaflet-container')).toHaveAttribute('data-fundo-tom', 'escuro');
   await expect.poll(() => blocos.some((url) => url.includes('/World_Imagery/'))).toBe(true);
 });

@@ -30,29 +30,36 @@ export async function clicarNoMapa(pagina: Page, fx: number, fy: number, dx = 0,
   await pagina.mouse.click(caixa.x + caixa.width * fx + dx, caixa.y + caixa.height * fy + dy);
 }
 
-/**
- * A caixa que mostra ou esconde os marcadores. A legenda do painel ainda a chama de
- * "Estabelecimentos"; a legenda sobre o mapa (item 3.4 do plano) a chama de "Locais". Quando a
- * legenda do painel sair, fica só "Locais".
- */
-export const CAIXA_DOS_LOCAIS = /^(Locais|Estabelecimentos)$/;
+/** O botão que abre e recolhe a legenda sobre o mapa. */
+export const botaoDaLegenda = (pagina: Page) =>
+  pagina.getByRole('button', { name: 'Legenda', exact: true });
 
 /**
- * Some com os marcadores, para que um clique no mapa caia no mapa e não num marcador. A legenda
- * sobre o mapa começa recolhida num botão quando o mapa é estreito, como no celular: abre para
- * achar a caixa e recolhe de novo, para não cobrir o mapa que o teste vai clicar.
+ * O quadro da legenda, aberto. Ela começa recolhida num botão quando o mapa é estreito, como no
+ * celular, e aberta quando é largo.
+ */
+export async function abrirLegenda(pagina: Page) {
+  const botao = botaoDaLegenda(pagina);
+  await expect(botao).toBeVisible();
+  if ((await botao.getAttribute('aria-expanded')) === 'false') await botao.click();
+  return pagina.getByRole('region', { name: 'Legenda e camadas do mapa' });
+}
+
+/** Recolhe a legenda num botão, para que ela não cubra a parte do mapa que o teste vai clicar. */
+export async function recolherLegenda(pagina: Page) {
+  const botao = botaoDaLegenda(pagina);
+  if ((await botao.getAttribute('aria-expanded')) === 'true') await botao.click();
+  await expect(botao).toHaveAttribute('aria-expanded', 'false');
+}
+
+/**
+ * Some com os marcadores e recolhe a legenda, para que um clique no mapa caia no mapa e não num
+ * marcador nem no quadro da legenda.
  */
 export async function ocultarLocais(pagina: Page) {
-  const caixa = pagina.getByRole('checkbox', { name: CAIXA_DOS_LOCAIS });
-  const recolhida = pagina.getByRole('button', { name: 'Legenda', exact: true, expanded: false });
-  // Espera a legenda montar: a caixa à vista ou o botão que a esconde.
-  await expect(caixa.or(recolhida).first()).toBeVisible();
-  const abriu = await recolhida.isVisible();
-  if (abriu) await recolhida.click();
-  await caixa.uncheck();
-  if (abriu) {
-    await pagina.getByRole('button', { name: 'Legenda', exact: true, expanded: true }).click();
-  }
+  const legenda = await abrirLegenda(pagina);
+  await legenda.getByRole('checkbox', { name: 'Locais', exact: true }).uncheck();
+  await recolherLegenda(pagina);
 }
 
 export async function consultarPorCoordenadas(pagina: Page, lat: number, lng: number) {

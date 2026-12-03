@@ -8,11 +8,44 @@ import { preenchimento } from '../componentes/padroes-hachura';
 export const CENTRO_JACAREI: [number, number] = [-23.3, -45.966];
 export const ZOOM_INICIAL = 13;
 
-/* Blocos padrão do OpenStreetMap, sem chave de API. O filtro CSS da camada de blocos
-   (global.css) os deixa em cinza, como uma planta, para as hachuras das classes se destacarem. */
-export const FUNDO = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const ATRIBUICAO =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a> | limite municipal: IBGE';
+/* Mapas base, ambos sem chave de API, escolhidos no seletor do canto do mapa (FundoDoMapa.tsx).
+   - Mapa: Esri World Light Gray Canvas, um mapa de ruas cinza-claro feito para servir de fundo
+     a camadas por cima, então as hachuras das classes se destacam sem filtro. Só tem blocos até o
+     zoom 16; acima disso o Leaflet amplia o último nível. (O CARTO Positron, parecido, passou a
+     exigir chave de API e devolve blocos com marca d'água sem ela.)
+   - Imagem de satélite: Esri World Imagery, mosaico de imagens de satélite e aéreas; na área
+     urbana de Jacareí costuma ter resolução submétrica. Não é uma ortofoto oficial. */
+const LIMITE_MUNICIPAL = 'limite municipal: IBGE';
+
+export interface FundoMapa {
+  nome: string;
+  url: string;
+  atribuicao: string;
+  subdominios?: string;
+  /** Maior zoom em que o servidor tem blocos; acima disso o Leaflet amplia o último nível. */
+  zoomNativoMaximo: number;
+  /** Classe CSS da camada de blocos, para estilizar cada fundo à parte se preciso. */
+  classe: string;
+}
+
+export const FUNDO_MAPA: FundoMapa = {
+  nome: 'Mapa',
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+  atribuicao: `Mapa &copy; Esri, HERE, Garmin, &copy; colaboradores do OpenStreetMap e comunidade de usuários do GIS | ${LIMITE_MUNICIPAL}`,
+  zoomNativoMaximo: 16,
+  classe: 'fundo-mapa',
+};
+
+export const FUNDO_SATELITE: FundoMapa = {
+  nome: 'Imagem de satélite',
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  atribuicao: `Imagens &copy; Esri, Maxar, Earthstar Geographics e comunidade de usuários do GIS | ${LIMITE_MUNICIPAL}`,
+  zoomNativoMaximo: 19,
+  classe: 'fundo-satelite',
+};
+
+export const FUNDOS: readonly FundoMapa[] = [FUNDO_MAPA, FUNDO_SATELITE];
+export const ZOOM_MAXIMO = 19;
 
 const CONTORNO: Record<Aparencia, string> = {
   escolar: 'var(--escolar)',

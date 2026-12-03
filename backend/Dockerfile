@@ -30,4 +30,9 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/saude')"
 
 # Um único processo: as camadas vivem em memória e precisam ser as mesmas para toda requisição.
-CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:8000", "zoneamento:create_app()"]
+# O log de acesso leva o tempo de resposta e o id da requisição (X-Request-ID), o mesmo das
+# linhas de log da aplicação.
+CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:8000", \
+     "--access-logfile", "-", \
+     "--access-logformat", "%(h)s \"%(r)s\" %(s)s %(b)s %(M)sms id=%({x-request-id}o)s", \
+     "zoneamento:create_app()"]

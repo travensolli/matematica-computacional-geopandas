@@ -11,6 +11,7 @@ from zoneamento.api import registrar_api
 from zoneamento.api.metadados import ler_metadados
 from zoneamento.api.versao import marca_da_aplicacao
 from zoneamento.config import Config
+from zoneamento.registro import configurar_log, registrar_id_da_requisicao
 from zoneamento.repositorio.camadas import RepositorioGeo
 from zoneamento.servicos.leitura import Leitura
 from zoneamento.servicos.porta import RepositorioIndisponivel
@@ -27,6 +28,7 @@ def create_app(config: Config | None = None) -> Flask:
     primeira requisição que o usa (ver `repositorio/camadas.py`).
     """
     config = config or Config.do_ambiente()
+    configurar_log()
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = TAMANHO_MAXIMO_CORPO
     app.json.ensure_ascii = False  # type: ignore[attr-defined]
@@ -37,6 +39,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.extensions["marca_etag"] = marca_da_aplicacao()
     # Os metadados descrevem a semente versionada, não o cadastro em uso: lidos uma vez, dela.
     app.extensions["metadados"] = ler_metadados(config.diretorio_semente)
+    registrar_id_da_requisicao(app)
     registrar_api(app)
 
     @app.cli.command("semear")

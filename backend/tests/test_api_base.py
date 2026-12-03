@@ -2,12 +2,17 @@
 
 
 def test_saude(cliente):
-    assert cliente.get("/api/saude").get_json() == {
+    saude = cliente.get("/api/saude").get_json()
+    assert saude == {
         "status": "ok",
         "areas": 4,
         "estabelecimentos": 9,
         "municipio": True,
+        "versao": saude["versao"],
     }
+    # A versão do cadastro cresce a cada gravação.
+    cliente.delete("/api/areas/1")
+    assert cliente.get("/api/saude").get_json()["versao"] == saude["versao"] + 1
 
 
 def test_rotas_e_metodos_desconhecidos_em_json(cliente):

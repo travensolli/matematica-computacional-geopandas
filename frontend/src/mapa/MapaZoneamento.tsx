@@ -36,6 +36,8 @@ export interface MapaZoneamentoProps {
   estabelecimentos?: FeatureEstabelecimento[];
   versaoEstabelecimentos?: number;
   sobreposicoes?: ColecaoSobreposicoes;
+  /** Versão da própria consulta das sobreposições, que pode chegar antes ou depois das áreas. */
+  versaoSobreposicoes?: number;
   municipio?: Municipio;
   camadas: CamadasVisiveis;
   destacadas?: readonly number[];
@@ -88,6 +90,7 @@ export function MapaZoneamento({
   estabelecimentos = [],
   versaoEstabelecimentos = 0,
   sobreposicoes,
+  versaoSobreposicoes = 0,
   municipio,
   camadas,
   destacadas = [],
@@ -171,7 +174,7 @@ export function MapaZoneamento({
       ) : null}
       {camadas.sobreposicoes && sobreposicoes ? (
         <GeoJSON
-          key={`sobreposicoes-${sobreposicoes.features.length}-${versaoAreas}`}
+          key={`sobreposicoes-${versaoSobreposicoes}`}
           data={sobreposicoes as GeoJSON.FeatureCollection}
           style={ESTILO_SOBREPOSICAO}
           onEachFeature={(feature, camada) => {

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { abrirMapa, aviso, clicarNoPoligono, ocultarEstabelecimentos } from './auxiliares';
+import {
+  abrirMapa,
+  aviso,
+  clicarNoPoligono,
+  esperarParado,
+  ocultarEstabelecimentos,
+} from './auxiliares';
 
 /* Limites do Residencial Fogaça na semente (OpenStreetMap, way/769926686). */
 const FOGACA = { oeste: -45.9905, sul: -23.3211, leste: -45.9825, norte: -23.3168 };
@@ -51,6 +57,43 @@ test('a falha ao excluir aparece dentro do diálogo', async ({ page }) => {
   await dialogo.getByRole('button', { name: 'Excluir área' }).click();
   await expect(dialogo.getByRole('alert')).toHaveText(mensagem);
   await expect(dialogo).toBeVisible();
+});
+
+test('as sobreposições acompanham a geometria nova, mesmo chegando depois das áreas', async ({
+  page,
+}) => {
+  /* O Parque da Cidade (id 7) fica inteiro dentro de duas áreas. Deslocado 30 m para leste,
+     muda a forma das duas sobreposições sem mudar quantas são. */
+  const PARQUE = 7;
+  await abrirMapa(page);
+  const areas = (await (await page.request.get('/api/areas')).json()) as {
+    features: Array<{ properties: { id: number }; geometry: { coordinates: number[][][] } }>;
+  };
+  const original = areas.features.find((a) => a.properties.id === PARQUE)!.geometry;
+  const deslocada = {
+    type: 'Polygon',
+    coordinates: original.coordinates.map((anel) => anel.map(([x, y]) => [x! + 0.0003, y])),
+  };
+  const sobreposicoes = page.locator('path[stroke-dasharray="2 4"]');
+  const formas = async () =>
+    (await sobreposicoes.evaluateAll((ps) => ps.map((p) => p.getAttribute('d')))).join();
+  await esperarParado(sobreposicoes.first());
+  const antes = await formas();
+
+  // As sobreposições respondem depois das áreas, como acontece quando o cálculo demora.
+  await page.route('**/api/sobreposicoes', async (rota) => {
+    await new Promise((pronto) => setTimeout(pronto, 1500));
+    await rota.fallback();
+  });
+  try {
+    await page.request.patch(`/api/areas/${PARQUE}`, { data: { geometry: deslocada } });
+    // Qualquer edição pela interface recarrega o cadastro: aqui, renomear sem mudar o nome.
+    await page.getByRole('button', { name: 'Renomear Parque da Cidade' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salvar nome' }).click();
+    await expect.poll(formas, { timeout: 10_000 }).not.toBe(antes);
+  } finally {
+    await page.request.patch(`/api/areas/${PARQUE}`, { data: { geometry: original } });
+  }
 });
 
 test('uma escola dentro do Residencial Fogaça o torna escolar', async ({ page }) => {

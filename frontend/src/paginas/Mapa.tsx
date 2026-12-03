@@ -366,6 +366,7 @@ export default function PaginaMapa() {
           estabelecimentos={estabelecimentos.data?.features}
           versaoEstabelecimentos={estabelecimentos.dataUpdatedAt}
           sobreposicoes={sobreposicoes.data}
+          versaoSobreposicoes={sobreposicoes.dataUpdatedAt}
           municipio={municipio.data}
           camadas={camadas}
           destacadas={destacadas}

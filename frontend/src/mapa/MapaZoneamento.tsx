@@ -1,6 +1,6 @@
 import L, { type Map as MapaLeaflet } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GeoJSON, MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import type {
   ColecaoSobreposicoes,
@@ -55,6 +55,18 @@ const ICONE_CONSULTA = L.divIcon({
   iconAnchor: [16, 16],
 });
 
+/** Zoom a partir do qual as residências aparecem: antes disso seriam só uma mancha de pontos. */
+const ZOOM_RESIDENCIAS = 15;
+
+function OuvinteDeZoom({ aoMudar }: { aoMudar: (zoom: number) => void }) {
+  const mapa = useMapEvents({
+    zoomend() {
+      aoMudar(mapa.getZoom());
+    },
+  });
+  return null;
+}
+
 function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) => void }) {
   useMapEvents({
     click(evento) {
@@ -62,6 +74,11 @@ function OuvinteDeClique({ aoClicar }: { aoClicar?: (lat: number, lng: number) =
     },
   });
   return null;
+}
+
+/** Valor de um token de cor do tema; o canvas do Leaflet não entende `var(--…)`. */
+function corDoToken(token: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || '#e8b730';
 }
 
 function rotuloArea(feature: FeatureArea): string {
@@ -88,6 +105,16 @@ export function MapaZoneamento({
   children,
 }: MapaZoneamentoProps) {
   const mapa = useRef<MapaLeaflet | null>(null);
+  const canvas = useMemo(() => L.canvas({ padding: 0.5 }), []);
+  const [zoom, setZoom] = useState(ZOOM_INICIAL);
+  const mostrarResidencias = zoom >= ZOOM_RESIDENCIAS;
+  const visiveis = useMemo(
+    () =>
+      mostrarResidencias
+        ? estabelecimentos
+        : estabelecimentos.filter((e) => e.properties.tipo !== 'residencia'),
+    [estabelecimentos, mostrarResidencias],
+  );
   const clicarEstabelecimento = useRef(aoClicarEstabelecimento);
   useEffect(() => {
     clicarEstabelecimento.current = aoClicarEstabelecimento;
@@ -156,12 +183,23 @@ export function MapaZoneamento({
       ) : null}
       {camadas.estabelecimentos ? (
         <GeoJSON
-          key={`estabelecimentos-${versaoEstabelecimentos}`}
-          data={
-            { type: 'FeatureCollection', features: estabelecimentos } as GeoJSON.FeatureCollection
-          }
+          key={`estabelecimentos-${versaoEstabelecimentos}-${mostrarResidencias}`}
+          data={{ type: 'FeatureCollection', features: visiveis } as GeoJSON.FeatureCollection}
           pointToLayer={(feature, posicao) => {
             const tipo = (feature as FeatureEstabelecimento).properties.tipo;
+            if (tipo === 'residencia') {
+              // Milhares de residências: círculos no canvas em vez de um marcador HTML para cada.
+              // O clique continua chegando ao mapa (bubblingMouseEvents), para a consulta.
+              const cor = corDoToken('--residencial');
+              return L.circleMarker(posicao, {
+                renderer: canvas,
+                radius: 3,
+                weight: 1,
+                color: corDoToken('--residencial-traco'),
+                fillColor: cor,
+                fillOpacity: 0.9,
+              });
+            }
             return L.marker(posicao, {
               keyboard: false,
               icon: L.divIcon({ className: '', html: htmlMarcador(tipo), iconSize: [22, 22] }),
@@ -189,6 +227,7 @@ export function MapaZoneamento({
         />
       ) : null}
       <OuvinteDeClique aoClicar={aoClicar} />
+      <OuvinteDeZoom aoMudar={setZoom} />
       {children}
     </MapContainer>
   );

@@ -187,6 +187,8 @@
   --z-mira-do-mapa: 640;
   /* O canto da legenda aberta, acima dos outros cantos de controles (1000). */
   --z-legenda-aberta: 1050;
+  /* O seletor de tipo de mapa aberto, acima da legenda aberta. */
+  --z-tipo-de-mapa-aberto: 1060;
   --z-sobre-o-mapa: 1100;
   --z-atalho-do-mapa: 1150;
   --z-cabecalho: 1200;

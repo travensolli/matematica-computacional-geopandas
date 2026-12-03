@@ -1,9 +1,9 @@
 import { expect, test } from './base';
 import {
-  abrirLegenda,
   abrirMapa,
   consultarPorCoordenadas,
   esperarParado,
+  escolherTipoDeMapa,
   ocultarLocais,
   ROTA_POLO,
 } from './auxiliares';
@@ -103,8 +103,7 @@ test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
 test('o mapa base troca para a imagem de satélite', async ({ page, blocos }) => {
   await abrirMapa(page);
   await expect(page.locator('.leaflet-layer.fundo-carta')).toHaveCount(1);
-  const legenda = await abrirLegenda(page);
-  await legenda.getByRole('radio', { name: 'Satélite' }).check();
+  await escolherTipoDeMapa(page, 'Satélite');
   await expect(page.locator('.leaflet-layer.fundo-satelite')).toHaveCount(1);
   await expect(page.locator('.leaflet-layer.fundo-carta')).toHaveCount(0);
   // O tom do fundo escolhe as cores do mapa e dos controles sobre ele.

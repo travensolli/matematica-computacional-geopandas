@@ -81,6 +81,15 @@ test.describe('compartilhar', () => {
     await expect(page).toHaveURL(/\/operacoes\?.*fundo=satelite/);
     await expect(page.locator('.leaflet-container')).toHaveAttribute('data-fundo', 'satelite');
   });
+
+  test('com outro mapa base lembrado, o link da Teoria ainda leva ao produto', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('fundo-do-mapa', 'satelite'));
+    await page.goto('/operacoes#produto');
+    await expect(page).toHaveURL(/\/operacoes\?fundo=satelite#produto$/);
+    const produto = page.getByRole('region', { name: /Produto cartesiano/ });
+    await expect(produto.getByRole('table')).toBeVisible();
+    await expect(produto.getByRole('heading', { name: /Produto cartesiano/ })).toBeInViewport();
+  });
 });
 
 test.describe('onde estou', () => {
@@ -177,6 +186,15 @@ test('o tema volta ao automático e segue o sistema', async ({ page }) => {
   await expect(html).toHaveClass(/tema-escuro/);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).not.toHaveClass(/tema-escuro/);
+});
+
+test('o tema muda com o clique no texto da opção, fora do círculo do rádio', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tema: automático' }).click();
+  await page.getByRole('group', { name: 'Tema' }).getByText('Escuro', { exact: true }).click();
+  await expect(page.locator('html')).toHaveClass(/tema-escuro/);
+  await expect(page.getByRole('button', { name: 'Tema: escuro' })).toBeVisible();
 });
 
 test('sem áreas, Operações leva a desenhar uma no mapa', async ({ page }) => {

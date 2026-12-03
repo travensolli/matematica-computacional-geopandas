@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAVE_TEMA } from '../hooks/tema';
@@ -70,6 +70,24 @@ describe('SeletorTema (5.8)', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Tema: automático' }));
     await userEvent.click(screen.getByText('Fora'));
+    expect(screen.queryByRole('group', { name: 'Tema' })).toBeNull();
+  });
+
+  it('o foco que sai sem destino não fecha; o Tab para fora fecha', () => {
+    sistemaEscuro(false);
+    render(
+      <>
+        <SeletorTema />
+        <button type="button">Depois</button>
+      </>,
+    );
+    const botao = screen.getByRole('button', { name: 'Tema: automático' });
+    fireEvent.click(botao);
+    /* No Chrome, o mousedown no texto da opção, que não recebe foco, tira o foco do botão sem
+       destino (relatedTarget nulo), antes de o clique chegar ao rótulo. */
+    fireEvent.blur(botao, { relatedTarget: null });
+    expect(screen.getByRole('group', { name: 'Tema' })).toBeVisible();
+    fireEvent.blur(botao, { relatedTarget: screen.getByRole('button', { name: 'Depois' }) });
     expect(screen.queryByRole('group', { name: 'Tema' })).toBeNull();
   });
 });

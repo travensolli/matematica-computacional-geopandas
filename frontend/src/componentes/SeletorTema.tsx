@@ -15,7 +15,7 @@ const NOME = { claro: 'claro', escuro: 'escuro', automatico: 'automático' } as 
 /**
  * O tema em três estados: claro, escuro e automático, que segue o sistema. O botão do cabeçalho
  * abre a escolha em rádios nativos, que as setas percorrem. Fecha com Esc, com o clique fora ou
- * quando o foco sai; o Esc devolve o foco ao botão.
+ * quando o foco vai para outro elemento; o Esc devolve o foco ao botão.
  */
 export function SeletorTema() {
   const { preferencia, definirPreferencia } = useTema();
@@ -40,8 +40,13 @@ export function SeletorTema() {
     botao.current?.focus();
   }
 
+  /* Fecha quando o foco vai para outro elemento fora daqui (o Tab para fora). O foco que sai sem
+     destino não fecha: no Chrome, o mousedown no texto de uma opção, que não recebe foco, tira o
+     foco do botão com relatedTarget nulo, e fechar ali esconderia a opção antes do clique. O
+     clique fora de verdade já fecha pelo pointerdown. */
   function aoSairOFoco(evento: FocusEvent) {
-    if (!raiz.current?.contains(evento.relatedTarget as Node | null)) setAberto(false);
+    const destino = evento.relatedTarget as Node | null;
+    if (destino && !raiz.current?.contains(destino)) setAberto(false);
   }
 
   return (

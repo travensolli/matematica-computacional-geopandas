@@ -20,11 +20,11 @@ pnpm dev         # da raiz: sobe o Flask (5000) e o Vite (5173), que encaminha /
 
 ## Telas
 
-| Tela      | Rota                   | O que faz                                                                 |
-| --------- | ---------------------- | ------------------------------------------------------------------------- |
-| Teoria    | `/`                    | A parte teórica: os conceitos das notas de aula ligados ao sistema        |
-| Mapa      | `/mapa?lat=&lng=`      | Consulta de ponto, cadastro de áreas e estabelecimentos, legenda e listas |
-| Operações | `/operacoes?a=&b=&op=` | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano    |
+| Tela      | Rota                   | O que faz                                                              |
+| --------- | ---------------------- | ---------------------------------------------------------------------- |
+| Teoria    | `/`                    | A parte teórica: os conceitos das notas de aula ligados ao sistema     |
+| Mapa      | `/mapa?lat=&lng=`      | Consulta de ponto, cadastro de áreas e locais, legenda e listas        |
+| Operações | `/operacoes?a=&b=&op=` | ∪, ∩, A − B, B − A e Δ entre duas áreas, relações e produto cartesiano |
 
 ## Mapa das pastas
 

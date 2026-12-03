@@ -3,9 +3,9 @@ import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { formatarInteiro } from '../utilitarios/formatar';
 
 function foraDeTodas(quantidade: number): string {
-  if (quantidade === 0) return 'Todo estabelecimento está em ao menos uma área.';
-  if (quantidade === 1) return 'Um estabelecimento fica fora de todas as áreas.';
-  return `${formatarInteiro(quantidade)} estabelecimentos ficam fora de todas as áreas.`;
+  if (quantidade === 0) return 'Todo local está em ao menos uma área.';
+  if (quantidade === 1) return 'Um local fica fora de todas as áreas.';
+  return `${formatarInteiro(quantidade)} locais ficam fora de todas as áreas.`;
 }
 
 /** Os números do produto cartesiano com o cadastro atual. */

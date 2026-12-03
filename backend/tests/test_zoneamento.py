@@ -89,7 +89,7 @@ def test_area_sem_estabelecimentos(areas_sinteticas, estabelecimentos_sinteticos
     assert all(classes == [] for classes in classificadas["classes"])
     assert all(elementos == [] for elementos in classificadas["estabelecimentos"])
     r = consultar_ponto(classificadas, -23.3040, -45.9600)
-    assert r["resumo"] == "O ponto está numa área ainda sem estabelecimentos."
+    assert r["resumo"] == "O ponto está numa área ainda sem locais."
 
 
 def test_sem_areas(estabelecimentos_sinteticos):

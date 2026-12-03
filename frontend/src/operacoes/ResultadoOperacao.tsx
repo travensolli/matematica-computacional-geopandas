@@ -61,7 +61,7 @@ export function ResultadoOperacaoCartao({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-tinta-suave">Estabelecimentos dentro</dt>
+          <dt className="text-xs font-semibold text-tinta-suave">Locais dentro</dt>
           <dd className="text-xl font-bold tabular-nums">{elementos.length}</dd>
         </div>
       </dl>
@@ -78,9 +78,7 @@ export function ResultadoOperacaoCartao({
           .
         </p>
       ) : (
-        <p className="text-sm text-tinta-suave">
-          Nenhum estabelecimento cadastrado nesse resultado.
-        </p>
+        <p className="text-sm text-tinta-suave">Nenhum local cadastrado nesse resultado.</p>
       )}
       <div className="space-y-2">
         <figure>

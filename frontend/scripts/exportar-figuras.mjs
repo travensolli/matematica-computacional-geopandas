@@ -41,10 +41,11 @@ await salvar(
 
 // Reclassificação: uma escola dentro do Residencial Fogaça, que passa a ser escolar.
 const pagina = await abrir(navegador, '/mapa');
-await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).uncheck();
+// "Estabelecimentos" na legenda do painel; "Locais" na legenda sobre o mapa (item 3.4).
+await pagina.getByRole('checkbox', { name: /^(Locais|Estabelecimentos)$/ }).uncheck();
 await pagina.getByRole('button', { name: /^Residencial Fogaça/ }).click();
 await pagina.waitForTimeout(1200);
-await pagina.getByRole('radio', { name: 'Estabelecimento' }).click();
+await pagina.getByRole('radio', { name: 'Novo local' }).click();
 const fogaca = pagina.locator('path[stroke="var(--residencial-traco)"]').first();
 const caixa = await fogaca.boundingBox();
 // Ponto interno conhecido do polígono (−23,3189; −45,9861) nos limites do way/769926686.
@@ -52,15 +53,15 @@ const x = caixa.x + ((-45.9861 + 45.9905) / 0.008) * caixa.width;
 const y = caixa.y + ((-23.3168 + 23.3189) / 0.0043) * caixa.height;
 await pagina.mouse.click(x, y);
 await pagina.getByRole('textbox', { name: 'Nome', exact: true }).fill('Escola nova (figura)');
-await pagina.getByRole('button', { name: 'Salvar estabelecimento' }).click();
+await pagina.getByRole('button', { name: 'Salvar local' }).click();
 await pagina.getByRole('status').filter({ hasText: 'Residencial Fogaça passou' }).waitFor();
-await pagina.getByRole('checkbox', { name: 'Estabelecimentos' }).check();
+await pagina.getByRole('checkbox', { name: /^(Locais|Estabelecimentos)$/ }).check();
 await pagina.waitForTimeout(800);
 await pagina.screenshot({ path: `${SAIDA}reclassificacao.png` });
 console.log('docs/figuras/reclassificacao.png');
 await pagina.getByLabel('Buscar pelo nome').fill('Escola nova (figura)');
 await pagina.getByRole('button', { name: 'Excluir Escola nova (figura)' }).click();
-await pagina.getByRole('dialog').getByRole('button', { name: 'Excluir estabelecimento' }).click();
+await pagina.getByRole('dialog').getByRole('button', { name: 'Excluir local' }).click();
 await pagina
   .getByRole('status')
   .filter({ hasText: 'passou de escolar para residencial' })

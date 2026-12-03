@@ -137,7 +137,7 @@ export function ListaEstabelecimentos({
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir “${excluindo?.properties.nome ?? ''}”?`}
         descricao="As áreas que o contêm são reclassificadas sem ele. A exclusão não pode ser desfeita."
-        rotuloConfirmar="Excluir estabelecimento"
+        rotuloConfirmar="Excluir local"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}
         erro={erroGeral(excluir.error, [])}

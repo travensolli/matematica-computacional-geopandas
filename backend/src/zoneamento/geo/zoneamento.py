@@ -99,7 +99,7 @@ def consultar_ponto(areas_classificadas: gpd.GeoDataFrame, lat: Any, lng: Any) -
     if not contem:
         resumo = "O ponto não está em nenhuma área cadastrada."
     elif not classes:
-        resumo = "O ponto está numa área ainda sem estabelecimentos."
+        resumo = "O ponto está numa área ainda sem locais."
     else:
         resumo = descrever(classes) + "."
 

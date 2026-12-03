@@ -21,7 +21,9 @@ def criar():
     """POST /api/estabelecimentos: cadastra e devolve o estabelecimento (201)."""
     d = corpo(NovoEstabelecimento)
     registro = cadastro.cadastrar_estabelecimento(repositorio(), d.nome, d.tipo, d.lat, d.lng)
-    return linha_como_feature(repositorio().estabelecimentos(), registro["id"]), 201
+    return linha_como_feature(
+        repositorio().estabelecimentos(), "estabelecimentos", registro["id"]
+    ), 201
 
 
 @bp.patch("/<int:estabelecimento_id>")
@@ -29,7 +31,9 @@ def editar(estabelecimento_id: int):
     """PATCH /api/estabelecimentos/<id>: altera nome, tipo ou posição."""
     d = corpo(EdicaoEstabelecimento)
     cadastro.editar_estabelecimento(repositorio(), estabelecimento_id, d.nome, d.tipo, d.lat, d.lng)
-    return linha_como_feature(repositorio().estabelecimentos(), estabelecimento_id)
+    return linha_como_feature(
+        repositorio().estabelecimentos(), "estabelecimentos", estabelecimento_id
+    )
 
 
 @bp.delete("/<int:estabelecimento_id>")

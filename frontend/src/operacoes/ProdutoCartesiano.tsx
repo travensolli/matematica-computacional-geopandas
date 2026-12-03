@@ -4,7 +4,7 @@ import { BlocoRolavel } from '../componentes/BlocoRolavel';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { formatarInteiro } from '../utilitarios/formatar';
 
-/** E × A: todos os pares (estabelecimento, área) e os que sobram com e ∈ a. */
+/** E × A: todos os pares (local, área) e os que sobram com e ∈ a. */
 export function ProdutoCartesiano() {
   const produto = useProduto();
   return (
@@ -24,7 +24,7 @@ export function ProdutoCartesiano() {
               |E| · |A| = {formatarInteiro(produto.data.estabelecimentos)} ·{' '}
               {formatarInteiro(produto.data.areas)} = {formatarInteiro(produto.data.pares)}
             </span>{' '}
-            pares (estabelecimento, área). A junção espacial guarda só os{' '}
+            pares (local, área). A junção espacial guarda só os{' '}
             <strong>{formatarInteiro(produto.data.pares_com_pertinencia)}</strong> pares com{' '}
             <span className="notacao">e ∈ a</span>, e o índice espacial do GeoPandas descarta os
             outros sem testá-los um a um.
@@ -37,7 +37,7 @@ export function ProdutoCartesiano() {
               <thead>
                 <tr className="border-b-2 border-tinta text-left">
                   <th scope="col" className="py-1 pr-2 font-semibold">
-                    Estabelecimento (e)
+                    Local (e)
                   </th>
                   <th scope="col" className="py-1 pr-2 font-semibold">
                     Área (a)

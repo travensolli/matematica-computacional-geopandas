@@ -38,9 +38,7 @@ describe('PaginaTeoria', () => {
     expect(within(tabela).getAllByRole('row')).toHaveLength(9);
     expect(within(tabela).getByText(/5 resultados diferentes/)).toBeInTheDocument();
     expect(await screen.findByText(/pares, dos quais 10 têm/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Todo estabelecimento está em ao menos uma área\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Todo local está em ao menos uma área\./)).toBeInTheDocument();
   });
 
   it('exibe o código-fonte lido do backend', async () => {

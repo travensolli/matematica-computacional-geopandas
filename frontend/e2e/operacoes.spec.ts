@@ -43,6 +43,6 @@ test('trocar a operação e as áreas atualiza o endereço', async ({ page }) =>
 test('o produto cartesiano conta os pares', async ({ page }) => {
   await page.goto('/operacoes#produto');
   const produto = page.getByRole('region', { name: /Produto cartesiano/ });
-  await expect(produto.getByText(/pares \(estabelecimento, área\)/)).toBeVisible();
+  await expect(produto.getByText(/pares \(local, área\)/)).toBeVisible();
   await expect(produto.getByRole('table')).toBeVisible();
 });

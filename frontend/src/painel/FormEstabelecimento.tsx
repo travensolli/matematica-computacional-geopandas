@@ -29,12 +29,15 @@ export interface FormEstabelecimentoProps {
   posicao: { lat: number; lng: number } | null;
   tipo: TipoEstabelecimento;
   aoMudarTipo: (tipo: TipoEstabelecimento) => void;
-  /** Estabelecimento em edição; sem ele, o formulário cadastra um novo. */
+  /** Local em edição; sem ele, o formulário cadastra um novo. */
   editando: FeatureEstabelecimento | null;
   aoConcluir: () => void;
 }
 
-/** Cadastro e edição de um estabelecimento: tipo e nome aqui, posição no mapa. */
+/**
+ * Cadastro e edição de um local: tipo e nome aqui, localização no mapa. Na edição, um título diz
+ * qual local muda, porque o seletor de modo do mapa some.
+ */
 export function FormEstabelecimento({
   posicao,
   tipo,
@@ -76,8 +79,9 @@ export function FormEstabelecimento({
 
   return (
     <form onSubmit={salvar} noValidate className="space-y-4">
+      {editando ? <h2 className="text-lg font-bold">Editar “{editando.properties.nome}”</h2> : null}
       <SeletorSegmentado
-        rotulo="Tipo de estabelecimento"
+        rotulo="Tipo de local"
         rotuloVisivel
         valor={tipo}
         aoMudar={aoMudarTipo}
@@ -100,13 +104,13 @@ export function FormEstabelecimento({
       <div className="rounded-painel bg-superficie-suave p-3 text-sm">
         <p className="font-semibold" aria-live="polite">
           {posicao
-            ? `Local: ${formatarCoordenada(posicao.lat)}; ${formatarCoordenada(posicao.lng)}`
-            : 'Local: clique no mapa onde ele fica.'}
+            ? `Localização: ${formatarCoordenada(posicao.lat)}; ${formatarCoordenada(posicao.lng)}`
+            : 'Clique no mapa para marcar o local.'}
         </p>
         <p className="mt-1 text-xs text-tinta-suave">
           {posicao
             ? 'Arraste o marcador ou clique de novo para ajustar.'
-            : 'O marcador aparece no ponto clicado.'}
+            : 'O marcador aparece onde você clicar.'}
         </p>
         {erroPosicao ? (
           <p role="alert" className="mt-1 font-semibold text-erro">
@@ -126,7 +130,7 @@ export function FormEstabelecimento({
           disabled={!posicao || !nome.trim()}
           carregando={mutacao.isPending}
         >
-          {editando ? 'Salvar alterações' : 'Salvar estabelecimento'}
+          {editando ? 'Salvar alterações' : 'Salvar local'}
         </Botao>
         {editando ? (
           <Botao variante="neutra" largo onClick={aoConcluir}>

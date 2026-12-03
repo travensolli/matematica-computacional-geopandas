@@ -29,7 +29,7 @@ No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na
 
 | Módulo                         | Responsabilidade                                                           |
 | ------------------------------ | -------------------------------------------------------------------------- |
-| `dominio/tipos.py`             | Tipos de estabelecimento e classes de área                                 |
+| `dominio/tipos.py`             | Tipos de local (`TipoEstabelecimento`) e classes de área                   |
 | `dominio/classificacao.py`     | A regra das classes sobre `set` do Python e o conjunto das partes de T     |
 | `geo/conjuntos.py`             | Pertinência, igualdade, inclusão, união, intersecção, diferenças e produto |
 | `geo/zoneamento.py`            | Classificação das áreas, consulta de ponto e sobreposições                 |
@@ -43,14 +43,17 @@ No Docker, as duas apontam para `/dados` (um volume) e para a semente copiada na
 
 ## API
 
+Os locais (escolas, indústrias e residências) ficam em `/api/estabelecimentos`: rotas, chaves
+e o arquivo da camada mantêm o nome antigo até o PRJ.17.
+
 | Método        | Rota                                | Função                                                                          |
 | ------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
 | GET           | `/api/saude`                        | Verificação de funcionamento                                                    |
 | GET           | `/api/municipio`                    | O universo U, limite de Jacareí                                                 |
 | GET, POST     | `/api/areas`                        | Áreas já classificadas / cria `{nome, geometry}`                                |
 | PATCH, DELETE | `/api/areas/<id>`                   | Renomeia ou redesenha / exclui                                                  |
-| GET, POST     | `/api/estabelecimentos`             | Lista / cria `{nome, tipo, lat, lng}`                                           |
-| PATCH, DELETE | `/api/estabelecimentos/<id>`        | Edita ou move / exclui                                                          |
+| GET, POST     | `/api/estabelecimentos`             | Locais: lista / cria `{nome, tipo, lat, lng}`                                   |
+| PATCH, DELETE | `/api/estabelecimentos/<id>`        | Edita ou move / exclui um local                                                 |
 | GET           | `/api/consulta?lat=&lng=`           | Classes do ponto e áreas que o contêm                                           |
 | GET           | `/api/sobreposicoes`                | A ∩ B para cada par de áreas que se sobrepõem                                   |
 | GET           | `/api/conjuntos/operacao?a=&b=&op=` | `uniao`, `interseccao`, `diferenca`, `diferenca_inversa`, `diferenca_simetrica` |

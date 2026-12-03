@@ -6,7 +6,7 @@ import {
   clicarNoMapa,
   clicarNoPoligono,
   esperarParado,
-  ocultarEstabelecimentos,
+  ocultarLocais,
 } from './auxiliares';
 
 /* Limites do Residencial Fogaça na semente (OpenStreetMap, way/769926686). */
@@ -14,7 +14,7 @@ const FOGACA = { oeste: -45.9905, sul: -23.3211, leste: -45.9825, norte: -23.316
 
 test('desenha uma área, salva e exclui com confirmação', ALTERA_CADASTRO, async ({ page }) => {
   await abrirMapa(page);
-  await ocultarEstabelecimentos(page);
+  await ocultarLocais(page);
   await page.getByRole('radio', { name: 'Nova área' }).click();
 
   const vertices = [
@@ -45,7 +45,7 @@ test('desenha uma área, salva e exclui com confirmação', ALTERA_CADASTRO, asy
 
 test('Esc só recomeça o desenho com o foco no mapa', async ({ page }) => {
   await abrirMapa(page);
-  await ocultarEstabelecimentos(page);
+  await ocultarLocais(page);
   await page.getByRole('radio', { name: 'Nova área' }).click();
   // Acima do meio: no celular, a parte de baixo do mapa é da atribuição do mapa base.
   await clicarNoMapa(page, 0.62, 0.55);
@@ -122,15 +122,15 @@ test(
   ALTERA_CADASTRO,
   async ({ page }) => {
     await abrirMapa(page);
-    await ocultarEstabelecimentos(page);
+    await ocultarLocais(page);
     await page.getByRole('button', { name: /^Residencial Fogaça/ }).click();
-    await page.getByRole('radio', { name: 'Estabelecimento' }).click();
+    await page.getByRole('radio', { name: 'Novo local' }).click();
 
     const fogaca = page.locator('path[stroke="var(--residencial-traco)"]').first();
     await clicarNoPoligono(page, fogaca, FOGACA, { lat: -23.3189, lng: -45.9861 });
-    await expect(page.getByText(/^Local: -23,31/)).toBeVisible();
+    await expect(page.getByText(/^Localização: -23,31/)).toBeVisible();
     await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('Escola do teste e2e');
-    await page.getByRole('button', { name: 'Salvar estabelecimento' }).click();
+    await page.getByRole('button', { name: 'Salvar local' }).click();
     await expect(
       aviso(
         page,
@@ -138,10 +138,10 @@ test(
       ),
     ).toBeVisible();
 
-    // Desfaz pelo caminho do teclado: a busca de estabelecimentos.
+    // Desfaz pelo caminho do teclado: a busca de locais.
     await page.getByLabel('Buscar pelo nome').fill('escola do teste');
     await page.getByRole('button', { name: 'Excluir Escola do teste e2e' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Excluir estabelecimento' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir local' }).click();
     await expect(
       aviso(page, 'Residencial Fogaça passou de escolar para residencial'),
     ).toBeVisible();
@@ -169,7 +169,7 @@ test('renomeia uma área pelo diálogo', ALTERA_CADASTRO, async ({ page }) => {
 
 test('redesenha uma área arrastando um vértice', ALTERA_CADASTRO, async ({ page }) => {
   await abrirMapa(page);
-  await ocultarEstabelecimentos(page);
+  await ocultarLocais(page);
   const areas = (await (await page.request.get('/api/areas')).json()) as {
     features: Array<{ properties: { id: number }; geometry: unknown }>;
   };
@@ -211,6 +211,9 @@ test('edita o nome de um local achado pela busca', ALTERA_CADASTRO, async ({ pag
   try {
     await page.getByLabel('Buscar pelo nome').fill('adatex');
     await page.getByRole('button', { name: 'Editar Adatex', exact: true }).click();
+    // A edição não é um cadastro novo: o seletor de modo some e um título diz o que muda.
+    await expect(page.getByRole('heading', { name: 'Editar “Adatex”' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Novo local' })).toHaveCount(0);
     const nome = page.getByRole('textbox', { name: 'Nome', exact: true });
     await expect(nome).toHaveValue('Adatex');
     await nome.fill('Adatex do teste e2e');
@@ -219,6 +222,8 @@ test('edita o nome de um local achado pela busca', ALTERA_CADASTRO, async ({ pag
     await expect(
       page.getByRole('button', { name: 'Editar Adatex do teste e2e', exact: true }),
     ).toBeVisible();
+    // Concluída a edição, o painel volta ao modo em que estava.
+    await expect(page.getByRole('radio', { name: 'Consultar' })).toBeChecked();
   } finally {
     await page.request.patch(`/api/estabelecimentos/${ADATEX}`, { data: { nome: 'Adatex' } });
   }

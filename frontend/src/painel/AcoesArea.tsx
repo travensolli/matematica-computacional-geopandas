@@ -110,7 +110,7 @@ export function AcoesArea({ area, aoRedesenhar }: AcoesAreaProps) {
         aoFechar={fechar}
         aoConfirmar={() => void confirmarExclusao()}
         titulo={`Excluir a área “${nome}”?`}
-        descricao="Os estabelecimentos dentro dela continuam cadastrados. A exclusão não pode ser desfeita."
+        descricao="Os locais dentro dela continuam cadastrados. A exclusão não pode ser desfeita."
         rotuloConfirmar="Excluir área"
         varianteConfirmar="perigo"
         carregando={excluir.isPending}

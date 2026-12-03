@@ -15,8 +15,9 @@ on:
 permissions:
   contents: read
 
+# Como no ci.yml: no pull request a execução nova cancela a antiga; fora dele, um grupo por commit.
 concurrency:
-  group: auditoria-${{ github.event.pull_request.number || github.ref }}
+  group: auditoria-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -33,7 +34,8 @@ jobs:
           working-directory: backend
       - name: Exporta as versões travadas, com hash
         working-directory: backend
-        run: uv export --locked --all-groups --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requisitos.txt"
+        # --all-extras traz o extra prod: o gunicorn que a imagem instala e que atende a rede.
+        run: uv export --locked --all-groups --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requisitos.txt"
       - name: pip-audit
         run: |
           uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requisitos.txt" \

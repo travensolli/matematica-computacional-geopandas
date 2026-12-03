@@ -21,6 +21,7 @@
     "test": "pnpm --filter @zoneamento/web test",
     "build": "pnpm --filter @zoneamento/web build",
     "e2e": "pnpm --filter @zoneamento/web e2e",
+    "test:repo": "node --test \"scripts/*.test.mjs\"",
     "ci:local": "node scripts/ci-local.mjs",
     "figuras": "pnpm --filter @zoneamento/web figuras"
   },

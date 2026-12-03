@@ -13,9 +13,11 @@ on:
 permissions:
   contents: read
 
-# Um push novo no pull request cancela a execução anterior; em main e develop todas terminam.
+# Um push novo no pull request cancela a execução anterior. Fora de pull request o grupo é o
+# commit: com um grupo por branch, o GitHub manteria uma só execução pendente e cancelaria a do
+# meio quando três merges chegam seguidos em develop. Assim cada merge roda até o fim.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -57,6 +59,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           HUSKY: '0'
+      # Os testes de scripts/: tempo limite e concorrência dos workflows, auditoria e commitlint.
+      - name: Regras do repositório
+        run: pnpm test:repo
       - name: Determina a base do intervalo
         id: base
         shell: bash

@@ -690,3 +690,26 @@ sempre a opção mais fiel ao texto original.
 - **Consequência:** um push numa `feature/*` sem pull request não roda o CI; o `pnpm ci:local`
   continua valendo antes do push. A proteção de `develop` e `main` no GitHub precisa listar o job
   novo entre os checks obrigatórios para ele bloquear o merge.
+
+## 2026-12-03: Regras dos workflows conferidas por teste e concorrência por commit
+
+- **Contexto:** a entrada "CI com um disparo por mudança e a composição de produção testada" diz
+  que a concorrência cancela só as execuções antigas do mesmo pull request. Fora de pull request,
+  porém, o grupo era a branch (`github.ref`) e, com o grupo ocupado, o GitHub mantém uma só
+  execução pendente e cancela a pendente anterior: com três merges seguidos em `develop`, o do
+  meio era cancelado sem rodar. A auditoria exportava o `uv.lock` sem os extras e deixava de fora
+  o `gunicorn`, que a imagem da API instala pelo extra `prod` e que atende a rede. E o
+  `timeout-minutes` de cada job dependia de quem acrescentasse um job lembrar dele, inclusive num
+  merge que entra sem conflito.
+- **Decisão:** fora de pull request, o grupo de concorrência do `ci.yml` e do `auditoria.yml` é o
+  commit (`github.sha`); no pull request continua o número dele, e a execução nova cancela a
+  antiga. O `uv export` da auditoria leva `--all-extras`. O `scripts/workflows.test.mjs`, rodado
+  por `pnpm test:repo` no job "Mensagens de commit" e no `pnpm ci:local`, confere nos dois
+  workflows que cada job tem `timeout-minutes`, que o token só lê e a concorrência nos dois
+  casos, e que a auditoria cobre os extras que o Dockerfile da API instala.
+- **Alternativas descartadas:** só corrigir o comentário e manter o grupo por branch, que põe as
+  execuções de `develop` em fila e perde a do meio; ler os workflows com uma biblioteca de YAML,
+  uma dependência a mais para arquivos que o Prettier mantém com recuo fixo.
+- **Consequência:** merges seguidos em `develop` rodam em paralelo, cada um até o fim. Um job novo
+  sem `timeout-minutes` reprova o CI: o `backend-minimo` da frente da API precisa ganhar o dele no
+  merge.

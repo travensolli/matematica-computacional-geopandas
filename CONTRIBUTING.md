@@ -16,6 +16,11 @@ Nomes em minúsculas, com hífens. Os escopos são os mesmos dos commits: `geo`,
 `web`, `docs`, `infra` e `repo`. Exemplos: `feature/web-filtro-por-classe`, `release/1.1.0`,
 `hotfix/consulta-na-borda`.
 
+O Dependabot abre, toda segunda-feira, pull requests de `dependabot/*` para `develop` com as
+dependências atualizadas, agrupadas ([`.github/dependabot.yml`](.github/dependabot.yml)). O CI
+aceita essa origem, e o commitlint ignora os commits dele, que trazem as notas de versão no corpo.
+Revise e mescle como qualquer outro pull request.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/pt-br/) em português:

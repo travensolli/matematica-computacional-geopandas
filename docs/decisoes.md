@@ -656,3 +656,21 @@ sempre a opção mais fiel ao texto original.
   novo, se um mapa base vier de um servidor fora do `img-src` ou se um `add_header` entrar num
   `location`. Trocar o endereço dos blocos por `VITE_FUNDO_*_URL` num build de produção pede o
   servidor novo no `img-src`; o Docker ignora o `.env` e constrói sempre com os padrões.
+
+## 2026-12-03: Dependências vigiadas
+
+- **Contexto:** as dependências estão travadas (`uv.lock`, `pnpm-lock.yaml`), mas nada avisava de
+  versão nova nem de vulnerabilidade publicada depois do lock.
+- **Decisão:** o Dependabot propõe, toda segunda-feira, atualizações agrupadas do pnpm, do uv,
+  das imagens dos Dockerfiles e das ações do GitHub, em pull requests para `develop`. Um workflow
+  à parte, `auditoria.yml`, roda o `pip-audit` sobre o `uv.lock` exportado com hash e o
+  `pnpm audit` sobre o lockfile, em cada pull request, em cada merge e toda segunda-feira, com o
+  resultado no resumo da execução.
+  - As auditorias não bloqueiam por enquanto (`continue-on-error`): passam a obrigatórias quando
+    a lista zerar.
+  - As branches do Dependabot (`dependabot/*`) entram no Gitflow só com destino `develop`, porque o
+    Dependabot não deixa escolher o prefixo. O commitlint ignora os commits assinados por ele, cujo
+    corpo traz as notas de versão em linhas longas.
+- **Consequência:** na primeira execução, o `pnpm audit` aponta o `cross-spawn` 7.0.x, que o
+  ESLint usa (só em desenvolvimento, crítico apenas no Windows ao chamar arquivos `.bat`). A
+  correção é a 7.1.0, que vem pela atualização agrupada do Dependabot.

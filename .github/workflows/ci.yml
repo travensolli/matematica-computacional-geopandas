@@ -33,6 +33,8 @@ jobs:
         run: |
           case "$DESTINO:$ORIGEM" in
             develop:feature/* | develop:release/* | develop:hotfix/* | develop:main) exit 0 ;;
+            # Atualizações do Dependabot (.github/dependabot.yml), que não deixa trocar o prefixo.
+            develop:dependabot/*) exit 0 ;;
             main:release/* | main:hotfix/*) exit 0 ;;
           esac
           echo "::error::Pull request de '$ORIGEM' para '$DESTINO' fora do Gitflow."

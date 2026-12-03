@@ -46,9 +46,17 @@ const pluginLocal = {
   },
 };
 
+/**
+ * Commits do Dependabot (.github/dependabot.yml): o corpo traz as notas de versão em linhas longas e
+ * termina com Signed-off-by, que as regras acima recusariam. O cabeçalho já sai no padrão, pelo
+ * prefixo configurado.
+ */
+const DO_DEPENDABOT = /^Signed-off-by: dependabot\[bot\] <support@github\.com>$/m;
+
 export default {
   extends: ['@commitlint/config-conventional'],
   plugins: [pluginLocal],
+  ignores: [(mensagem) => DO_DEPENDABOT.test(mensagem)],
   rules: {
     'scope-empty': [2, 'never'],
     'scope-enum': [2, 'always', ESCOPOS],

@@ -12,6 +12,7 @@ import { ImprimirCarta } from '../carta/ImprimirCarta';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia } from '../dominio/classes';
+import { useFundoNaUrl } from '../hooks/fundo-na-url';
 import { useSelecaoNoMapa } from '../hooks/selecao-no-mapa';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { PainelComMapa } from '../layout/PainelComMapa';
@@ -46,6 +47,7 @@ function verticesDasAreas(areas: readonly FeatureArea[] | undefined): Posicao[] 
  */
 export default function PaginaMapa() {
   useTituloPagina('Mapa');
+  useFundoNaUrl();
   const [estado, despachar] = useEstadoDoMapa();
   const { controle, ligar } = useControleMapa();
   const painel = usePainelComMapa();

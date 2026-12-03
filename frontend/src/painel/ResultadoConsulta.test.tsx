@@ -65,3 +65,30 @@ describe('ResultadoConsulta', () => {
     expect(aoTentarDeNovo).toHaveBeenCalledOnce();
   });
 });
+
+describe('ResultadoConsulta: compartilhar (5.3)', () => {
+  it('"Copiar link" copia o endereço da consulta e avisa', async () => {
+    const escrever = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: escrever },
+    });
+    renderizar(
+      <ResultadoConsulta
+        consulta={CONSULTA_SOBREPOSICAO}
+        carregando={false}
+        erro={null}
+        aoTentarDeNovo={() => {}}
+        aoLimpar={() => {}}
+      />,
+      { rota: '/mapa?lat=-23.3&lng=-45.96&fundo=satelite' },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }));
+    expect(escrever).toHaveBeenCalledWith(
+      `${window.location.origin}/mapa?lat=-23.3&lng=-45.96&fundo=satelite`,
+    );
+    expect(
+      await screen.findByText('Link copiado. Quem abrir o link verá este mesmo ponto consultado.'),
+    ).toBeInTheDocument();
+  });
+});

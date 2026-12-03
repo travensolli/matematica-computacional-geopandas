@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
+import { useLocation } from 'react-router';
 import type { Consulta } from '../api/esquemas';
 import { BotaoIcone } from '../componentes/Botao';
+import { BotaoCompartilhar } from '../componentes/BotaoCompartilhar';
 import { EstadoErro, Esqueleto } from '../componentes/Estados';
 import { Amostra } from '../componentes/MarcaClasse';
 import { aparencia, descreverClasses, ROTULO_CLASSE } from '../dominio/classes';
@@ -26,6 +28,7 @@ export function ResultadoConsulta({
   aoTentarDeNovo,
   aoLimpar,
 }: ResultadoConsultaProps) {
+  const { pathname, search } = useLocation();
   if (erro) return <EstadoErro erro={erro} aoTentarDeNovo={aoTentarDeNovo} />;
   if (carregando || !consulta) return <Esqueleto rotulo="Consultando o ponto" linhas={4} />;
 
@@ -46,6 +49,12 @@ export function ResultadoConsulta({
         </div>
         <BotaoIcone icone={X} rotulo="Limpar consulta" onClick={aoLimpar} className="-mt-1 -mr-2" />
       </div>
+
+      <BotaoCompartilhar
+        titulo={`Consulta no mapa: ${consulta.resumo}`}
+        endereco={() => new URL(pathname + search, window.location.origin).href}
+        oQueAbre="Quem abrir o link verá este mesmo ponto consultado."
+      />
 
       {classes.length > 0 ? (
         <ul aria-label="Classes do ponto" className="flex flex-wrap gap-2">

@@ -13,7 +13,9 @@ import { Selecao } from '../componentes/Campo';
 import { EstadoErro, EstadoVazio, Esqueleto } from '../componentes/Estados';
 import { LimiteDeErro } from '../componentes/LimiteDeErro';
 import { SeletorSegmentado } from '../componentes/SeletorSegmentado';
+import { BotaoCompartilhar } from '../componentes/BotaoCompartilhar';
 import { useRolarAteAncora } from '../hooks/ancora';
+import { useFundoNaUrl } from '../hooks/fundo-na-url';
 import { lerId, type MudancaParametros, useParametrosUrl } from '../hooks/parametros-url';
 import { useTituloPagina } from '../hooks/titulo-pagina';
 import { PainelComMapa } from '../layout/PainelComMapa';
@@ -38,8 +40,22 @@ const OPCOES = ORDEM_OPERACOES.map((op) => ({
   ),
 }));
 
+/**
+ * O endereço com A, B e a operação sempre explícitos: sem eles, o link abriria as duas primeiras
+ * áreas do cadastro de quem o recebe, que podem ser outras. O mapa base já está na URL.
+ */
+function enderecoDaOperacao(a: number | null, b: number | null, operacao: Operacao): string {
+  const url = new URL(window.location.href);
+  url.hash = '';
+  if (a !== null) url.searchParams.set('a', String(a));
+  if (b !== null) url.searchParams.set('b', String(b));
+  url.searchParams.set('op', operacao);
+  return url.href;
+}
+
 export default function PaginaOperacoes() {
   useTituloPagina('Operações');
+  useFundoNaUrl();
   const idCampoA = useId();
   const idCampoB = useId();
   const [parametros, mudarParametros] = useParametrosUrl();
@@ -179,6 +195,13 @@ export default function PaginaOperacoes() {
               aoTentarDeNovo={() => void resultado.refetch()}
               estabelecimentos={estabelecimentos.data?.features}
             />
+            {r ? (
+              <BotaoCompartilhar
+                titulo={`${OPERACOES[r.operacao].nome} de ${r.a.nome} e ${r.b.nome}`}
+                endereco={() => enderecoDaOperacao(idA, idB, operacao)}
+                oQueAbre="Quem abrir o link verá estas mesmas áreas e operação."
+              />
+            ) : null}
             <RelacoesAreas
               relacoes={relacoes.data}
               carregando={relacoes.isPending}

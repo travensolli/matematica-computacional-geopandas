@@ -1,5 +1,8 @@
 """Casos de uso do cadastro sobre o repositório GeoPandas."""
 
+import threading
+import time
+
 import pytest
 
 from zoneamento.dominio.erros import ErroValidacao, NaoEncontrado
@@ -43,6 +46,35 @@ def test_area_igual_a_outra_e_recusada(repo):
     cadastro.cadastrar_area(repo, "A", QUADRADO)
     with pytest.raises(ErroValidacao, match="Já existe uma área com exatamente esses limites: A"):
         cadastro.cadastrar_area(repo, "B", QUADRADO_REESCRITO)
+
+
+def test_areas_iguais_ao_mesmo_tempo_so_uma_entra(repo, monkeypatch):
+    # Uma leitura lenta alarga a janela entre conferir as áreas existentes e gravar a nova.
+    ler = repo.areas
+
+    def ler_devagar():
+        areas = ler()
+        time.sleep(0.02)
+        return areas
+
+    monkeypatch.setattr(repo, "areas", ler_devagar)
+    largada = threading.Barrier(8)
+    recusadas = []
+
+    def cadastrar(i):
+        largada.wait()
+        try:
+            cadastro.cadastrar_area(repo, f"A{i}", QUADRADO)
+        except ErroValidacao:
+            recusadas.append(i)
+
+    threads = [threading.Thread(target=cadastrar, args=(i,)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(ler()) == 1
+    assert len(recusadas) == 7
 
 
 def test_editar_area(repo):

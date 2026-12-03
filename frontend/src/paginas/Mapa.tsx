@@ -371,7 +371,10 @@ export default function PaginaMapa() {
           destacadas={destacadas}
           pontoConsulta={modo === 'consultar' && !emRedesenho ? ponto : null}
           aoClicar={aoClicarMapa}
-          aoClicarEstabelecimento={setEstabelecimentoDestacado}
+          aoClicarEstabelecimento={
+            modo === 'consultar' && !emRedesenho ? setEstabelecimentoDestacado : undefined
+          }
+          estabelecimentoDestacado={estabelecimentoDestacado}
           cursorDeMira={!emRedesenho}
           aoCriar={(instancia) => {
             mapa.current = instancia;

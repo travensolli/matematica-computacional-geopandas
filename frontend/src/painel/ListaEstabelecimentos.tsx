@@ -10,6 +10,7 @@ import { DialogoConfirmacao } from '../componentes/Dialogo';
 import { ROTULO_TIPO } from '../dominio/classes';
 import { mudancasDeClasse } from '../dominio/reclassificacao';
 import { COR_TIPO } from '../mapa/estilos';
+import { juntarClasses } from '../utilitarios/classes';
 import { contar } from '../utilitarios/formatar';
 import { erroGeral } from './erros';
 
@@ -96,8 +97,16 @@ export function ListaEstabelecimentos({
       <ul className="divide-y divide-linha">
         {exibidos.map((e) => {
           const p = e.properties;
+          const ativo = p.id === destacado;
           return (
-            <li key={p.id} className="flex items-center gap-2 py-1.5">
+            <li
+              key={p.id}
+              aria-current={ativo || undefined}
+              className={juntarClasses(
+                'flex items-center gap-2 py-1.5',
+                ativo && '-mx-1.5 rounded-controle bg-superficie-suave px-1.5',
+              )}
+            >
               <span
                 aria-hidden="true"
                 className="size-3 shrink-0 rounded-full"

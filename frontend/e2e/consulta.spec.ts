@@ -31,6 +31,28 @@ test('consulta por coordenadas, sem usar o mouse', async ({ page }) => {
   await expect(page).toHaveURL(/lat=-23\.342000&lng=-45\.930000/);
 });
 
+test('o cursor sobre o mapa é a mira de consulta', async ({ page }) => {
+  await abrirMapa(page);
+  await expect(page.locator('.leaflet-container')).toHaveCSS('cursor', 'crosshair');
+});
+
+test('clicar num marcador consulta o local e o destaca na lista', async ({ page }) => {
+  // Aberto na Fatec, no zoom de bairro: a mira da consulta fica sobre o marcador dela. A mira
+  // não recebe clique, que cai no marcador por baixo.
+  await abrirMapa(page, '/mapa?lat=-23.29521&lng=-45.96692');
+  const mira = page.locator('.leaflet-marker-icon:not(.leaflet-interactive)');
+  const caixa = (await mira.boundingBox())!;
+  await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  // A consulta vai para a posição exata do marcador, escrita com as 6 casas da URL.
+  await expect(page).toHaveURL(/lat=-23\.295210&lng=-45\.966920/);
+  await expect(page.getByRole('heading', { name: 'Área escolar' })).toBeVisible();
+  const lista = page.getByRole('region', { name: 'Estabelecimentos' });
+  await expect(lista.getByRole('listitem').filter({ hasText: 'Fatec Jacareí' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
 test('o clique no mapa consulta o ponto clicado', async ({ page }) => {
   await abrirMapa(page);
   await ocultarEstabelecimentos(page);

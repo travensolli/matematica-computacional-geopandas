@@ -1,5 +1,5 @@
 # API do PRJ.15: Flask + GeoPandas servido pelo gunicorn.
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # O uv instala exatamente as versões do uv.lock.
 COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/

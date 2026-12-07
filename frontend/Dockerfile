@@ -1,5 +1,5 @@
 # Interface do PRJ.15: build do Vite servido pelo nginx, que também encaminha /api para a API.
-FROM node:22-alpine AS construcao
+FROM node:25-alpine AS construcao
 ENV HUSKY=0
 WORKDIR /app
 RUN corepack enable

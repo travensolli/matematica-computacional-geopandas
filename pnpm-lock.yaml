@@ -57,23 +57,23 @@ importers:
   frontend:
     dependencies:
       '@fontsource-variable/atkinson-hyperlegible-next':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/libertinus-math':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^5.3.1
+        version: 5.3.1
       '@geoman-io/leaflet-geoman-free':
-        specifier: 2.20.8
-        version: 2.20.8(leaflet@1.9.4)
+        specifier: 2.20.9
+        version: 2.20.9(leaflet@1.9.4)
       '@tanstack/react-query':
-        specifier: ^5.108.4
-        version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.0)(react@19.3.1)
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
       lucide-react:
-        specifier: ^1.79.0
-        version: 1.79.0(@types/react@19.3.0)(react@19.3.1)
+        specifier: ^1.90.0
+        version: 1.90.0(@types/react@19.3.0)(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -603,14 +603,14 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.0':
-    resolution: {integrity: sha512-UnLzNUy1RWoLDfydAatP4NaRm99X/WbQEph7q/PymJnCFIOOwKOx3pBmp5ys8trO0dM+CKGuJgeZP9fAR4mQpA==}
+  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1':
+    resolution: {integrity: sha512-5WrRLGrLfPmNgLWayN2e5PF7VUk6UE9D1FhQ0QVWZJ4vvCyet5+4n0egqBYTtituEr6JGl/L3DUk2Rd11sl3uA==}
 
-  '@fontsource/libertinus-math@5.3.0':
-    resolution: {integrity: sha512-Xar+auZQIVlVWzIIKE5ynMXyVSZGmN48JNAubWIzvQ2so+KklEbDkTKaP/FRDI0wXhWWoRbQ5bwmZh6dq25b1w==}
+  '@fontsource/libertinus-math@5.3.1':
+    resolution: {integrity: sha512-hRx5G65e1sbg5tH2olALF+9njYaQr1LiPb+Z/TgXC3nmh4B2qgG46ZxZ8N88n+7E2FlrR2V4Ga4Q5kPbUuj6oQ==}
 
-  '@geoman-io/leaflet-geoman-free@2.20.8':
-    resolution: {integrity: sha512-LpfdCCwey3ptooujkke3PfI/eVBvJx1I7T0xx3qDnzi49/PDi+yK20gNEp/trfspuTodXtyL69PuecvlOKWtbw==}
+  '@geoman-io/leaflet-geoman-free@2.20.9':
+    resolution: {integrity: sha512-nhzRfEulcgDSYyZY3PyUCqjAJGBPHS/CjIJcbIJnZUPfRXUkKbVIJvEcW3HZ7mdKbzD+vDRWAL+Rugy0xYF7Mg==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       leaflet: ^1.2.0
@@ -976,11 +976,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.4':
-    resolution: {integrity: sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg==}
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
-  '@tanstack/react-query@5.108.4':
-    resolution: {integrity: sha512-GlTa94kfEKTVsbzXe58rFA3GZ0ZE7N1aFtbZAfOS3XxMv8YNn4C+8rsz40LorHLazdm5PsqCroWaYAR+ZkMXMQ==}
+  '@tanstack/react-query@5.108.7':
+    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -1023,50 +1023,50 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@turf/bbox@7.4.0':
-    resolution: {integrity: sha512-yOX9lALc2GmjYUIE99+nRj7eZA7eDtx7Ixu/hrgIo+YqHvL1reaPVTC9rQWMHMm0pH0/WHjzk8uOpAHjptrudQ==}
+  '@turf/bbox@7.5.1':
+    resolution: {integrity: sha512-sueTEkqIuNlMArMnYkuStZ+tMidc1rQqB4utIo+CwD9lqJ+wvNAzmuy3YQndqWELnZsP7QKqvU1kpVSJ9tA4xA==}
 
-  '@turf/boolean-contains@7.4.0':
-    resolution: {integrity: sha512-vR8sfdKhSlDy6Jd6UAI2Bt27ZAU287G8lhLieIGfxKCpoUa2V8v3y0I9FH+ZpFen07I33aysHIZ4dMH92hBO3Q==}
+  '@turf/boolean-contains@7.5.1':
+    resolution: {integrity: sha512-Po7G7r5gzO74aKu5AXpfHUjVB/O8TjMzQ10JX6mc8/a+vS11B4gUC78Jl2k+iQ9yf0pOsQGpsgsL3iGgyz7igA==}
 
-  '@turf/boolean-point-in-polygon@7.4.0':
-    resolution: {integrity: sha512-GQrHc6WSDHhf32GB/b9AGyOeC05AQ3nGN7ooWTrlCYefKn7X9/2wG9BNexF47AuyDq5jPdOvITVR26BLFWV+mA==}
+  '@turf/boolean-point-in-polygon@7.5.1':
+    resolution: {integrity: sha512-CNyNDgYHaBoLNZN4huhQl0dGrRAoN1bKFsBIQFkVPmsvYNtFbGMITqhCad2iinu2MPGrANhYWMA1qUWi7+WEUA==}
 
-  '@turf/boolean-point-on-line@7.4.0':
-    resolution: {integrity: sha512-5i5UBeZf/LuzgavkIj8L8L5/8SYWItWzQQcE9ymFZr60lV5lM8eFvQDfzAz2R3WQFCrxXExPqNvAVZOKGUyvoA==}
+  '@turf/boolean-point-on-line@7.5.1':
+    resolution: {integrity: sha512-Chu7WMXWnbpDd7y07jtHUaKurPF9OsGhwQkm8OksVlfZRODC2j/8pzIMq7PEBCmD3TIVKujervzHX4jfhmPeLA==}
 
-  '@turf/distance@7.4.0':
-    resolution: {integrity: sha512-ODkopQDG1m/U6Mx7OMmShncaCvneomwX3lZY1CDA7x40bhDdTTRYP/n/6LicZVyIO4/oK+aXkov4NOtWYthA2g==}
+  '@turf/distance@7.5.1':
+    resolution: {integrity: sha512-9iby1nNlycoDhQu48Gn5nEUP2KSdgo7evEKmcJPJ9ZM7aiVADMz4TwFDfrUbJJS7smj16VAzma0eAk+lsvG3Rw==}
 
-  '@turf/geojson-rbush@7.4.0':
-    resolution: {integrity: sha512-o+debVj+6KQ2p0VebH+FgcTig2jUuG6mWMgLYvb34c7cOHoEuY6ICvKRKtHn/XcHa6eyoSk0TvnLEJAfFTQDMg==}
+  '@turf/geojson-rbush@7.5.1':
+    resolution: {integrity: sha512-qUEGxhWwGSCBJ7URMcLY4r16/C33BIufyZ1YU7ZpEFfn4h++JTyjBBzx3BuZpPUlBch935g4S7ImcuZqZs2Ozw==}
 
-  '@turf/helpers@7.4.0':
-    resolution: {integrity: sha512-7PAwLZqOdRzTI5g9bHvUwlloAXPDH/mlajtryk0tw4ZwGMtmXsAyF4QundsAMfy4u48Fyd3AUqMXY0SMxqJGWg==}
+  '@turf/helpers@7.5.1':
+    resolution: {integrity: sha512-tPEbYTnpOqiu+jjjawSX5h36E4GDtXh+Ip2e/OeAf9PDnBt058nB2f2jl5hjEqNSQPU/GmL4asFXWZOx2FD9AA==}
 
-  '@turf/invariant@7.4.0':
-    resolution: {integrity: sha512-OAsc3qdNx+tRqzWmMNFMnVlWWACIqnYqIejZKvb2oKkKPYJJrURPXZ6OdrGD58ljJMolLoqwIZGSx3VndaEjxg==}
+  '@turf/invariant@7.5.1':
+    resolution: {integrity: sha512-hN4biSEKqBKLWBY8SvhfXRlP6SK5U8mqpP6L5OxyOaPKcVQPVBduguZTOCW+3w4XHtE3XZDNJJ6rNEEsz7ox+Q==}
 
-  '@turf/kinks@7.4.0':
-    resolution: {integrity: sha512-M2deZpJq45WASRru5MmGwDJkVIj+JL/rcS6LLZBQyhSna47pxOQIVDC/tIx6xyFezxXw3lhX9VsoRst3irDdAQ==}
+  '@turf/kinks@7.5.1':
+    resolution: {integrity: sha512-yPbe2K4vZQAo6BW9PlF3/mmVvXdNrIjXEGg+ZZ2thFJjtTI76A/PZI2wn9QWbO2CcrF6Hj9sTUD6CLU/txMFLQ==}
 
-  '@turf/line-intersect@7.4.0':
-    resolution: {integrity: sha512-5qNmEJ/0tQEaUUKSt2zIZGIS6eYGn3T7Z32yN6+Py0ANs8ln3dQNWaDyOEMms/qVY7BFvSaO+8iBmD8vlHdNcA==}
+  '@turf/line-intersect@7.5.1':
+    resolution: {integrity: sha512-75keW8kxJ0Y1YkCd2gAb4leb56mvwvcLhk4zNM7GpyIX5t6vvXeqPPpGDKSI8XH8EfnFraeV1hVqdtsB0EMfYw==}
 
-  '@turf/line-segment@7.4.0':
-    resolution: {integrity: sha512-v4Gnxpj6XqWbl4d/aVZHYwvSFzaTGGBW4eQQ9Ozqcgt+bvignOMdtVogFDHSWKDj9Gr2tbS2jYp57c8OTa+Olw==}
+  '@turf/line-segment@7.5.1':
+    resolution: {integrity: sha512-IRt1oLsowKs4C6gKhLeWRjwH9VDudMTlzzhcAyikFTuuIVf5tk/MwLvSfEgD+p+ZDrMPx64eF1szKgYXVU1qvg==}
 
-  '@turf/line-split@7.4.0':
-    resolution: {integrity: sha512-bAij7u19sFVdYoAp3bQnu/cVzlORxM/W3FM+WeFN/VvGkZ6YiAtcPq/lLP4WwK3WxthTcavED3wbd32iXGpzZw==}
+  '@turf/line-split@7.5.1':
+    resolution: {integrity: sha512-dhR8PtfcTtbRsfqjf7wk4GXE+MlP1hbUGcrr1HKNIr6GHHRuEPkKkr/9qW4wIBPA8EUHxaoUlQdlODzmuEzkEg==}
 
-  '@turf/meta@7.4.0':
-    resolution: {integrity: sha512-3cLUvlEyDuSnMSzrjhaLAEiYR8xhbfWyTVQlrlEw40xL81d4KF4PqUWbjTXKpXZStdYbet2GCurl79KMypNw6g==}
+  '@turf/meta@7.5.1':
+    resolution: {integrity: sha512-yx99toFmfcnE8QR6hPHY5PD8h2dPjZnljbWSxqPqeH/lB3lyGPVDtMLCxAkVk2j0nhktPJkszQinti5T6A2fMg==}
 
-  '@turf/nearest-point-on-line@7.4.0':
-    resolution: {integrity: sha512-eKTKf/qODIsPankYMZrNfI3LjLaVtQvYV/1hcj9kH/Zr3GfLUszevjhTRDZtMgTFrv8+awW3+MyhmN+PJGuLdQ==}
+  '@turf/nearest-point-on-line@7.5.1':
+    resolution: {integrity: sha512-2pT3yZaX28EjiX2IA5dLHJwotPYOmtTJ+qUONQga90cBIAEU2iEk3AGd7GE8ej2sGHU/5QiaXqcdh1g7IvFovA==}
 
-  '@turf/truncate@7.4.0':
-    resolution: {integrity: sha512-eTXO62l1mD++mKlhUqLNHGcgCQvhxXJGB/EUL1KSzpVIeMYtgcmItAneWdHW+gEpmHfjeDjBuvtbZWA23r7Eig==}
+  '@turf/truncate@7.5.1':
+    resolution: {integrity: sha512-c+w0RIVZU7lfYwIwcsETai4go2s3R9+GE8zvWywycWUfj39GQ0XBhgDTHxeDOIaSqeuabp3q5FmJH3gnyxS4pg==}
 
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
@@ -1869,8 +1869,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.79.0:
-    resolution: {integrity: sha512-MDHKxzUobPRyQgt4hHO1z+pUQJKYMvenh8qw+ndWQE0Wg+Hbjli/ZrkZXBGmRBrMvvqDRjkmQj0Z5RbeL/ogNw==}
+  lucide-react@1.90.0:
+    resolution: {integrity: sha512-XI8n7p0/a/mayznuOyYTGudRESzIJcjJfQkZw7/leue3gAjr7wQYcSNnrI1ZY05avg9c1mbyOm+JobTKmfq5nw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -2889,16 +2889,16 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.0': {}
+  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
 
-  '@fontsource/libertinus-math@5.3.0': {}
+  '@fontsource/libertinus-math@5.3.1': {}
 
-  '@geoman-io/leaflet-geoman-free@2.20.8(leaflet@1.9.4)':
+  '@geoman-io/leaflet-geoman-free@2.20.9(leaflet@1.9.4)':
     dependencies:
-      '@turf/boolean-contains': 7.4.0
-      '@turf/kinks': 7.4.0
-      '@turf/line-intersect': 7.4.0
-      '@turf/line-split': 7.4.0
+      '@turf/boolean-contains': 7.5.1
+      '@turf/kinks': 7.5.1
+      '@turf/line-intersect': 7.5.1
+      '@turf/line-split': 7.5.1
       leaflet: 1.9.4
       lodash: 4.18.1
       polyclip-ts: 0.16.8
@@ -3162,11 +3162,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
 
-  '@tanstack/query-core@5.108.4': {}
+  '@tanstack/query-core@5.108.7': {}
 
-  '@tanstack/react-query@5.108.4(@types/react@19.3.0)(react@19.3.1)':
+  '@tanstack/react-query@5.108.7(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.4
+      '@tanstack/query-core': 5.108.7
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.0
@@ -3208,121 +3208,121 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@turf/bbox@7.4.0':
+  '@turf/bbox@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/meta': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/boolean-contains@7.4.0':
+  '@turf/boolean-contains@7.5.1':
     dependencies:
-      '@turf/bbox': 7.4.0
-      '@turf/boolean-point-in-polygon': 7.4.0
-      '@turf/boolean-point-on-line': 7.4.0
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
-      '@turf/line-split': 7.4.0
+      '@turf/bbox': 7.5.1
+      '@turf/boolean-point-in-polygon': 7.5.1
+      '@turf/boolean-point-on-line': 7.5.1
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
+      '@turf/line-split': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/boolean-point-in-polygon@7.4.0':
+  '@turf/boolean-point-in-polygon@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
       '@types/geojson': 7946.0.16
       point-in-polygon-hao: 1.2.4
       tslib: 2.9.1
 
-  '@turf/boolean-point-on-line@7.4.0':
+  '@turf/boolean-point-on-line@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/distance@7.4.0':
+  '@turf/distance@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/geojson-rbush@7.4.0':
+  '@turf/geojson-rbush@7.5.1':
     dependencies:
-      '@turf/bbox': 7.4.0
-      '@turf/helpers': 7.4.0
-      '@turf/meta': 7.4.0
+      '@turf/bbox': 7.5.1
+      '@turf/helpers': 7.5.1
+      '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
       rbush: 3.0.1
       tslib: 2.9.1
 
-  '@turf/helpers@7.4.0':
+  '@turf/helpers@7.5.1':
     dependencies:
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/invariant@7.4.0':
+  '@turf/invariant@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
+      '@turf/helpers': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/kinks@7.4.0':
+  '@turf/kinks@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
+      '@turf/helpers': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/line-intersect@7.4.0':
+  '@turf/line-intersect@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
+      '@turf/helpers': 7.5.1
       '@types/geojson': 7946.0.16
       robust-predicates: 2.0.4
       tinyqueue: 2.0.3
       tslib: 2.9.1
 
-  '@turf/line-segment@7.4.0':
+  '@turf/line-segment@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
-      '@turf/meta': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
+      '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/line-split@7.4.0':
+  '@turf/line-split@7.5.1':
     dependencies:
-      '@turf/bbox': 7.4.0
-      '@turf/geojson-rbush': 7.4.0
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
-      '@turf/line-intersect': 7.4.0
-      '@turf/line-segment': 7.4.0
-      '@turf/meta': 7.4.0
-      '@turf/nearest-point-on-line': 7.4.0
-      '@turf/truncate': 7.4.0
+      '@turf/bbox': 7.5.1
+      '@turf/geojson-rbush': 7.5.1
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
+      '@turf/line-intersect': 7.5.1
+      '@turf/line-segment': 7.5.1
+      '@turf/meta': 7.5.1
+      '@turf/nearest-point-on-line': 7.5.1
+      '@turf/truncate': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/meta@7.4.0':
+  '@turf/meta@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
+      '@turf/helpers': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/nearest-point-on-line@7.4.0':
+  '@turf/nearest-point-on-line@7.5.1':
     dependencies:
-      '@turf/distance': 7.4.0
-      '@turf/helpers': 7.4.0
-      '@turf/invariant': 7.4.0
-      '@turf/meta': 7.4.0
+      '@turf/distance': 7.5.1
+      '@turf/helpers': 7.5.1
+      '@turf/invariant': 7.5.1
+      '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/truncate@7.4.0':
+  '@turf/truncate@7.5.1':
     dependencies:
-      '@turf/helpers': 7.4.0
-      '@turf/meta': 7.4.0
+      '@turf/helpers': 7.5.1
+      '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
@@ -4151,7 +4151,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.79.0(@types/react@19.3.0)(react@19.3.1):
+  lucide-react@1.90.0(@types/react@19.3.0)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:

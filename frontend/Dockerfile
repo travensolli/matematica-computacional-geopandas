@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile
 COPY frontend frontend
 RUN pnpm --filter @zoneamento/web build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 # nginx sem root: escuta na 8080 (porta acima de 1024 não pede privilégio), grava o pid em /tmp
 # e os temporários no cache, que passa a ser do usuário nginx. A diretiva user só vale com root.
 RUN sed -i -e '/^user /d' -e 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
